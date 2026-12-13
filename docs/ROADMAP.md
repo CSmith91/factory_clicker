@@ -77,7 +77,7 @@ Tasks:
 
 ---
 
-## Phase 3: tick engine
+## Phase 3: tick engine ✅ (2026-12-13; see the journal session log)
 Gate: **Q3.1** (tick rate).
 
 Tasks:

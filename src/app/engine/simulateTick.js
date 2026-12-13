@@ -1,0 +1,40 @@
+// =====================================================================
+// simulateTick: advance the whole game by exactly ONE tick (50 ms)
+//
+// This is the only place where time moves forward in the game.
+// Steps always run in the same order (the "tick contract" in
+// docs/ARCHITECTURE.md), so the same state always produces the same result.
+// =====================================================================
+
+import { gameTick } from '../features/game/gameSlice';
+import { advanceMining, finishMiningAction } from '../features/patches/patchesSlice';
+import { addToBank } from '../features/patches/patchesThunks';
+
+export const simulateTick = () => (dispatch, getState) => {
+    // 1. Player actions in progress: manual mining (later also tree-clearing and "Find Wood", Phase 6)
+    dispatch(advanceMining());
+    const mining = getState().patches.mining;
+    for (const [itemName, job] of Object.entries(mining)) {
+        if (job.ticksDone >= job.ticksNeeded) {
+            dispatch(finishMiningAction(itemName));
+            dispatch(addToBank(itemName, 1, 'manual'));   // tool check, wear, patch and harvest rules live here
+        }
+    }
+
+    // 2. Hand-craft queue: Phase 4
+    // 3. Power balance: Phase 9
+    // 4. Inserters: Phase 7
+    // 5. Machines (drills on patches, site machines): Phases 6-7
+    // 6. Belts: Phase 7
+    // 7. Unlock checks: Phase 5
+
+    // 8. Count the tick
+    dispatch(gameTick());
+};
+
+// Advance n ticks in one go (used by the game loop's catch-up and the debug speed settings)
+export const simulateTicks = (n) => (dispatch) => {
+    for (let i = 0; i < n; i++) {
+        dispatch(simulateTick());
+    }
+};

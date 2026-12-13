@@ -1,52 +1,28 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { incrementPendingOutput } from '../app/features/patches/patchesSlice';
-import { addToBank } from '../app/features/patches/patchesThunks';
-import { selectOres, selectStorage, selectBanks, getStorageLimit } from '../app/selectors';
+import { startMining } from '../app/features/patches/patchesThunks';
+import { TICK_MS } from '../app/engine/constants';
 
 const OreButton = ({ oreName }) => {
     const dispatch = useDispatch();
-    const ores = useSelector(selectOres);
-    const storage = useSelector(selectStorage);
-    const banks = useSelector(selectBanks);
-    const pendingMachineOutput = useSelector(state => state.patches.pendingMachineOutput);
+    // Mining progress lives in state and is advanced by the game loop (Phase 3). No timer here.
+    const job = useSelector(state => state.patches.mining[oreName]);
 
-    const [isAnimating, setIsAnimating] = useState(false);
-    const craftTime = ores[oreName].craftTime;
-
-    const handleClick = () => {
-        const banked = banks[oreName] || 0;
-        const pending = pendingMachineOutput[oreName] || 0;
-        const storageLimit = getStorageLimit(storage, oreName);
-
-        if (banked + pending >= storageLimit) return;
-        startMine();
-    };
-
-    // NOTE: this setTimeout is replaced by the tick engine in Phase 3 (docs/ROADMAP.md)
-    const startMine = () => {
-        setIsAnimating(true);
-
-        // Reserve the space in the bank while mining is in progress
-        dispatch(incrementPendingOutput({ itemName: oreName, amount: 1 }));
-
-        setTimeout(() => {
-            dispatch(addToBank(oreName, 1, 'manual'));
-
-            // Release the reservation
-            dispatch(incrementPendingOutput({ itemName: oreName, amount: -1 }));
-
-            setIsAnimating(false);
-        }, craftTime * 1000);
-    };
+    const isMining = Boolean(job);
+    const progress = isMining ? Math.min(1, job.ticksDone / job.ticksNeeded) : 0;
 
     return (
         <div style={{ margin: '10px', position: 'relative' }}>
             <button
-                onClick={handleClick}
-                className={`mine-button ${isAnimating ? 'animating' : ''}`}
-                disabled={isAnimating}
-                style={{ '--craft-time': `${craftTime}s` }}
+                onClick={() => dispatch(startMining(oreName))}
+                className="mine-button"
+                disabled={isMining}
+                // The fill is drawn from the progress in state (0% → 100%). The short transition
+                // smooths the 50 ms steps between ticks so the bar glides instead of jumping.
+                style={isMining ? {
+                    backgroundPosition: `0 ${progress * 100}%`,
+                    transition: `background-position ${TICK_MS}ms linear`,
+                } : undefined}
             >
                 Get {oreName}
             </button>

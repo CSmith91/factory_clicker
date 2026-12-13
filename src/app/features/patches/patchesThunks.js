@@ -11,7 +11,8 @@ import { addAlert } from '../notifications/notificationsSlice';
 import { incrementOreCount, incrementHarvested, decrementPatchSize } from '../ores/oresSlice';
 import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { decrementDurability } from '../tools/toolsSlice';
-import { incrementBankCount, setBankCount } from './patchesSlice';
+import { incrementBankCount, setBankCount, startMiningAction } from './patchesSlice';
+import { secondsToTicks } from '../../engine/constants';
 import { getStorageLimit } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 
@@ -81,4 +82,19 @@ export const addToBank = (itemName, amount, source) => (dispatch, getState) => {
     }
 
     dispatch(incrementBankCount({ itemName, amount }));
+};
+
+// The player clicks "Get X": start a manual mine. The tick engine (simulateTick) advances it,
+// and when it completes it calls addToBank(itemName, 1, 'manual').
+// Does nothing if that ore is already being mined, or if its bank has no room
+// (a mine in progress counts as reserving one space).
+export const startMining = (itemName) => (dispatch, getState) => {
+    const state = getState();
+    if (state.patches.mining[itemName]) return;
+
+    const banked = state.patches.banks[itemName] || 0;
+    if (banked + 1 > getStorageLimit(state.storage, itemName)) return;
+
+    const ticksNeeded = secondsToTicks(ORE_DEFS[itemName].craftTime);
+    dispatch(startMiningAction({ itemName, ticksNeeded }));
 };

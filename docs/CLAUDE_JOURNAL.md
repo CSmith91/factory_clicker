@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 2: foundations (done). Phase 3 (tick engine) is next, gated by Q3.1 (tick rate). |
-| **Branch** | `power`. Phase 1 was committed by the user (`08a1022`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 29 tests passing. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, the Sites menus and alerts work, and progress now **survives a refresh** (autosave). Crafting shows "being rebuilt" until Phase 4. |
-| **Uncommitted work** | All of Phase 2 (see the session log). **Waiting for the user to review and commit (D12).** |
-| **Next action** | User commits Phase 2. Then start Phase 3 by asking Q3.1 and the always-ask questions. |
+| **Current phase** | Phase 3: tick engine (done). Phase 4 (hand crafting, rebuilt) is next. It has no gate question, but the always-ask questions apply. |
+| **Branch** | `power`. Phase 2 was committed by the user (`c5d8d09`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 50 tests in 7 files, all passing. |
+| **Playable?** | `main`: yes (live). `power`: mining (now tick-driven), banking, the Sites menus, alerts and autosave work. Crafting shows "being rebuilt" until Phase 4. |
+| **Uncommitted work** | All of Phase 3 (see the session log). **Waiting for the user to review and commit (D12).** |
+| **Next action** | User commits Phase 3. Then start Phase 4 with the always-ask questions. |
 
 ---
 
@@ -68,7 +68,7 @@
   > - adding an item is a one-line data entry, not a code change, which is exactly what the D9 prompt relies on.
 
 ### Phase 3
-- **Q3.1** Tick rate. Keep 8 per second (125 ms), or use something else? Factorio runs 60 updates a second.
+- **Q3.1** Tick rate. Keep 8 per second (125 ms), or use something else? Factorio runs 60 updates a second. ✅ **Answered: 20 per second (D14).**
   > **Why this is good practice:** the tick rate is the game's heartbeat.
   > - Faster ticks give smoother progress bars and finer timing, but cost more CPU and more Redux updates per second.
   > - Many games run the *simulation* at a fixed, modest rate and let the *display* animate smoothly in between. That keeps the game's results identical on every machine.
@@ -132,6 +132,7 @@
 | D10 | 2026-12-13 | Missing sprites get a default placeholder icon. The user wires real sprites in by hand and is responsible for them. | User | Claude does not source or distribute third-party art. |
 | D11 | 2026-12-13 | Every action and question from Claude includes a "Why this is good practice" note covering both game design and coding. | User | The project is also for learning. |
 | D12 | 2026-12-13 | **Claude never commits or pushes.** It prompts the user to commit at milestones, suggesting a message. The user reviews and commits. | User | Making the user read the change and decide on the commit keeps the user in control of the project's history. |
+| D14 | 2026-12-13 | Phase 3: **20 ticks per second** (50 ms per tick). Background tab: **catch up on return, capped at 10 minutes** (the user picked the recommended option, whose example cap was 10 minutes; it is one constant and can be changed). The **tick counter moves into the Debug panel**, hidden from players. | User | Every current duration is an exact number of ticks; the factory keeps working in a background tab; ticks are a developer tool. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -147,6 +148,71 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 3, tick engine
+**Intent.** Carry out ROADMAP Phase 3 using D14:
+- branch: `power`;
+- no data values change;
+- Claude does not commit (D12).
+
+Files:
+- **New:** `src/app/engine/` (`constants.js`, `gameLoop.js` with the clock and accumulator independent of React, `useGameLoop.js` as the React wrapper, and `simulateTick.js`, the one per-tick thunk).
+- **Changed:**
+  - `debugSlice`: `paused` and `speed`, which are not saved;
+  - `patchesSlice`: a `mining` map, in-progress mining held in state, which *is* saved;
+  - `patchesThunks`: `startMining`;
+  - `OreButton`: no `setTimeout`, and the progress bar is drawn from state;
+  - `App.js`: uses `useGameLoop`, and the tick text is removed;
+  - `Debug.jsx`: tick count, pause, step, and 1×/10×/100× speed;
+  - tests.
+
+Manual mining stops using `pendingMachineOutput`: an active entry in `mining` is now the reservation. `pendingMachineOutput` stays for future machines.
+
+**Outcome.** Phase 3 acceptance met:
+- the only *game* timer is the loop (`useGameLoop`);
+- mining feels the same;
+- 10× and 100× speed work.
+
+1. **Engine** (`src/app/engine/`):
+   - `constants.js`: `TICKS_PER_SECOND = 20`, `MAX_CATCH_UP_MS` = 10 min, `MAX_TICKS_PER_FRAME = 1000`, `DEBUG_SPEEDS` and `secondsToTicks`;
+   - `gameLoop.js`: a pure accumulator, tested with a fake clock;
+   - `useGameLoop.js`: calls `frame()` every 50 ms, and immediately when the tab becomes visible again;
+   - `simulateTick.js`: `simulateTick` (steps in contract order, with numbered placeholders for later phases) and `simulateTicks(n)`.
+2. **Mining.**
+   - `patchesSlice` has a new `mining` map plus `startMiningAction`, `advanceMining` and `finishMiningAction`.
+   - `patchesThunks` has a new `startMining`, which runs the same "bank has room" check the button used to.
+   - On completion, `simulateTick` calls the existing `addToBank(…, 'manual')`, so the tool, patch and harvest rules are unchanged.
+   - `OreButton` has no timer, and its fill is drawn from `ticksDone / ticksNeeded`, with a 50 ms CSS transition for smoothness.
+   - Manual mining no longer uses `pendingMachineOutput`; an active `mining` entry is the reservation.
+3. **Debug.**
+   - `debugSlice` gains `paused` and `speed`. The slice is not saved.
+   - `Debug.jsx` shows the tick count, Pause/Resume, Step, and 1×/10×/100× speed buttons.
+   - `App.js` no longer shows or reads the tick count (D14).
+4. **Saves.** Mining in progress is now saved and resumes after a reload. `pendingMachineOutput` is still cleared. `SAVE_VERSION` stays at 1: the change only adds a field, and `mergeSaved` fills it in for old saves.
+5. **Tests:** `engine/gameLoop.test.js`, `engine/simulateTick.test.js` and `Components/Debug.test.js` are new, and `App.test.js` is updated.
+
+Verified:
+- ESLint is clean;
+- "Compiled successfully!";
+- 50 of 50 tests pass;
+- a one-off timing (since deleted) of a full 10-minute catch-up, 12,000 ticks, took about 1.2 s in the test environment.
+
+**Deviation (logged).** That timing showed a full catch-up would freeze the page for about a second, and the freeze would grow as systems are added. So catch-up is now spread over frames (`MAX_TICKS_PER_FRAME = 1000`): the game visibly fast-forwards for about half a second instead. This is within D14's intent (catch up, capped). It was not in the roadmap text.
+
+**Benefits as a side effect:** `App` no longer re-renders every tick, so only components whose data changes now update.
+
+**Fixed slip from Phase 2:** I had linted *before* writing the Phase 2 tests, so a lint rule failure in `App.test.js` (the helper was named `renderGame`) went unnoticed. Renamed to `startGame`. **Lesson:** lint again after writing tests.
+
+**Noticed, for later:**
+- **F7** The CSS rule `.mine-button.animating` in `App.css` is now unused (the fill is driven by inline style). It's harmless; remove it during a CSS tidy.
+- **F8** The cost of a tick will grow with each phase. Re-run a catch-up timing at the end of Phases 6, 7 and 9.
+- `hooks/useCraftingQueue.js` still has a `setTimeout`. It is unused, and is retired in Phase 4.
+
+> **Why this is good practice:** this is the **fixed-timestep game loop**, the backbone of nearly every simulation game.
+> - A real clock measures how much time passed, and an *accumulator* turns that into a whole number of fixed 50 ms steps. Each step advances the whole world by exactly one tick.
+> - Because a step is always 50 ms, the results don't depend on how fast the computer or browser is.
+> - Pausing, stepping, speeding up and catching up are just "run 0, 1 or N steps".
+> - Mining progress now lives in state rather than in a hidden timer, so the game can save it, show it and test it. A reload mid-mine resumes the mine instead of losing it.
 
 ### 2026-12-13: Phase 5 modifiers note (docs only)
 **Intent and outcome.** At the user's request, recorded note **N5.1** under the Phase 5 gate questions (section 4): research effects must be stored as modifiers in state, never as edits to `src/data/`. This came out of the user's question about tool durability. No code changed.

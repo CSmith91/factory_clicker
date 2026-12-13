@@ -34,7 +34,12 @@ Today the two are mixed together inside `oresSlice` and `ingredientsSlice`. Sepa
 
 ## 3. The tick contract
 
-`useGameLoop` adds real elapsed time to an accumulator and runs `simulateTick()` once for each whole `TICK_MS` (the rate is set by Q3.1). Each tick runs the following **in this order**:
+`useGameLoop` (`src/app/engine/`) adds real elapsed time to an accumulator and runs `simulateTick()` once for each whole `TICK_MS`:
+- **20 ticks per second,** so `TICK_MS` = 50 (D14);
+- catch-up is capped at 10 minutes of real time;
+- at most 1,000 ticks run per frame, and any further backlog continues over the next frames.
+
+Durations are converted with `secondsToTicks` (rounded up). Each tick runs the following **in this order**:
 
 1. **Player actions in progress**: mining clicks, tree-clearing clicks, "Find Wood". Advance their progress and pay out when complete.
 2. **Hand-craft queue**: advance the current step, and consume its reservations and add its output when it completes.

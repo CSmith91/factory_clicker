@@ -75,7 +75,7 @@
 | File | Purpose | State | Verdict | Why |
 |---|---|---|---|---|
 | `Patches.jsx` | Ore patch list, bank tile, mine button | Works | **Keep** (Phase 6: hide Wood while sites are blocked, D7) | Already on Redux. |
-| `OreButton.jsx` | "Get X" button with a `setTimeout` delay | Works | **Port** (Phase 3) to a tick-driven action | Removes a component timer. |
+| `OreButton.jsx` | "Get X" button | ✅ Phase 3: no timer. It dispatches `startMining`, and the fill is drawn from `patches.mining` progress. | **Done** (Phase 3) | Removed a component timer. |
 | `Inventory.jsx` | Inventory grid and craft clicks | Imports the unported crafting code, so the **build breaks**. Checks `craftQueue.length` on the slice object. `IngredientList` and `OreList` are defined inside the component, so they remount on every render. | **Keep**: fix in Phase 1, lift the inner components out | Defining components inside other components resets their state and wastes renders. |
 | `CraftQueue.jsx` | Queue display and cancel clicks | Rendered without props | **Port** (Phase 4) | The display logic (grouping) is good. |
 | `Debug.jsx` | Debug toggle button | Works | **Keep**, extend (Phase 3) | Pause, step and speed controls go here. |

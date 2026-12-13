@@ -30,8 +30,10 @@ export const serialize = (state) => {
     for (const key of SAVED_SLICES) {
         out[key] = state[key];
     }
-    // pendingMachineOutput tracks mining in progress. Those timers don't survive a reload,
-    // so saving it would leave "phantom" reservations that block storage forever.
+    // pendingMachineOutput is reserved for machine output (drills, Phase 7) and is not yet driven by the tick.
+    // Saving it could leave "phantom" reservations that block storage forever, so it is cleared.
+    // Manual mining in progress (patches.mining) IS saved: it lives in state and is advanced by the tick,
+    // so a reload mid-mine simply resumes the mine.
     out.patches = { ...state.patches, pendingMachineOutput: {} };
     return out;
 };

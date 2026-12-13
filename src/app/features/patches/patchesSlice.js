@@ -5,7 +5,8 @@ import { createSlice } from '@reduxjs/toolkit';
 // new Sectors/Sites grid. See docs/LEGACY_CODE.md.)
 const initialState = {
     banks: {},                   // items mined and waiting at each patch, e.g. { Wood: 3 }
-    pendingMachineOutput: {}     // items currently being mined, so storage can't be overfilled
+    pendingMachineOutput: {},    // reserved for machine output (drills, Phase 7) so storage can't be overfilled
+    mining: {}                   // manual mining in progress, advanced by the tick: { Stone: { ticksDone: 3, ticksNeeded: 20 } }
 };
 
 const patchesSlice = createSlice({
@@ -37,6 +38,21 @@ const patchesSlice = createSlice({
         clearPatchData: (state) => {
             state.banks = {};
             state.pendingMachineOutput = {};
+            state.mining = {};
+        },
+        // Manual mining (Phase 3): progress lives in state, so it can be shown, saved and tested
+        startMiningAction: (state, action) => {
+            const { itemName, ticksNeeded } = action.payload;
+            state.mining[itemName] = { ticksDone: 0, ticksNeeded };
+        },
+        advanceMining: (state) => {
+            // one tick of progress for every mine in progress
+            for (const job of Object.values(state.mining)) {
+                job.ticksDone += 1;
+            }
+        },
+        finishMiningAction: (state, action) => {
+            delete state.mining[action.payload];
         }
     }
 });
@@ -46,7 +62,10 @@ export const {
     incrementBankCount,
     setPendingOutput,
     incrementPendingOutput,
-    clearPatchData
+    clearPatchData,
+    startMiningAction,
+    advanceMining,
+    finishMiningAction
 } = patchesSlice.actions;
 
 export default patchesSlice.reducer;

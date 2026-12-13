@@ -1,10 +1,9 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useSelector } from 'react-redux';
-import { useDispatch } from 'react-redux';
 import './App.css';
 
-// slices imported
-import { gameTick } from './app/features/game/gameSlice';
+// game engine (Phase 3): the fixed-timestep loop that drives everything
+import { useGameLoop } from './app/engine/useGameLoop';
 
 // hooks imported
 import { useAlerts } from './hooks/useAlerts';
@@ -32,16 +31,9 @@ import { testMode } from './config'
 
 function App() {
 
-    // this set of code is our ticker, used for global state management. Currently, ticks are set at 8 per second (125), and can be amended here
-    // you can also use this ticker  for testing/dev  by later adding a 'pause' feature
-    const tickCount = useSelector((state) => state.game.tickCount);
-    const dispatch = useDispatch();
-    useEffect(() => {
-    const interval = setInterval(() => {
-        dispatch(gameTick());
-    }, 125);
-    return () => clearInterval(interval);
-    }, [dispatch]);
+    // The game loop: 20 ticks per second (app/engine/constants.js). Every tick runs simulateTick,
+    // which advances mining (and later crafting, machines, power...). Pause/step/speed are in the Debug panel.
+    useGameLoop();
 
     // for messages: useAlerts removes each alert after 5 seconds and resets the sound flag
     useAlerts();
@@ -77,7 +69,6 @@ function App() {
                         <Inventory />
                     </div>
                 </div>
-                <p>Tick: {tickCount}</p>
             </div>
         </>
     );

@@ -1,7 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+// Developer controls. This slice is NOT saved (see app/persistence.js), so a reload
+// always starts unpaused at normal speed.
 const initialState = {
-  debug: false
+  debug: false,   // show extra numbers in the UI
+  paused: false,  // game loop paused (the Step button still advances one tick)
+  speed: 1        // game speed multiplier: 1, 10 or 100 (engine/constants.js DEBUG_SPEEDS)
 };
 
 const debugSlice = createSlice({
@@ -13,9 +17,15 @@ const debugSlice = createSlice({
     },
     setDebug: (state, action) => {
       state.debug = action.payload;
+    },
+    togglePause: (state) => {
+      state.paused = !state.paused;
+    },
+    setSpeed: (state, action) => {
+      state.speed = action.payload;
     }
   }
 });
 
-export const { toggleDebug, setDebug } = debugSlice.actions;
+export const { toggleDebug, setDebug, togglePause, setSpeed } = debugSlice.actions;
 export default debugSlice.reducer;
