@@ -46,7 +46,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 3. **Power** (Phase 9): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch.
 5. **Machines**: run `machineStep` for every active site (`advanceSites`) and `drillStep` for every patch drill (`advanceDrills`).
-6. **Belts**: move items from bank buffers into the inventory.
+6. **Belts** (Phase 7c, built: `advanceBus`): each bus lane carries one item at a time from its origin bank (a patch or a site's output) into the inventory, at `beltSpeed` items per second.
 7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
 8. `tickCount += 1`.
 
@@ -95,6 +95,15 @@ state.inserters['patch:Stone']['Burner Inserter'] = { count: 1, fuel: { Wood: 0.
 ### Inserters (Phase 7b, built)
 - `state.inserters[location][type] = { count, fuel, swing }`, where location is `site:<id>` or `patch:<ore>`.
 - `features/inserters/locations.js` is the only code that knows what a location holds (`feedTarget`) and how to fill it (`deliver`). A new kind of location (an assembler, say) is one more branch there.
+
+### Belt bus (Phase 7c, built)
+```js
+state.bus.lanes[0] = { no: 1, unlocked: true, clear: true, belt: 'Belt Lane',
+                       origin: 'patch:Stone',            // or 'site:2'
+                       trip: { item: 'Stone', progress: 0.4 },   // already out of its bank
+                       carry: 0 }                         // leftover progress, so the rate is exact
+```
+- The lanes' costs and gains are in `src/data/bus.js`. Each lane's speed is `beltSpeed` of the Belt Lane's `beltOf` belt.
 
 ### Recipe (static)
 ```js

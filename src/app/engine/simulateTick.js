@@ -14,6 +14,7 @@ import { checkResearchVisibility } from '../features/research/researchThunks';
 import { advanceTreeClearing, advanceSites } from '../features/sites/sitesThunks';
 import { advanceDrills } from '../features/drills/drillsThunks';
 import { advanceInserters } from '../features/inserters/insertersThunks';
+import { advanceBus } from '../features/bus/busThunks';
 
 export const simulateTick = () => (dispatch, getState) => {
     // 1. Player actions in progress: manual mining (including "Find Wood") and tree-clearing
@@ -37,7 +38,8 @@ export const simulateTick = () => (dispatch, getState) => {
     // 5. Machines: every site runs machineStep (furnaces), and every patch its drills
     dispatch(advanceSites());
     dispatch(advanceDrills());
-    // 6. Belts: Phase 7
+    // 6. Belts: each bus lane carries from its origin bank to the inventory
+    dispatch(advanceBus());
     // 7. Unlock checks: reveal research whose visibleWhen conditions now hold
     dispatch(checkResearchVisibility());
 

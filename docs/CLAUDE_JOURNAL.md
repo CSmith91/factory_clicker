@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 7 (D19): **7a drills and 7b inserters done**; **7c belt bus blocked** until the user adds the Belt Lane items (D9 prompt). |
-| **Branch** | `power`. Phase 6 was committed by the user (`3bfc9c5`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 151 tests in 13 files, all passing. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, and now **drills on patches and inserters**. The belt bus waits for 7c. |
-| **Uncommitted work** | Phase 7a and 7b (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 7a and 7b and adds the Belt Lane items (D9 prompt). Then Claude builds 7c, the belt bus. |
+| **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (assemblers, gate Q8.1 and the D9 prompt). |
+| **Branch** | `power`. 7a and 7b were committed by the user (`8a15712`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 163 tests in 14 files, all passing. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
+| **Uncommitted work** | Phase 7c (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 7c and play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). |
 
 ---
 
@@ -154,6 +154,47 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 7c, the belt bus
+**Intent.** The user added the Belt Lane items (`8a15712` committed 7a and 7b). Build the bus from D19:
+- a section beneath Sectors with 8 lanes. Lanes 1–2 are clearable; 3–8 are locked (OQ4).
+- clearing a lane costs exactly what the old `lanes` did (Stone 20/25/30/35, Brick 20/25/30/35) and gives +30 Wood, counted as harvested, as in the old `handleBeltUnlock`.
+- a Belt Lane item from the idle pool goes on a cleared lane.
+- each lane picks an origin (a patch bank or a site output bank) and moves 1 item at a time to the inventory at `beltSpeed` items per second.
+- re-routing keeps the item already on the belt.
+- at most 4 owned per tier (`max`).
+- `belts1` also unlocks Belt Lane (D17 exception, copied from `onUnlock`).
+
+> **Why this is good practice:** belts are simulated as a rate (items per second accumulated each tick), not as moving sprites. A lane costs the same to simulate whatever its speed, and offline catch-up stays exact.
+
+**Outcome.** 7c is built.
+- **Data:**
+  - new `src/data/bus.js`: the 8 lanes' cost and gain, copied from OldApp lines 74–81, with lanes 1–2 unlocked at the start;
+  - `research.js` `belts1` also unlocks Belt Lane (D17 exception, golden test updated).
+- **State:** new saved `features/bus/busSlice.js`. Each lane holds `{ no, unlocked, clear, belt, origin, trip, carry }`.
+- **Thunks** (`features/bus/busThunks.js`):
+  - `clearLane` (in lane order; pays the cost, +30 Wood counted as harvested);
+  - `placeBelt`, `removeBelt`, `setOrigin`;
+  - `laneStep` and `advanceBus` (tick step 6);
+  - `originList` and `waitingAt`.
+- **How a lane runs:** one item at a time. It is picked up only if the inventory will have room (counting the craft queue and other belts), then travels at `beltSpeed` per second. Leftover progress carries over, so a yellow lane averages exactly 1.875 per second.
+- **Shared code:**
+  - `getStorageLimit` returns `max` (4) for Belt Lanes;
+  - Belt Lanes now have an idle pool, in `changeInventory` and the planner.
+- **UI:** new `Components/Bus.jsx` beneath Sectors. It appears once a Belt Lane type is unlocked (the `belts1` research).
+- **Verified:**
+  - new `bus.test.js` (12 tests);
+  - 163 of 163 pass (14 files);
+  - ESLint clean;
+  - "Compiled successfully!".
+
+**Choices made while building (please review):**
+- Lanes are cleared in order, as the old Expansion offered only the first uncleared lane.
+- Removing a belt delivers the item on it straight away. That can go 1 over the storage cap, as refunds may (D15).
+- Changing tier means taking the belt off and putting another one on. The old "upgrade" button isn't ported.
+- The origin list offers every unlocked ore patch, including Wood, and every active site.
+
+**Phase 7 parity check.** Every system the live game has is now on `power`: mining, drills, furnaces, belts, inserters, crafting, research and tools. **The user should play-test it against the live site.** The merge `power` → `main` and the deploy happen **only with the user's approval (D1)**. Claude does not do them.
 
 ### 2026-12-13: Phase 7, drills, inserters and belts
 **Intent.** Carry out ROADMAP Phase 7 using D19:

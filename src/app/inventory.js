@@ -2,7 +2,7 @@
 // INVENTORY HELPERS, shared by crafting, research, repairs and cheats.
 //
 // An item is either an ore (oresSlice) or an ingredient (ingredientsSlice).
-// Machines also have an idle pool (idleCount), which moves with the count:
+// Machines (and Belt Lanes) also have an idle pool (idleCount), which moves with the count:
 // a machine that is spent or refunded is an idle one.
 // =====================================================================
 
@@ -29,7 +29,7 @@ export const changeInventory = (dispatch, name, amount) => {
     dispatch(amount > 0
         ? incrementIngredientCount({ itemName: name, amount })
         : decrementIngredientCount({ itemName: name, amount: -amount }));
-    if (INGREDIENT_DEFS[name]?.isMachine) {
+    if (INGREDIENT_DEFS[name]?.isMachine || INGREDIENT_DEFS[name]?.isBelt) {   // Belt Lanes have an idle pool too
         dispatch(amount > 0
             ? incrementIngredientIdleCount({ itemName: name, amount })
             : decrementIngredientIdleCount({ itemName: name, amount: -amount }));

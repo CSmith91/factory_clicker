@@ -28,7 +28,7 @@ export const RESEARCH_DEFS = {
                effects: [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }] },
     hammer1: { cost: { Stone: 3 }, title: 'Hammer', desc: 'If we have a hammer, we can craft a stone furnace!',
                effects: [{ unlockTool: 'Hammer' }] },
-    smelt1: { cost: { Brick: 3 }, title: 'Furnace Stack', desc: 'We can add our furnace to the brick stack. Adding enough stone (TWO per brick) and fuel, we can make brick.',
+    smelt1: { cost: { Brick: 3 }, title: 'Furnace Stack', desc: 'We can add our furnace to Site #1. Adding enough stone into the furnace (TWO per brick) and fuel, we can make brick.',
                effects: [{ unlock: 'Iron Plate' }, { reveal: 'craft1' }],
                visibleWhen: [{ countAtLeast: ['Stone Furnace', 1] }], onReveal: [{ unlock: 'Brick' }] },
     craft1: { cost: { "Iron Plate": 2 }, title: 'Gears', desc: 'The "tutorial" is ending. Make a couple of iron plates and you\'ll see things starting to open up.',
@@ -52,7 +52,7 @@ export const RESEARCH_DEFS = {
                effects: [{ unlock: 'Coal' }],
                visibleWhen: [{ patchSizeAtMost: ['Iron Ore', 349955] }] },
     belts1: { cost: { Gear: 30 }, title: 'Transport Belts', desc: 'Move goods automatically from mining sites.',
-               effects: [{ unlock: 'Transport Belt' }],   // the old game also unlocked the 'Belt Lane' network here: Phase 7
+               effects: [{ unlock: 'Transport Belt' }, { unlock: 'Belt Lane' }],   // as the old onUnlock (Belt Lane network)
                visibleWhen: [{ patchSizeAtMost: ['Iron Ore', 349979] }] },
     copper1: { cost: { Stone: 35, Brick: 15 }, title: 'Copper', desc: 'This resource will open a lot of (electronic) doors...',
                effects: [{ unlock: 'Copper Ore' }, { unlock: 'Copper Plate' }],

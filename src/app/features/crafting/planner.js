@@ -33,7 +33,7 @@ export const usableCount = (state, name) => {
     if (ORE_DEFS[name]) return state.ores[name]?.count || 0;
     const ing = state.ingredients[name];
     if (!ing) return 0;
-    return INGREDIENT_DEFS[name]?.isMachine ? (ing.idleCount || 0) : ing.count;
+    return (INGREDIENT_DEFS[name]?.isMachine || INGREDIENT_DEFS[name]?.isBelt) ? (ing.idleCount || 0) : ing.count;
 };
 
 // Plan ONE unit of `product` on top of the running batch plan `p` (mutated).

@@ -43,7 +43,7 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   pick2:      [{ mineTime: { Stone: 0.5, 'Iron Ore': 0.5, Coal: 0.5, 'Copper Ore': 0.5 } }],   // 1 s → 0.5 s
   axe2:       [{ mineTime: { Wood: 0.5 } }],                                                   // 0.5 s → 0.25 s
   coal1:      [{ unlock: 'Coal' }],
-  belts1:     [{ unlock: 'Transport Belt' }],      // + 'Belt Lane' network: Phase 7
+  belts1:     [{ unlock: 'Transport Belt' }, { unlock: 'Belt Lane' }],   // OldApp onUnlock: also the Belt Lane network
   copper1:    [{ unlock: 'Copper Ore' }, { unlock: 'Copper Plate' }],
   inserters1: [{ unlock: 'Burner Inserter' }],
   wire1:      [{ unlock: 'Wire' }],

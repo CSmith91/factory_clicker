@@ -21,6 +21,7 @@ import RepairTools from './Components/RepairTools';
 import CompletedResearch from './Components/CompletedResearch';
 import Debug from './Components/Debug';
 import Sites from './Components/Sites'
+import Bus from './Components/Bus'
 import ResetGameButton from './Components/ResetGameButton'
 
 // Extras imported
@@ -63,6 +64,7 @@ function App() {
                     </div>
                     <div className='section'>
                         <Sites />
+                        <Bus />
                     </div>
                     <div className='section'>
                         <Inventory />

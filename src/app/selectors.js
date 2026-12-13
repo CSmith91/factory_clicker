@@ -37,6 +37,9 @@ export const getStorageLimit = (storage, itemName) => {
         return storage["Ores"];
     }
     const ingredient = INGREDIENT_DEFS[itemName];
+    if (ingredient?.isBelt) {
+        return ingredient.max;   // Belt Lanes: at most `max` owned per tier (D19, old networks.max)
+    }
     if (ingredient?.isMachine && !ingredient?.isInserter) {
         return storage["Machines"];
     }
