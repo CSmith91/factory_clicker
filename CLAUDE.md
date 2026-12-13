@@ -1,0 +1,33 @@
+# Factory Clicker: instructions for Claude
+
+## The heart of the project
+Factory Clicker is an incremental (clicker) game that pays tribute to **Factorio** (pre-Space Age).
+- Recipes, machine stats and progression follow Factorio.
+- Before science packs, it adds a more detailed **early stage** with extra unlocks. That early stage is where the game currently is.
+- It was built by hand over many months.
+- It is now being moved onto **Redux Toolkit** and a **tick-based simulation** so it can grow: Sites, assemblers, power and science.
+
+## Before you do ANYTHING (plan, edit, tweak, or answer a question about the code)
+1. **Read [docs/CLAUDE_JOURNAL.md](docs/CLAUDE_JOURNAL.md)** and follow its Operating Protocol, every time, however small the task.
+2. Check the task against [docs/ROADMAP.md](docs/ROADMAP.md).
+3. Use [docs/LEGACY_CODE.md](docs/LEGACY_CODE.md) for what the old code does, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for where the new code is heading.
+4. When you finish, **append an entry to the journal** and update its Status Snapshot.
+
+## Hard rules
+- **Always explain why it's good practice (decision D11).**
+  - Every plan, change, tweak and question carries a short **"Why this is good practice"** note: 2–5 plain sentences.
+  - This matters most when adding something new.
+  - The notes teach how **video games work** (loops, ticks, simulation and display kept apart, balancing, saves) as well as **how to code**.
+- **Never add or change an item, recipe, ingredient cost or game value (D9).** Stop and tell the user:
+  > This will require a new ingredient/recipe: **X**. Add it at `<file>` → `<object>` in the format `<example entry copied from an existing item>`.
+
+  Report data errors to the user. Do not fix them.
+- **Sprites (D10).** Missing sprites get the default placeholder icon. Never source, extract or add sprite files. The user wires real sprites in by hand and is responsible for them.
+- **Never invent a gameplay mechanic or number.** Ask the user.
+- **Branches (D1).** Never touch `main` or deploy (`npm run build` goes to the live site) unless the user asks. Work happens on feature branches. `power` is the current Redux branch.
+- **No commits or pushes** unless the user asks for them.
+- **Work in small steps,** one feature at a time. Leave the game compiling and playable after each step.
+
+## Project facts
+- The git root is this folder (`my-app/`). It is a Create React App project: `npm start` runs it and `npm test` runs Jest.
+- The legacy single-file app is kept for reference at `pre-redux/OldApp.js`. Legacy components are in `pre-redux/Components/`.

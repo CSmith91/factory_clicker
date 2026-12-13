@@ -1,0 +1,124 @@
+# Target architecture
+
+> Where the code is heading. The shapes below are **proposals**: field names may change, and any game *value* is the user's call (D9).
+> The decisions they rely on (D1–D11) and the open questions (Q*.*) are in [CLAUDE_JOURNAL.md](CLAUDE_JOURNAL.md).
+
+## 1. Data flow
+
+```
+ src/data/*.js  (static definitions: items, recipes, machines, research; never saved)
+        │
+        ▼
+ Redux store (state that changes: counts, reservations, sites, progress; saved)
+   ▲        │
+   │        ▼  selectors (derived values: storage caps, "can craft?", power satisfaction)
+   │     React components (display + dispatch player actions)
+   │
+ useGameLoop ──► simulateTick()  (fixed-step clock; the ONLY timer in the game)
+```
+
+> **Why this is good practice:** data flows **one way**. Components never change state directly. They *dispatch* an intention ("craft Gear"), and the store decides what happens.
+> - That makes every change traceable in Redux DevTools and testable without a browser.
+> - It is the same split games make between the *simulation* and the *renderer*. The renderer only draws whatever the simulation says is true.
+
+## 2. Static data versus state
+
+| Static (in `src/data/`) | State (in the Redux store) |
+|---|---|
+| `items`: name, group, stack/storage category, fuelValue, sprite key | `inventory[item].count`, `reserved` |
+| `recipes`: id, inputs, outputs (with the multiplier), time, category (`handcraft`, `smelting`, `crafting`, `mining`) | `craftQueue` jobs |
+| `machines`: speed, energy type (burner or electric), energy draw, recipe categories, input capacity | `sites[]`, `patches[ore].drills` |
+| `research`: cost, `effects`, `visibleWhen` | `research[id].visible`, `unlocked` |
+
+Today the two are mixed together inside `oresSlice` and `ingredientsSlice`. Separating them is Phase 2 (gate Q2.1). **No values change in the move.**
+
+## 3. The tick contract
+
+`useGameLoop` adds real elapsed time to an accumulator and runs `simulateTick()` once for each whole `TICK_MS` (the rate is set by Q3.1). Each tick runs the following **in this order**:
+
+1. **Player actions in progress**: mining clicks, tree-clearing clicks, "Find Wood". Advance their progress and pay out when complete.
+2. **Hand-craft queue**: advance the current step, and consume its reservations and add its output when it completes.
+3. **Power** (Phase 9): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
+4. **Inserters**: move items from the inventory into the input and fuel buffers of their site or patch.
+5. **Machines**: run `machineStep` for every patch drill and every active site.
+6. **Belts**: move items from bank buffers into the inventory.
+7. **Unlock checks**: evaluate `visibleWhen` for research that isn't visible yet.
+8. `tickCount += 1`.
+
+**Never inside the tick:** UI-only state (open menus, the selected tab, hover) and sound playback. Alert expiry may use its own UI timer.
+
+> **Why this is good practice:** a **fixed order** makes the simulation *deterministic*: the same starting state always produces the same result.
+> - Bugs can be reproduced.
+> - Tests can say "after 80 ticks, there are 5 Iron Plates".
+> - Offline progress is simply "run N ticks".
+>
+> Inserters run *before* machines, so a machine can use an item in the same tick it arrived. Belts run *after*, so output reaches the inventory the same tick it's made. Choices like these are invisible to players but decide whether the factory feels responsive.
+
+## 4. Models (proposed shapes)
+
+### Site
+```js
+{
+  id: 2,
+  status: 'blocked',            // 'blocked' | 'empty' | 'active'
+  clearProgress: 37,            // clicks made of the 100 needed (D6)
+  clearing: { progress: 0.4 },  // the click in progress (0–1), or null
+  purpose: null,                // 'furnace' | 'assembler' | 'power' (locked once set; D8)
+  machineType: null,            // e.g. 'Stone Furnace'
+  machines: 0,                  // how many are placed (one type per site, pending Q6.4)
+  recipeId: null,               // e.g. 'iron-plate'
+  inserters: {},                // { 'Burner Inserter': 2 } (D5)
+  buffers: { input: {}, fuel: {}, output: {} },
+  progress: 0,                  // 0–1 through the current cycle
+}
+```
+- **Repurposing (D8)** is allowed only when `machines === 0` and `inserters` is empty.
+- **Removal mid-cycle** follows the outcome of Q6.3.
+
+### Patch (ore)
+```js
+{ ore: 'Iron Ore', remaining: 350000, bank: 12, pendingOutput: 0,
+  drills: { 'Burner Drill': 3 }, inserters: { 'Burner Inserter': 1 },
+  buffers: { fuel: { Coal: 4 } }, progress: 0.2 }
+```
+
+### Recipe (static)
+```js
+{ id: 'iron-plate', category: 'smelting', time: 3.2,
+  inputs: { 'Iron Ore': 1 }, outputs: { 'Iron Plate': 1 } }
+```
+
+### `machineStep(location, machineDef, recipe, ctx)`
+```
+rate = machineDef.speed × count × (electric ? ctx.powerSatisfaction : 1)
+if (!running) start only if: count > 0, inputs present, fuel or power present, output has room (reserve pendingOutput)
+progress += rate × TICK_SECONDS / recipe.time
+when progress ≥ 1: consume inputs and fuel → add outputs → progress −= 1
+```
+It is one function for every furnace, drill, assembler and boiler.
+
+### Craft job (Phase 4)
+```js
+{ id, groupId, steps: [{ recipeId: 'wire', reserved: { 'Copper Plate': 1 } }, …], progress: 0 }
+```
+Reserved items count as *not available* for new crafts. **Cancelling** releases the reservations of steps that haven't finished.
+
+### Power (Phase 9)
+```
+demand  = Σ electric consumers (active ? energy.active : energy.idle)
+supply  = Σ generators limited by steam/fuel available
+satisfaction = demand === 0 ? 1 : min(1, supply / demand)
+```
+
+## 5. Saving (Phase 2)
+```js
+localStorage['factory-clicker-save'] = JSON.stringify({
+  saveVersion: 1, savedAt: Date.now(), state: { /* only the changing slices */ } })
+```
+- **When:** every N seconds and on `beforeunload`.
+- **On load:** run `migrations[v]` in order up to the current version, then hydrate the store.
+- **`savedAt`** is what offline progress uses later (Phase 11), via a capped catch-up run of ticks.
+
+> **Why this is good practice:**
+> - Save only *state*, never definitions. Then a balance patch (changing a recipe time) takes effect on old saves automatically.
+> - A version number with migrations is how games keep old saves working after the save format changes.

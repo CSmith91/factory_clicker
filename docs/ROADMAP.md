@@ -1,0 +1,267 @@
+# Factory Clicker: roadmap to restore the project
+
+> Status and decisions are kept in [CLAUDE_JOURNAL.md](CLAUDE_JOURNAL.md). Decision IDs (D1–D11) and question IDs (Q*.*) refer to that file.
+> Every phase starts by asking its **phase-gate questions** (journal section 4) and ends when its **acceptance criteria** are met.
+
+## Overview
+
+| Phase | Goal | Playable at end? |
+|---|---|---|
+| 0 | Documentation and baseline | — |
+| 1 | Get `power` compiling and playable as it stands | ✅ (crafting paused) |
+| 2 | Foundations: separate data from state, selectors, saving, tests | ✅ |
+| 3 | Tick engine: one clock drives everything | ✅ |
+| 4 | Hand crafting, rebuilt | ✅ (crafting back) |
+| 5 | Research, unlocks and tools | ✅ |
+| 6 | Sites, the generic machine model, recipe choice, tree-clearing | ✅ |
+| 7 | Drills, inserters and belts → **parity with live, merge to `main`** | ✅ |
+| 8 | Assemblers | ✅ |
+| 9 | Power | ✅ |
+| 10 | First science (lab and red science) | ✅ |
+| 11 | Offline progress, enemy-nest sites, mobile, art | ✅ |
+
+> **Why this is good practice:** this ordering is sometimes called the *strangler fig* approach. The new system grows around the old one a piece at a time until the old one can be removed.
+> - Every phase ends with a working game, so mistakes show up immediately and you can always stop and ship.
+> - The order follows dependencies: nothing is built on a foundation that doesn't exist yet. Power (Phase 9) is last among the systems because it needs every machine to report to one place, which only exists after Phases 3 and 6.
+
+---
+
+## Phase 0: documentation and baseline ✅
+- Write `CLAUDE.md`, the journal, this roadmap, the legacy-code reference and the architecture doc.
+- *(Optional, needs the user's approval)* Tag `main` as `v1-live-baseline`.
+
+**Acceptance:** the docs exist; no code has changed.
+
+---
+
+## Phase 1: stabilise `power`
+**Goal:** `power` compiles and runs, with everything that is already ported working.
+
+Tasks:
+1. Stop `Inventory.jsx` importing `utils/craftCore` and `utils/craftBulk`. Clicking a craftable item shows a "crafting not yet ported" alert until Phase 4.
+2. `Messages.jsx` and `AudioPlayer.jsx` should read `notifications` from the store instead of expecting props that `App.js` doesn't pass.
+3. `hooks/useAlerts.js`: fix the import path (`../app/features/notifications/...`) and mount it in `App.js`, so alerts expire.
+4. `hooks/useCraftingQueue.js`: fix the import path or leave it unused. It is replaced in Phase 3/4 either way.
+5. `Inventory.jsx` checks `craftQueue.length`, but `state.craftQueue` is the slice object. Use `state.craftQueue.craftQueue`.
+6. `Components/Machines.jsx` and `Components/RepairTools.jsx` import from `pre-redux/`. Stop rendering them (they aren't rendered today) or keep them out of the build.
+
+**Acceptance:**
+- `npm start` shows no compile errors and no console errors on load.
+- Mining and banking work, the tick counter increments, and the Sectors menus open.
+
+> **Why this is good practice:** never build on a broken base. A project that doesn't compile hides every *new* error behind the old ones. Getting back to "green" first means every later problem is clearly caused by the latest change.
+
+---
+
+## Phase 2: foundations
+Gate: **Q2.1**.
+
+Tasks:
+1. **Static data moves to `src/data/`** (`items.js`, `recipes.js`, `machines.js`, `research.js`). Values stay *identical* (D9). The slices then hold only changing values: counts, reservations, progress, unlocked flags.
+2. **Selectors.** `useStorageHelpers.getStorage` and `isStorageFull` become selectors (`createSelector`). `useSiteHelpers.handleBank` and `updateSiteCounts` become thunks.
+3. **Rename** `features/sites/sitesSlice.js` (which holds patch *bank* counts) to `features/patches/patchesSlice.js`. That frees `sites` for Sectors (Phase 6).
+4. **Placeholder sprite fallback** (D10). `images[name] ?? placeholder` lives in one helper, so any item without a sprite still renders.
+5. **Save/load** to localStorage. Save only the changing state, with a `saveVersion` number and a migration function for each version. Provide a "wipe save" debug button.
+6. **Tests.** Jest tests for the reducers and selectors (`npm test`).
+7. **Report** the data errors in journal OQ2 to the user. Do not fix them.
+
+**Acceptance:**
+- The game plays exactly as in Phase 1.
+- A refresh keeps progress.
+- `npm test` passes.
+
+> **Why this is good practice:**
+> - *Selectors* mean each derived value (such as "how much storage does Coal have?") is calculated in one place, instead of each component working it out slightly differently.
+> - *Thunks* hold actions that touch several slices at once ("bank ore": the patch goes down, the inventory goes up).
+> - *Versioned saves* are how real games keep old save files loading after an update. Without them, every update risks wiping your players' progress.
+
+---
+
+## Phase 3: tick engine
+Gate: **Q3.1** (tick rate).
+
+Tasks:
+1. A `useGameLoop` hook uses `requestAnimationFrame` (or one `setInterval`) and `performance.now()`. It adds real elapsed time to an **accumulator** and runs N fixed steps of `TICK_MS`.
+2. Each step dispatches **`simulateTick()`**. One action advances everything that changes over time. The order is in [ARCHITECTURE.md](ARCHITECTURE.md#the-tick-contract).
+3. Convert **OreButton** mining into a tick-driven "action in progress" with its progress held in state. That removes its `setTimeout`.
+4. Progress bars and animations render from the `progress` values in state, not from CSS timers started by clicks.
+5. Debug panel: pause, step, and 1×, 10× or 100× speed.
+
+**Acceptance:**
+- The only timer in the codebase is the game loop. (Check with `grep setTimeout`/`setInterval`. Alert expiry may stay as UI-only.)
+- Mining feels the same as before.
+- 10× speed works.
+
+> **Why this is good practice:** this is *the* core game-programming pattern, the **fixed-timestep game loop**.
+> - In the old code, every machine ran its own `setTimeout`. Timers drift, pile up, keep running after a component disappears, and can't be paused or sped up. No single place knows what is happening "right now", and that is exactly why power couldn't be built: power needs to total every machine's demand *at the same moment*.
+> - With one clock, the whole world moves forward together, one step at a time. Pausing, speeding up, saving mid-craft and offline catch-up ("simulate 3 hours of ticks") all come for free.
+> - Factorio runs exactly like this, at 60 ticks per second. That is how its huge factories stay in sync.
+
+---
+
+## Phase 4: hand crafting, rebuilt
+Tasks:
+1. **The new model.**
+   - Queueing a craft expands its recipe tree into ordered **steps** (for example Wire, Wire, Electronic Circuit).
+   - The ingredients are **reserved** in state, which replaces `tempCount` and "leftover".
+   - The tick advances the first step. When it finishes, its reserved inputs are consumed and its output is added.
+2. **Cancelling** refunds the reservations of steps that haven't finished. Items already crafted stay in the inventory.
+3. **Bulk** (right-click ×5) means 5 jobs. Bulk cancel cancels up to 5 jobs.
+4. **Keep:**
+   - hammer durability cost and refund;
+   - multipliers (Wire ×2);
+   - smart crafting (use intermediates you already have first);
+   - the grouped queue display;
+   - storage-full and hammer-broken checks.
+5. **Tests from the commit history's bug cases.** Examples:
+   - 2 Wire, then craft an Electronic Circuit;
+   - craft 5 Advanced Circuits in bulk, then cancel one at a time;
+   - a partial-wire bulk craft with a full refund;
+   - crafting the same item twice in a row.
+
+**Acceptance:**
+- All crafting tests pass.
+- Craft, cancel and bulk work in play.
+- Retire `utils/craftCore.js`, `craftBulk.js`, `singleBulkRefund.js`, `deleteBulkQueueByOne.js` and `craftQueueAdd.js`. Keep them in git history and move them under `pre-redux/` for reference.
+
+> **Why this is good practice:** the old crafting code tracked "borrowed" ingredients with `tempCount` and patched each refund edge case one by one, which added up to about 1,200 lines and over 50 commits of bug fixes.
+> - **Reservations** are how inventory systems (and banks) avoid this. An item is either free, reserved for a job, or consumed, and every move between those three is a single, testable operation.
+> - Fewer states means fewer bugs. Tests written from your real bug history stop those bugs coming back.
+
+---
+
+## Phase 5: research, unlocks and tools
+Gate: **Q5.1**.
+
+Tasks:
+1. Each research entry in `data/research.js` gets:
+   - `effects`: a list of actions such as `{ unlockItem: 'Gear' }` or `{ addStorage: { Ores: 20 } }`;
+   - `visibleWhen`: conditions such as `{ harvested: ['Wood', 20] }` or `{ patchMinedAtLeast: ['Stone', 12] }`.
+2. One generic `applyResearch` thunk replaces the 220-line `switch` in `OldApp.onUnlock`.
+3. The tick (or relevant actions) checks `visibleWhen` instead of the big `useEffect` in `pre-redux/snippets.js`.
+4. Port the Research, CompletedResearch and RepairTools UI, and the TestMode/speedMode cheats into the debug panel.
+5. Port the first-furnace trigger from `craftPayout` (crafting the first Stone Furnace reveals `smelt1` and Brick).
+
+**Acceptance:** the whole early-game unlock path from the live game can be played through on `power`.
+
+> **Why this is good practice:** a `switch` with one `case` per unlock means adding an unlock is a code change. Every case is copy-pasted, and a typo breaks the game. *Describing* unlocks as data (cost, effects, when visible) and having one small engine apply them is data-driven design again. Designers can rebalance progression without touching logic, and the engine only has to be tested once.
+
+---
+
+## Phase 6: Sites, the generic machine model, recipe choice, tree-clearing
+Gate: **Q6.1–Q6.4**.
+
+Tasks:
+1. **A `sitesSlice`** (the new meaning of "sites"). A list of sites, each with:
+   - `status`: `blocked`, `empty` or `active`;
+   - `clearProgress`;
+   - `purpose`, `machineType` and `recipeId`;
+   - `machines` (a count of each type) and `inserters` (a count of each type);
+   - `buffers` (input, fuel and output);
+   - `progress`.
+   The shape is in [ARCHITECTURE.md](ARCHITECTURE.md).
+2. **The starting layout (D6).** One row of 3 sites: site 1 is `empty`, sites 2 and 3 are `blocked`. Replace the hard-coded 3×3 grid in `Sites.jsx`.
+3. **Tree-clearing (D6).** Clicking a blocked site starts a clearing action.
+   - The duration equals the "Get Wood" time (`Wood.craftTime`, which `axe2` changes).
+   - It uses and wears the Axe the same way, and is blocked when the Axe is broken.
+   - It adds +1 Wood **straight to the inventory**, and is blocked while inventory Wood is full.
+   - After 100 clicks the site becomes `empty`.
+4. **The Wood patch (D7).** Hidden while any site is `blocked`. Afterwards it shows a **"Find Wood"** button that takes `2 × Wood.craftTime`.
+5. **Purpose and type** are chosen through the existing menu, but stored in Redux. The menu should only offer machine types that are unlocked.
+6. **Recipe choice** (the missing layer). Once a type is chosen, list the recipes whose `category` matches the machine (smelting for furnaces, crafting for assemblers). The recipe can be changed only when the site's buffers are empty.
+7. **`machineStep(site, dt)`**, one function for every machine:
+   - effective speed = `machineSpeed × count`;
+   - it checks inputs, fuel (burner) or power (electric, Phase 9), and room for output;
+   - it advances `progress` and pays out at 100%.
+   The **furnace** is the first user.
+8. **Placing and removing machines.** +/- moves machines between the inventory's idle pool and the site (the old `handleMachineChange` pattern). The removal rules come from Q6.3.
+9. **Manual "Add x"** buttons load input and fuel into the site's buffers, as the old `addItem` did.
+10. **Repurposing (D8)** is allowed only when the site has 0 machines and 0 inserters.
+
+**Acceptance:**
+- Sites can be cleared, assigned, given a recipe, filled, and produce plates.
+- Repurposing works.
+- Saves keep the state of every site.
+
+> **Why this is good practice:**
+> - **One generic `machineStep`** instead of separate furnace, drill and assembler code is *composition over special cases*. In Factorio, a stone furnace and an assembler are the same kind of entity (a "crafting machine") with different numbers. Write the behaviour once and test it once, and every new machine is just data.
+> - **Recipe choice as a separate layer** is what makes Sites modular: the *building* (how fast, what energy it uses) is kept apart from the *job* (what it makes).
+> - **Clearing trees as the source of wood** is *diegetic progression*: expansion happens through the game world itself rather than through a menu button.
+
+---
+
+## Phase 7: drills, inserters, belts → parity
+Gate: **Q7.1–Q7.3**.
+
+Tasks:
+1. **Drills** on ore patches use `machineStep` with a **mining recipe**. They keep:
+   - patch depletion;
+   - writing output to the patch's **bank**;
+   - the burner drill on coal feeding itself (from `MachineOnSite.payout`).
+2. **Inserters (D5).**
+   - They attach to a **site or patch** as counts for each type: `{ 'Burner Inserter': 2, 'Inserter': 1 }`.
+   - Each tick they move items from the **inventory** into that location's input and fuel buffers.
+   - The rate is the sum of each type's rate (Q7.1).
+   - Burner inserters burn fuel (if Q7.1 says so), and electric inserters draw power (Phase 9).
+   - They are taken off by hand before repurposing.
+3. **Belts (D5).** They move items from a **patch or site bank → inventory** at belt speed (the old `beltSpeed` values). Review `Bus.jsx` and `BusLane.jsx` (the lane model, the "clear lane" cost and gain), then keep or revise them (Q7.3).
+4. **Parity check** against the live game: mining, drills, furnaces, belts, inserters, crafting, research and tools.
+5. With the user's approval: merge `power` → `main` and deploy.
+
+**Acceptance:**
+- The parity checklist passes.
+- The user approves the merge.
+
+> **Why this is good practice:** inserters and belts are now *rates* computed by the tick, not separate animated components. That is how simulation games scale. A thousand inserters cost no more to simulate than one, because they are just a count multiplied by a rate. Factorio does a similar trick for belts, treating each belt segment as a single unit rather than tracking each item.
+
+---
+
+## Phase 8: assemblers
+Gate: **Q8.1**, then the **D9 prompt**. "Assembling machine 1/2/3" don't exist in the data yet. The user adds them; Claude gives the location and format.
+
+Tasks:
+- Assembler sites use `machineStep` with the `crafting` recipe category.
+- Recipes that can be hand-crafted can also be assembled. Recipes marked as not craftable by hand (for example plastic) need the right machine.
+
+**Acceptance:** an assembler site makes Gears from Iron Plate using inserter feed.
+
+> **Why this is good practice:** if Phase 6 was done well, this phase is mostly *data*. That is the payoff of a generic machine model, and a good test of whether the architecture really is modular.
+
+---
+
+## Phase 9: power
+Gate: **Q9.1, Q9.2**, then the **D9 prompt** for Offshore pump, Boiler and Steam engine (and any Water/Steam fluids).
+
+Tasks:
+1. **Power sites:**
+   - the offshore pump produces water;
+   - the boiler burns fuel and turns water into steam;
+   - the steam engine turns steam into power.
+   Factorio's ratio is 1 pump : 20 boilers : 40 engines.
+2. **Each tick:**
+   - demand = the sum of each electric machine's idle or active draw (the `energy` values already in the data);
+   - supply = the generators, limited by steam and fuel;
+   - `satisfaction = min(1, supply / demand)`.
+3. Electric machines and inserters run at `speed × satisfaction`, or stop (Q9.2).
+4. A power panel (reuse the layout of `pre-redux/Components/Power.jsx`): consumed, generated, and satisfaction %.
+
+**Acceptance:** adding electric drills beyond capacity visibly slows them. Adding boilers and engines restores full speed.
+
+> **Why this is good practice:** power is a *global shared resource*. It needs one place that sees every consumer and every producer at the same moment, and that place is the tick. This is exactly the problem that stalled the old code.
+
+---
+
+## Phase 10: first science
+Gate: the **D9 prompt** for the Lab and the Automation science pack.
+
+Tasks: a lab site; the red science recipe; and the `redPack` research ("End of Stage 1") completing the pre-science stage.
+
+**Acceptance:** the player can craft red science and complete `redPack`.
+
+---
+
+## Phase 11: later work
+- **Offline progress.** On load, simulate the time elapsed since the last save, with a cap. This uses the Phase 3 loop at high speed.
+- **Enemy-nest sites** (Q11.1).
+- Mobile layout.
+- Art: the user replaces placeholders and any third-party sprites (D10).
