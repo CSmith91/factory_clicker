@@ -33,6 +33,8 @@ import chip2 from './red_chip.png'
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
 import beltLane3 from './express_underground_belt.png'
+// placeholder for anything without a sprite (decision D10)
+import placeholder from './placeholder.svg'
 // menu images
 import group1 from './logistics.png'
 import group2 from './production.png'
@@ -83,4 +85,8 @@ const images = {
     "Intermediate Products": group3
   };
   
+  // Use this instead of images[name]: it falls back to the placeholder when an item has no sprite yet.
+  // To give an item a real sprite, import the file above and add it to the map (the user does this, per D10).
+  export const getImage = (name) => images[name] || placeholder;
+
   export default images;

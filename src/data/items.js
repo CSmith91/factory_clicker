@@ -1,0 +1,53 @@
+// =====================================================================
+// STATIC ITEM DEFINITIONS (data-driven design, see docs/ARCHITECTURE.md)
+//
+// This file holds what an item IS: its cost, craft time, group, machine
+// stats and so on. These values never change during play.
+// What the player HAS (count, unlocked, idleCount, patch size...) lives in
+// the Redux slices (src/app/features/ores and .../ingredients).
+// The selectors in src/app/selectors.js merge the two back together.
+//
+// RULE (decision D9): Claude never adds or edits entries here. The user does.
+// To add an item, copy an existing entry's format, then add its changing
+// fields (count, tempCount, unlocked, plus idleCount for machines) to the
+// matching slice's initialState.
+// =====================================================================
+
+// Raw resources: hand-mined, drilled or pumped
+export const ORE_DEFS = {
+    "Wood":        { canHandMine: true,  fuelValue: 2, craftTime: 0.5 },
+    "Stone":       { canHandMine: true,  canFurnace: true, canDrill: true, canBus: true, craftTime: 1 },
+    "Iron Ore":    { canHandMine: true,  canFurnace: true, canDrill: true, canBus: true, craftTime: 1 },
+    "Coal":        { canHandMine: true,  canDrill: true, fuelValue: 4, canBus: true, craftTime: 1 },
+    "Copper Ore":  { canHandMine: true,  canFurnace: true, canDrill: true, canBus: true, craftTime: 1 },
+    "Water":       { canHandMine: false, isFluid: true, craftTime: 1 },
+    "Crude Oil":   { canHandMine: false, isFluid: true, craftTime: 1 },
+    "Uranium Ore": { canHandMine: false, canDrill: true, canBus: true, needsAcid: true, craftTime: 2 }
+};
+
+// Everything that is crafted, smelted or built.
+// group: inventory tab and row (l = Logistics, p = Production, i = Intermediate Products)
+export const INGREDIENT_DEFS = {
+    "Transport Belt":         { group: 'l2', cost: { "Gear": 1, "Iron Plate": 1 },                                           multiplier: 2, isCraftable: true,  craftTime: 0.5, beltSpeed: 1.875 },
+    "Fast Transport Belt":    { group: 'l2', cost: { "Gear": 5, "Transport Belt": 1 },                                                      isCraftable: true,  craftTime: 0.5, beltSpeed: 3.75 },
+    "Express Transport Belt": { group: 'l2', cost: { "Fast Transport Belt": 1, "Gear": 10, "Lubricant": 20 },                               isCraftable: false, craftTime: 0.5, beltSpeed: 5.625 },
+    "Burner Inserter":        { group: 'l3', cost: { "Gear": 1, "Iron Plate": 1 },                                                          isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true, isBurner: true,  maxCarry: 1, machineSpeed: 0.6 },
+    "Inserter":               { group: 'l3', cost: { "Electronic Circuit": 1, "Gear": 1, "Iron Plate": 1 },                                 isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                  maxCarry: 1, machineSpeed: 0.83, energy: { "idle": 0.4, "active": 13 } },
+    "Long Inserter":          { group: 'l3', cost: { "Inserter": 1, "Gear": 1, "Iron Plate": 1 },                                           isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                  maxCarry: 1, machineSpeed: 1.2,  energy: { "idle": 0.4, "active": 18 } },
+    "Fast Inserter":          { group: 'l3', cost: { "Electronic Circuit": 2, "Inserter": 1, "Iron Plate": 2 },                             isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                  maxCarry: 1, machineSpeed: 2.31, energy: { "idle": 0.5, "active": 46 } },
+    "Stack Inserter":         { group: 'l3', cost: { "Advanced Circuit": 1, "Electronic Circuit": 15, "Fast Inserter": 1, "Gear": 15 },    isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                  maxCarry: 2, machineSpeed: 2.31, energy: { "idle": 1,   "active": 132 } },
+    "Burner Drill":           { group: 'p3', cost: { "Iron Plate": 3, "Gear": 3, "Stone Furnace": 1 },                                      isCraftable: true,  craftTime: 2,   isMachine: true, isDrill: true,   isBurner: true,  machineSpeed: 0.25 },
+    "Electric Drill":         { group: 'p3', cost: { "Electronic Circuit": 3, "Gear": 5, "Iron Plate": 10 },                                isCraftable: true,  craftTime: 2,   isMachine: true, isDrill: true,                    machineSpeed: 0.5, energy: { "idle": 0, "active": 90 } },
+    "Stone Furnace":          { group: 'p4', cost: { "Stone": 5 },                                                                           isCraftable: true,  craftTime: 0.5, isMachine: true, isFurnace: true, isBurner: true,  machineSpeed: 1 },
+    "Steel Furnace":          { group: 'p4', cost: { "Steel": 6, "Brick": 10 },                                                              isCraftable: true,  craftTime: 3,   isMachine: true, isFurnace: true, isBurner: true,  machineSpeed: 2 },
+    "Electric Furnace":       { group: 'p4', cost: { "Advanced Circuit": 5, "Steel": 10, "Brick": 10 },                                     isCraftable: true,  craftTime: 5,   isMachine: true, isFurnace: true, isBurner: false, machineSpeed: 2, energy: { "idle": 6, "active": 180 } },
+    "Brick":                  { group: 'i3', cost: { "Stone": 2 },                                                                           isCraftable: false, craftTime: 3.2, canBus: true, isRaw: true },
+    "Iron Plate":             { group: 'i3', cost: { "Iron Ore": 1 },                                                                        isCraftable: false, craftTime: 3.2, canFurnace: true, canBus: true, isRaw: true },
+    "Copper Plate":           { group: 'i3', cost: { "Copper Ore": 1 },                                                                      isCraftable: false, craftTime: 3.2, canBus: true, isRaw: true },
+    "Steel":                  { group: 'i3', cost: { "Iron Plate": 5 },                                                                      isCraftable: false, craftTime: 16,  canBus: true },
+    "Plastic":                { group: 'i3', cost: { "Coal": 1, "Petroleum": 20 },                                           multiplier: 2, isCraftable: false, craftTime: 1 },   // NOTE (journal OQ2): "Petroleum" vs Factorio's "Petroleum Gas", left for the user to decide
+    "Wire":                   { group: 'i5', cost: { "Copper Plate": 1 },                                                    multiplier: 2, isCraftable: true,  craftTime: 0.5 },
+    "Gear":                   { group: 'i5', cost: { "Iron Plate": 2 },                                                                      isCraftable: true,  craftTime: 0.5 },
+    "Electronic Circuit":     { group: 'i5', cost: { "Wire": 3, "Iron Plate": 1 },                                                           isCraftable: true,  craftTime: 0.5 },
+    "Advanced Circuit":       { group: 'i5', cost: { "Wire": 4, "Electronic Circuit": 2, "Plastic": 2 },                                    isCraftable: true,  craftTime: 6 }
+};

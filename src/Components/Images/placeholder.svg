@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Default placeholder for items with no sprite yet (decision D10). Replace by wiring a real sprite in images.js. -->
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#d9d9d9" stroke="#8c8c8c" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="32" y="44" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="bold" fill="#6e6e6e" text-anchor="middle">?</text>
+</svg>

@@ -3,15 +3,17 @@ import { testMode } from '../../../config';
 
 export const oresSlice = createSlice({
     name: 'ores',
+    // Only what changes during play. Definitions (canHandMine, craftTime, fuelValue...) are in src/data/items.js
+    // patch.size is how much ore is left in the patch, so it changes as you mine.
     initialState: {
-        "Wood":        { count: 0, tempCount: 0, clicked: 0, harvested: 0, canHandMine: true,  unlocked: true,     fuelValue: 2, craftTime: 0.5 },
-        "Stone":       { count: 0, tempCount: 0, clicked: 0,               canHandMine: true,  unlocked: true,     patch: { number: 1, size: 120000 }, canFurnace: true, canDrill: true, canBus: true, craftTime: 1 },
-        "Iron Ore":    { count: 0, tempCount: 0, clicked: 0,               canHandMine: true,  unlocked: true,     patch: { number: 1, size: 350000 }, canFurnace: true, canDrill: true, canBus: true, craftTime: 1 },
-        "Coal":        { count: 0, tempCount: 0, clicked: 0,               canHandMine: true,  unlocked: testMode, patch: { number: 1, size: 345000 }, canDrill: true, fuelValue: 4, canBus: true, craftTime: 1 },
-        "Copper Ore":  { count: 0, tempCount: 0, clicked: 0,               canHandMine: true,  unlocked: testMode, patch: { number: 1, size: 340000 }, canFurnace: true, canDrill: true, canBus: true, craftTime: 1 },
-        "Water":       { count: 0, tempCount: 0,                           canHandMine: false, unlocked: testMode, isFluid: true, craftTime: 1 },
-        "Crude Oil":   { count: 0, tempCount: 0,                           canHandMine: false, unlocked: testMode, isFluid: true, craftTime: 1 },
-        "Uranium Ore": { count: 0, tempCount: 0,                           canHandMine: false, unlocked: testMode, canDrill: true, canBus: true, needsAcid: true, craftTime: 2 }
+        "Wood":        { count: 0, tempCount: 0, clicked: 0, harvested: 0, unlocked: true },
+        "Stone":       { count: 0, tempCount: 0, clicked: 0,               unlocked: true,     patch: { number: 1, size: 120000 } },
+        "Iron Ore":    { count: 0, tempCount: 0, clicked: 0,               unlocked: true,     patch: { number: 1, size: 350000 } },
+        "Coal":        { count: 0, tempCount: 0, clicked: 0,               unlocked: testMode, patch: { number: 1, size: 345000 } },
+        "Copper Ore":  { count: 0, tempCount: 0, clicked: 0,               unlocked: testMode, patch: { number: 1, size: 340000 } },
+        "Water":       { count: 0, tempCount: 0,                           unlocked: testMode },
+        "Crude Oil":   { count: 0, tempCount: 0,                           unlocked: testMode },
+        "Uranium Ore": { count: 0, tempCount: 0,                           unlocked: testMode }
     },
 
     reducers: {

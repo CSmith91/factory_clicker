@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './Site.css';
-import images from './Images/images';
+import { getImage } from './Images/images';
 
 const Site = ({ siteIndex }) => {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -61,7 +61,7 @@ const Site = ({ siteIndex }) => {
         <div className="site-tile" onClick={toggleMenu}>
             {finalOption ? (
                 <img
-                    src={images[finalOption]}
+                    src={getImage(finalOption)}
                     alt={finalOption}
                     className="site-image"
                     style={{ width: '64px', height: '64px' }}

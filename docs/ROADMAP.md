@@ -53,7 +53,7 @@ Tasks:
 
 ---
 
-## Phase 2: foundations
+## Phase 2: foundations ✅ (2026-12-13; see the journal session log)
 Gate: **Q2.1**.
 
 Tasks:

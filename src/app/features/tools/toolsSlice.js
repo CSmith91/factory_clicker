@@ -1,24 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { TOOL_DEFS } from '../../../data/tools';
 
+// Only what changes during play. Definitions (corrodeRate, repair cost) are in src/data/tools.js
 const initialState = {
-  Axe: {
-    durability: 100,
-    corrodeRate: 0.5,
-    cost: { Stone: 2 },
-    unlocked: true,
-  },
-  Pickaxe: {
-    durability: 100,
-    corrodeRate: 1,
-    cost: { Wood: 5 },
-    unlocked: true,
-  },
-  Hammer: {
-    durability: 100,
-    corrodeRate: 1.5,
-    cost: { Wood: 5, Stone: 5 },
-    unlocked: false, // Set this dynamically later if needed
-  },
+  Axe:     { durability: 100, unlocked: true },
+  Pickaxe: { durability: 100, unlocked: true },
+  Hammer:  { durability: 100, unlocked: false }, // unlocked by the hammer1 research
 };
 
 const toolsSlice = createSlice({
@@ -30,7 +17,7 @@ const toolsSlice = createSlice({
       if (state[toolName]) {
         state[toolName].durability = Math.max(
           0,
-          state[toolName].durability - amount * state[toolName].corrodeRate
+          state[toolName].durability - amount * TOOL_DEFS[toolName].corrodeRate
         );
       }
     },

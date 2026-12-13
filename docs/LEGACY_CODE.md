@@ -68,7 +68,7 @@
 | `features/ingredients/ingredientsSlice.js` | Item and recipe definitions and counts mixed together. `idleCount` lives on machines. | Works. Has 2 data errors (journal OQ2). | **Port** (Phase 2): split | Same as above. `idleCount` becomes part of the machine and site model. |
 | `features/research/researchSlice.js` | Unlockables (cost, title, desc) | No effects yet | **Port** (Phase 5): add `effects` and `visibleWhen` | Unlocks described as data. |
 | `features/queue/craftQueueSlice.js` | Queue array, current item, animating flag | Not wired up | **Overhaul** (Phase 4) | Replaced by the job and reservation model. |
-| `features/sites/sitesSlice.js` | **Actually holds patch bank counts** (`siteCounts`, `pendingMachineOutput`) | Works | **Rename** → `patches` (Phase 2) | The name clashes with the new Sectors/Sites concept. Clear names prevent bugs. |
+| ~~`features/sites/sitesSlice.js`~~ → `features/patches/patchesSlice.js` | Patch bank counts (`banks`, `pendingMachineOutput`) | ✅ Renamed in Phase 2 | **Done** (Phase 2) | The name clashes with the new Sectors/Sites concept. Clear names prevent bugs. |
 
 ## `src/Components/`
 
@@ -93,8 +93,8 @@
 |---|---|---|---|---|
 | `hooks/useAlerts.js` | Auto-expires alerts and stops the sound | Wrong import path; never mounted | **Fix** (Phase 1) | — |
 | `hooks/useCraftingQueue.js` | Redux version of the queue watcher | Wrong import path; unused | **Scrap** (Phase 3/4) | The tick replaces timer-driven queues. |
-| `hooks/useStorageHelpers.js` | `getStorage`, `isStorageFull` | Works | **Port** → selectors (Phase 2) | Derived data belongs in memoised selectors. |
-| `hooks/useSiteHelpers.js` | `handleBank`, `updateSiteCounts`, tool wear on mining | Works | **Port** → thunks (Phase 2) | They change several slices at once. **Reference for tree-clearing:** the Axe check and wear, and `harvested`. |
+| ~~`hooks/useStorageHelpers.js`~~ | `getStorage`, `isStorageFull` | ✅ Deleted; now `getStorageLimit` and friends in `app/selectors.js` | **Done** (Phase 2) | Derived data belongs in memoised selectors. |
+| ~~`hooks/useSiteHelpers.js`~~ | `handleBank`, `updateSiteCounts`, tool wear on mining | ✅ Deleted; now `bankItem` and `addToBank` in `features/patches/patchesThunks.js` | **Done** (Phase 2) | They change several slices at once. **Reference for tree-clearing:** the Axe check and wear, and `harvested`. |
 | `utils/craftCore.js` | `checkCraft`, `craftDeductions`, `onCraft`, cut from OldApp | **51 undefined variables. Breaks the build.** | **Overhaul** (Phase 4). Keep as reference. | Written against OldApp's closure variables, so it can't run on its own. |
 | `utils/craftBulk.js` | `bulkCheck`, `reorderBulk` | Same | **Overhaul** (Phase 4) | — |
 | `utils/craftQueueAdd.js` | Builds queue items | OK | **Overhaul** (Phase 4) | — |

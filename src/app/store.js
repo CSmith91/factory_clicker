@@ -1,26 +1,32 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import gameReducer from './features/game/gameSlice';
 import debugSlice from './features/debug/debugSlice'
 import oresReducer from './features/ores/oresSlice';
 import ingredientsReducer from './features/ingredients/ingredientsSlice'
 import toolsReducer from './features/tools/toolsSlice';
-import sitesReducer from './features/sites/sitesSlice'
+import patchesReducer from './features/patches/patchesSlice'
 import storageReducer from './features/storage/storageSlice';
 import notificationsReducer from './features/notifications/notificationsSlice';
 import unlockablesReducer from './features/research/researchSlice'
 import craftQueueReducer from './features/queue/craftQueueSlice'
+import { loadSave } from './persistence';
 
-export const store = configureStore({
-  reducer: {
+export const rootReducer = combineReducers({
     game: gameReducer,
     debug: debugSlice,
     ores: oresReducer,
     ingredients: ingredientsReducer,
     tools: toolsReducer,
-    sites: sitesReducer,
+    patches: patchesReducer,
     storage: storageReducer,
     notifications: notificationsReducer,
     unlockables: unlockablesReducer,
     craftQueue: craftQueueReducer
-  },
 });
+
+// Factory so tests can create a fresh, isolated store (optionally from a given state)
+export const makeStore = (preloadedState) => configureStore({ reducer: rootReducer, preloadedState });
+
+// The game's store: starts from the browser save if there is one, otherwise a new game
+const initialState = rootReducer(undefined, { type: '@@factory-clicker/init' });
+export const store = makeStore(loadSave(initialState));

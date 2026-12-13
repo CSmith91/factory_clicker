@@ -1,0 +1,85 @@
+import { makeStore, rootReducer } from './store';
+import { serialize, mergeSaved, loadSave, saveGame, wipeSave, SAVE_KEY, SAVE_VERSION } from './persistence';
+import { incrementOreCount } from './features/ores/oresSlice';
+import { incrementBankCount, incrementPendingOutput } from './features/patches/patchesSlice';
+import { addAlert } from './features/notifications/notificationsSlice';
+
+const initialState = () => rootReducer(undefined, { type: '@@test/init' });
+
+// A tiny in-memory stand-in for window.localStorage
+const fakeStorage = () => {
+  const data = {};
+  return {
+    getItem: (k) => (k in data ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    removeItem: (k) => { delete data[k]; },
+    data,
+  };
+};
+
+beforeEach(() => jest.spyOn(console, 'warn').mockImplementation(() => {}));
+afterEach(() => console.warn.mockRestore());
+
+test('save → load round trip restores progress', () => {
+  const storage = fakeStorage();
+  const store = makeStore();
+  store.dispatch(incrementOreCount({ itemName: 'Stone', amount: 7 }));
+  store.dispatch(incrementBankCount({ itemName: 'Wood', amount: 4 }));
+  saveGame(store, storage);
+
+  const loaded = makeStore(loadSave(initialState(), storage)).getState();
+  expect(loaded.ores['Stone'].count).toBe(7);
+  expect(loaded.patches.banks['Wood']).toBe(4);
+});
+
+test('saves hold state only: no definitions, no UI slices, no mining-in-progress', () => {
+  const store = makeStore();
+  store.dispatch(incrementPendingOutput({ itemName: 'Stone', amount: 1 }));
+  store.dispatch(addAlert('not saved'));
+  const saved = serialize(store.getState());
+
+  expect(saved.ores['Wood'].craftTime).toBeUndefined();          // definition, lives in src/data
+  expect(saved.ingredients['Gear'].cost).toBeUndefined();
+  expect(saved.notifications).toBeUndefined();
+  expect(saved.debug).toBeUndefined();
+  expect(saved.craftQueue).toBeUndefined();
+  expect(saved.patches.pendingMachineOutput).toEqual({});        // would otherwise block storage forever
+});
+
+test('mergeSaved: saved values win, new default fields are filled in, dynamic keys kept', () => {
+  const initial = { ores: { Stone: { count: 0, newField: 'default' } }, patches: { banks: {} } };
+  const saved = { ores: { Stone: { count: 9 } }, patches: { banks: { Wood: 2 } } };
+  expect(mergeSaved(initial, saved)).toEqual({
+    ores: { Stone: { count: 9, newField: 'default' } },
+    patches: { banks: { Wood: 2 } },
+  });
+});
+
+test('no save, corrupt save, unknown format, or a save from a newer version → new game', () => {
+  const storage = fakeStorage();
+  expect(loadSave(initialState(), storage)).toBeUndefined();
+
+  storage.setItem(SAVE_KEY, '{not json');
+  expect(loadSave(initialState(), storage)).toBeUndefined();
+
+  storage.setItem(SAVE_KEY, JSON.stringify({ hello: 'world' }));
+  expect(loadSave(initialState(), storage)).toBeUndefined();
+
+  storage.setItem(SAVE_KEY, JSON.stringify({ saveVersion: SAVE_VERSION + 1, state: {} }));
+  expect(loadSave(initialState(), storage)).toBeUndefined();
+});
+
+// Keep this test last: wipeSave also switches saving off for the rest of the session
+test('wipeSave deletes the save, reloads, and stops the close-tab save re-creating it', () => {
+  const storage = fakeStorage();
+  const store = makeStore();
+  saveGame(store, storage);
+  const reload = jest.fn();
+
+  wipeSave(storage, reload);
+  expect(storage.getItem(SAVE_KEY)).toBeNull();
+  expect(reload).toHaveBeenCalled();
+
+  saveGame(store, storage);        // e.g. the 'pagehide' save firing during the reload
+  expect(storage.getItem(SAVE_KEY)).toBeNull();
+});

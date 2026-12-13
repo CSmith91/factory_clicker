@@ -1,0 +1,125 @@
+// =====================================================================
+// SAVE / LOAD (browser localStorage)
+//
+// - Only *changing state* is saved. Definitions (src/data) are never saved,
+//   so a balance change (a new craft time, say) applies to old saves automatically.
+// - Every save carries SAVE_VERSION. When the save format changes, bump the
+//   version and add a migration below, so old saves keep loading after an update.
+// - Loading merges the save over the fresh starting state. Fields added in a
+//   newer build get their default values instead of being missing.
+// =====================================================================
+
+export const SAVE_KEY = 'factory-clicker-save';
+export const SAVE_VERSION = 1;
+export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
+
+// Which slices are saved. Not saved:
+// - debug, notifications: UI-only.
+// - craftQueue: crafting is being rebuilt (Phase 4). Its in-flight timers can't survive a reload.
+const SAVED_SLICES = ['game', 'ores', 'ingredients', 'unlockables', 'tools', 'storage', 'patches'];
+
+// migrations[n] turns a version n-1 save into a version n save.
+// Example for the future:  2: (state) => ({ ...state, sites: [] }),
+const migrations = {};
+
+let saveDisabled = false; // set by wipeSave so the close-tab save doesn't immediately re-save
+
+// Pick the saveable parts of the store state.
+export const serialize = (state) => {
+    const out = {};
+    for (const key of SAVED_SLICES) {
+        out[key] = state[key];
+    }
+    // pendingMachineOutput tracks mining in progress. Those timers don't survive a reload,
+    // so saving it would leave "phantom" reservations that block storage forever.
+    out.patches = { ...state.patches, pendingMachineOutput: {} };
+    return out;
+};
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// Recursively lay the saved values over the starting values.
+// Saved values win. Keys only in the starting state keep their defaults (new fields).
+// Keys only in the save are kept (e.g. dynamic maps like patches.banks).
+export const mergeSaved = (initial, saved) => {
+    if (saved === undefined) return initial;
+    if (!isPlainObject(initial) || !isPlainObject(saved)) return saved;
+    const out = { ...initial };
+    for (const key of Object.keys(saved)) {
+        out[key] = key in initial ? mergeSaved(initial[key], saved[key]) : saved[key];
+    }
+    return out;
+};
+
+// Returns a preloadedState for configureStore, or undefined to start a new game.
+export const loadSave = (initialState, storage = window.localStorage) => {
+    let raw;
+    try {
+        raw = storage.getItem(SAVE_KEY);
+    } catch (e) {
+        return undefined; // storage blocked (private mode etc.): just start fresh
+    }
+    if (!raw) return undefined;
+
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    } catch (e) {
+        console.warn('Save data is corrupt; starting a new game. (The old save is left in place until the next autosave.)');
+        return undefined;
+    }
+
+    let { saveVersion, state } = parsed || {};
+    if (typeof saveVersion !== 'number' || !isPlainObject(state)) {
+        console.warn('Save data is unrecognised; starting a new game.');
+        return undefined;
+    }
+    if (saveVersion > SAVE_VERSION) {
+        console.warn(`Save is from a newer version (${saveVersion} > ${SAVE_VERSION}); starting a new game.`);
+        return undefined;
+    }
+    for (let v = saveVersion + 1; v <= SAVE_VERSION; v++) {
+        if (!migrations[v]) {
+            console.warn(`No migration to save version ${v}; starting a new game.`);
+            return undefined;
+        }
+        state = migrations[v](state);
+    }
+
+    return mergeSaved(initialState, state);
+};
+
+export const saveGame = (store, storage = window.localStorage) => {
+    if (saveDisabled) return;
+    try {
+        storage.setItem(SAVE_KEY, JSON.stringify({
+            saveVersion: SAVE_VERSION,
+            savedAt: Date.now(), // used later for offline progress (Phase 11)
+            state: serialize(store.getState()),
+        }));
+    } catch (e) {
+        console.warn('Could not save the game:', e);
+    }
+};
+
+// Autosave every AUTOSAVE_MS and when the page is closed or refreshed.
+// 'pagehide' is the reliable "leaving" event on mobile; 'beforeunload' covers older desktop browsers.
+export const startAutosave = (store) => {
+    const save = () => saveGame(store);
+    const interval = setInterval(save, AUTOSAVE_MS);
+    window.addEventListener('pagehide', save);
+    window.addEventListener('beforeunload', save);
+    return () => {
+        clearInterval(interval);
+        window.removeEventListener('pagehide', save);
+        window.removeEventListener('beforeunload', save);
+    };
+};
+
+// Debug "Wipe save": delete the save and reload into a fresh game.
+// (storage and reload can be swapped out in tests.)
+export const wipeSave = (storage = window.localStorage, reload = () => window.location.reload()) => {
+    saveDisabled = true;
+    storage.removeItem(SAVE_KEY);
+    reload();
+};

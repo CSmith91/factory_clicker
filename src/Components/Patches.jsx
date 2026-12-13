@@ -1,23 +1,24 @@
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 
 // Import child components & images as usual
 import OreButton from './OreButton';
 // import Bus from '../../pre-redux/Components/Bus';
 // import Machines from '../../pre-redux/Components/Machines';
-import images from './Images/images';
+import { getImage } from './Images/images';
 
 
-// Import actions
-import { useStorageHelpers } from '../hooks/useStorageHelpers';
-import { useSitesHelpers } from '../hooks/useSiteHelpers';
+// Import selectors and thunks
+import { selectOres, selectStorage, selectBanks, getStorageLimit } from '../app/selectors';
+import { bankItem } from '../app/features/patches/patchesThunks';
 
 const Patches = () => {
 
     // Select ores and unlockables from Redux store
-    const ores = useSelector((state) => state.ores);
-    const sites = useSelector((state => state.sites.siteCounts))
-    const { isStorageFull } = useStorageHelpers();
-    const { handleBank } = useSitesHelpers();
+    const dispatch = useDispatch();
+    const ores = useSelector(selectOres);
+    const banks = useSelector(selectBanks);
+    const storage = useSelector(selectStorage);
+    const isStorageFull = (itemName) => (banks[itemName] || 0) >= getStorageLimit(storage, itemName);
 
 
     return(
@@ -37,17 +38,13 @@ const Patches = () => {
                     <div 
                         key={oreName+"ImgDiv"} 
                         className={`imgdiv ${isStorageFull(oreName) ? 'red-background' : ''}`} 
-                        onClick={() => handleBank(oreName)} 
+                        onClick={() => dispatch(bankItem(oreName))} 
                     >
-                        {images[oreName] && (
-                            <>
-                                <img src={images[oreName]} alt={`${oreName} Img`} />
-                                {ores[oreName].tempCount !== 0 &&(
-                                    <span className="img-temp-number">{ores[oreName].tempCount}</span>
-                                )}
-                                <span className="img-number">{sites[oreName] || 0}</span>
-                            </>
+                        <img src={getImage(oreName)} alt={`${oreName} Img`} />
+                        {ores[oreName].tempCount !== 0 &&(
+                            <span className="img-temp-number">{ores[oreName].tempCount}</span>
                         )}
+                        <span className="img-number">{banks[oreName] || 0}</span>
                     </div>   
                 </div>
                 {oreData.patch !== undefined ? (

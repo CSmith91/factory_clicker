@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 1: stabilise (done). Phase 2 is next, gated by Q2.1. |
-| **Branch** | `power`. The docs were committed by the user (`c98028b`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint on everything in the build. |
-| **Playable?** | `main`: yes (live). `power`: yes for mining, banking, the Sites menus and alerts. Crafting shows "being rebuilt" until Phase 4. |
-| **Uncommitted work** | The Phase 1 code changes (see the session log), the user's Express belt data fix, and this journal update. |
-| **Next action** | Ask whether to commit Phase 1. Then start Phase 2 by asking Q2.1 and the always-ask questions. |
+| **Current phase** | Phase 2: foundations (done). Phase 3 (tick engine) is next, gated by Q3.1 (tick rate). |
+| **Branch** | `power`. Phase 1 was committed by the user (`08a1022`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 29 tests passing. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, the Sites menus and alerts work, and progress now **survives a refresh** (autosave). Crafting shows "being rebuilt" until Phase 4. |
+| **Uncommitted work** | All of Phase 2 (see the session log). **Waiting for the user to review and commit (D12).** |
+| **Next action** | User commits Phase 2. Then start Phase 3 by asking Q3.1 and the always-ask questions. |
 
 ---
 
@@ -42,7 +42,7 @@
 3. **Scope.** Here are the files I expect to touch. Is anything outside the stated scope OK?
 4. **Gameplay.** Does this involve a gameplay decision (a mechanic, number, unlock or balance)? If so, the user decides. Claude never invents one.
 5. **Data.** Does this need a new or changed item or recipe? If so, use the **D9 prompt** and stop.
-6. **Git.** Should I commit or push afterwards? (The default is no.)
+6. **Git (D12).** Claude never commits or pushes. At the end of a task, Claude prompts the user to review and commit, suggesting a commit message.
 
 > **Why this is good practice:** each question guards against a different, common way that AI-assisted (or rushed human) work goes wrong:
 > - working on the wrong thing;
@@ -59,7 +59,7 @@
 ## 4. Phase-gate questions *(asked when a phase starts; the phase waits for answers)*
 
 ### Phase 2
-- **Q2.1** May item and recipe definitions be moved out of the slices into data files, with values unchanged? This is a location change only.
+- **Q2.1** May item and recipe definitions be moved out of the slices into data files, with values unchanged? This is a location change only. ✅ **Answered: yes (D13).**
   > **Why this is good practice:** games separate *definitions* ("an Iron Plate takes 3.2 s and costs 1 Iron Ore", which never changes) from *state* ("you own 37 Iron Plates", which changes constantly). This is called *data-driven design*. Factorio itself defines every item and recipe in separate data files (its "prototypes") that the engine reads.
   >
   > Keeping definitions out of Redux state means:
@@ -77,6 +77,16 @@
 ### Phase 5
 - **Q5.1** Does wood from tree-clearing count towards `Wood.harvested`? That counter unlocks `axe2` at 20, `storage1` at 30 and `copper1` at 45. If not, those three unlocks need new trigger conditions.
   > **Why this is good practice:** unlock triggers are *progression pacing*, the curve of when new things appear for the player. Changing where wood comes from silently changes that curve. Deciding on purpose keeps the early game's rhythm the way you designed it.
+- **Note N5.1: research effects are modifiers, never edits to `src/data/`.** (Raised 2026-12-13 while explaining Phase 2.)
+  - **The issue.** Since Phase 2, mining time (`craftTime`) lives in the static `ORE_DEFS` (`src/data/items.js`). The old `onUnlock` changed it directly:
+    - `axe2` set Wood to 0.25 s;
+    - `pick2` set Stone, Iron Ore, Coal and Copper Ore to 0.5 s.
+
+    Static data must never change during play, so in Phase 5 these effects must instead store a **modifier in Redux state**, for example `modifiers: { mineTime: { Wood: 0.5 } }` or a speed multiplier. The game then computes the *effective* value from the base value and the modifier, in a selector.
+  - **Exact values (D9).** Whether the modifier reproduces the old values exactly (0.25 s and 0.5 s) is the user's call. The default is to reproduce them exactly.
+  - **The same pattern** applies to any future upgrade of a static value: tool wear (`corrodeRate`), machine speed, belt speed, and so on. Storage caps are already state (`storageSlice`), so `storage1` and `storage2` keep adding to state as before.
+  - **Nothing is broken today.** Research effects aren't ported yet, so nothing currently modifies these values.
+  > **Why this is good practice:** most games keep *base values* fixed in data and stack *modifiers* on top in the save. Factorio's research bonuses (for example "mining productivity +10%") work this way: they are stored per save, not written into the drill's definition. Upgrades stay saveable and stackable, the base value is always visible for balancing, and a balance patch to a base value still applies on top of existing upgrades.
 
 ### Phase 6
 - **Q6.1** Can a cleared site ever become blocked again, for example if trees regrow? Is 100 clicks fixed for every site?
@@ -121,6 +131,8 @@
 | D9 | 2026-12-13 | Claude never adds or amends items, recipes or values. It gives a prompt instead (name, location, format) and reports data errors without fixing them. | User | The user owns the game data and its faithfulness to Factorio. |
 | D10 | 2026-12-13 | Missing sprites get a default placeholder icon. The user wires real sprites in by hand and is responsible for them. | User | Claude does not source or distribute third-party art. |
 | D11 | 2026-12-13 | Every action and question from Claude includes a "Why this is good practice" note covering both game design and coding. | User | The project is also for learning. |
+| D12 | 2026-12-13 | **Claude never commits or pushes.** It prompts the user to commit at milestones, suggesting a message. The user reviews and commits. | User | Making the user read the change and decide on the commit keeps the user in control of the project's history. |
+| D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
 
@@ -135,6 +147,70 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 5 modifiers note (docs only)
+**Intent and outcome.** At the user's request, recorded note **N5.1** under the Phase 5 gate questions (section 4): research effects must be stored as modifiers in state, never as edits to `src/data/`. This came out of the user's question about tool durability. No code changed.
+
+### 2026-12-13: Phase 2, foundations
+**Intent.** Carry out ROADMAP Phase 2. Answers to the gate and always-ask questions:
+- Q2.1: yes (D13);
+- autosave every 30 s and on tab close (D13);
+- branch: `power`;
+- no data values change;
+- Claude does not commit (D12).
+
+Planned steps:
+1. **Split definitions from state.** Create `src/data/items.js` (ore and ingredient definitions), `src/data/research.js` and `src/data/tools.js`. The slices keep only changing fields (count, tempCount, unlocked, idleCount, clicked, harvested, patch, durability, isVisible).
+2. **Selectors that merge the two halves** back into the shape components already use, so the components barely change.
+3. **Rename** `sites` (bank counts) → `patches`, with `siteCounts` → `banks`.
+4. **Turn the hooks into selectors and thunks.** `useStorageHelpers` → `getStorageLimit` and selectors. `useSiteHelpers` → `bankItem` and `addToBank` thunks.
+5. **Placeholder sprite** fallback (D10), which fixes F2.
+6. **Versioned localStorage save/load,** autosave and a debug "Wipe save" button.
+7. **Jest tests,** replacing the starter `App.test.js` (fixes F3).
+
+A one-off script checks that the split lost no data.
+
+**Outcome.** Phase 2 acceptance met: the game plays as before, a refresh keeps progress, and `npm test` passes.
+
+1. **Data split (Q2.1 / D13).**
+   - New files: `src/data/items.js` (`ORE_DEFS`, `INGREDIENT_DEFS`), `src/data/research.js` (`RESEARCH_DEFS`) and `src/data/tools.js` (`TOOL_DEFS`).
+   - The ores, ingredients, research and tools slices now hold only changing fields.
+   - `toolsSlice` now reads `corrodeRate` from `TOOL_DEFS`.
+   - **Proof:** a one-off test (since deleted) compared the merged definitions + state against the four original slices taken straight from git `HEAD`. They are exactly equal, in the same order.
+2. **Selectors.** New `src/app/selectors.js`:
+   - `selectOres`, `selectIngredients`, `selectResearch` and `selectTools` are memoised merges;
+   - `getStorageLimit`, `selectStorageLimit`, `selectIsBankFull`, `selectStorage` and `selectBanks` handle storage.
+   - Components use these instead of the raw state.
+3. **Rename.** `features/sites/sitesSlice.js` → `features/patches/patchesSlice.js`, with store key `patches`. `siteCounts` → `banks`, and the actions became `setBankCount`, `incrementBankCount` and `clearPatchData`.
+4. **Thunks.** New `features/patches/patchesThunks.js`: `bankItem` (was `handleBank`) and `addToBank` (was `updateSiteCounts` + `onIncrement`). **Deleted** `hooks/useSiteHelpers.js` and `hooks/useStorageHelpers.js`.
+5. **Placeholder sprite (D10).**
+   - New `Components/Images/placeholder.svg`, an original grey "?" tile.
+   - New `getImage(name)` in `images.js`, used by Patches, Inventory, CraftQueue and Site. **Fixes F2.**
+6. **Saving.**
+   - New `src/app/persistence.js`: a versioned save (`SAVE_VERSION = 1`) under the localStorage key `factory-clicker-save`, a migrations table, and `mergeSaved`.
+   - `store.js` now exports `rootReducer` and `makeStore()`, and starts from the save if there is one.
+   - `index.js` calls `startAutosave` (every 30 s, plus on `pagehide`/`beforeunload`).
+   - `Debug.jsx` has a **Wipe save** button, with a confirm step.
+7. **Tests** (4 files, 29 tests).
+   - `App.test.js` is now a real smoke test (**fixes F3**).
+   - `app/selectors.test.js`, `app/features/patches/patchesThunks.test.js` and `app/persistence.test.js` are new.
+
+Verified: ESLint is clean, `react-scripts start` reports "Compiled successfully!", and all 29 tests pass.
+
+**Behaviour differences, all deliberate:**
+- **Stale-closure fix.** When a "Get X" timer finished, the old hook checked tool durability and bank space using values captured at *click* time. The thunk reads the *current* state. In normal play this changes nothing; it only matters in edge cases (for example, the tool breaking while a mine is in progress).
+- **Patch tiles for items without sprites.** Water, Crude Oil and Uranium Ore (visible only in testMode) now show the placeholder tile. Before, they showed no tile at all.
+- **Saves.** `craftQueue`, notifications, debug state and the in-progress mining reservations (`pendingMachineOutput`) are deliberately **not** saved.
+
+**Noticed, for later:**
+- **F5** React Testing Library 13 logs an "`act` is deprecated" warning under React 18.3. It's harmless and filtered in tests. Fixing it means upgrading the dev dependency `@testing-library/react` to v14+, which is a dependency change the user would need to approve.
+- **F6** Saves keep `unlocked` flags. If a developer plays with `testMode = true` (everything unlocked) and then switches it off, the save still has everything unlocked. Use **Wipe save** *before* turning testMode off, because the Debug panel (and its button) only shows while testMode is on. Otherwise, clear the `factory-clicker-save` entry in the browser's DevTools → Application → Local Storage.
+- F1 (alert timing) is still open.
+- OQ2 (Plastic "Petroleum") is still open, and is flagged with a comment in `data/items.js`.
+
+> **Why this is good practice:** this phase changes *structure* but not *behaviour*. Engineers call that a **refactor**.
+> - The golden rule of refactoring is to keep behaviour identical and prove it with tests. Then, if something breaks later, you know it was the new feature and not the restructure.
+> - The merge selectors are a deliberate trick. Components keep receiving data in the shape they already understand, so the data can move without touching every component at once. That keeps each change small and reviewable.
 
 ### 2026-12-13: Phase 1, stabilise `power`
 **Intent.** Get `power` compiling and playable as it stands, following ROADMAP Phase 1.

@@ -3,23 +3,24 @@ import { useSelector, useDispatch } from 'react-redux';
 
 
 import CraftQueue from './CraftQueue';
-import images from './Images/images';
+import { getImage } from './Images/images';
 
 // import helpers, hooks, etc
 // Crafting is disconnected until it is rebuilt in Phase 4 (see docs/ROADMAP.md).
 // utils/craftCore.js and utils/craftBulk.js still depend on OldApp.js variables and do not compile, so they are not imported.
-import { useStorageHelpers } from '../hooks/useStorageHelpers';
+import { selectOres, selectIngredients, selectResearch, selectStorage, getStorageLimit } from '../app/selectors';
 import { addAlert } from '../app/features/notifications/notificationsSlice';
 
 const Inventory = () => {
 
     const dispatch = useDispatch();
-    const ores = useSelector((state) => state.ores);
-    const ingredients = useSelector((state) => state.ingredients);
-    const unlockables = useSelector((state) => state.unlockables);
+    const ores = useSelector(selectOres);
+    const ingredients = useSelector(selectIngredients);
+    const unlockables = useSelector(selectResearch);
     const craftQueue = useSelector((state) => state.craftQueue.craftQueue); // the array inside the slice, not the slice object
     const debug = useSelector(state => state.debug.debug);
-    const { getStorage } = useStorageHelpers();
+    const storage = useSelector(selectStorage);
+    const getStorage = (itemName) => getStorageLimit(storage, itemName);
 
     // Temporary stand-ins for the crafting functions, so clicks give feedback instead of crashing.
     // They are replaced by the Phase 4 crafting rebuild.
@@ -68,7 +69,7 @@ const Inventory = () => {
                                 }
                             }}
                         >
-                            <img src={`${images[ingredientName]}`} alt={ingredientName} className="ingredient-image" />
+                            <img src={`${getImage(ingredientName)}`} alt={ingredientName} className="ingredient-image" />
                             {debug && (
                                 <div className="ingredient-count">
                                     {ingredientData.count} / {getStorage(ingredientName)} {tempData !== 0 && `(${tempData})`} 
@@ -114,7 +115,7 @@ const Inventory = () => {
                             className={`ingredient-item ${isCraftable ? 'craftable' : 'uncraftable'}`}
                             onClick={() => isCraftable && checkCraft(oreName)}
                         >
-                            <img src={`${images[oreName]}`} alt={oreName} className="ingredient-image" />
+                            <img src={`${getImage(oreName)}`} alt={oreName} className="ingredient-image" />
                             {debug && (
                             <div className="ingredient-count">
                                 {oreData.count} / {getStorage(oreName)} {tempData !== 0 && `(${tempData})`}
@@ -140,16 +141,16 @@ const Inventory = () => {
                 <div className="section-navigation">
                     {(unlockables.belts1.unlocked || unlockables.inserters1.unlocked) && (
                         <button onClick={() => setActiveSection('Logistics')} className={activeSection === 'Logistics' ? 'active' : ''}>
-                            <img src={`${images['Logistics']}`} alt={'Logistics'} className="menu-image" />
+                            <img src={`${getImage('Logistics')}`} alt={'Logistics'} className="menu-image" />
                         </button>
                     )}
                     {unlockables.furnace1.unlocked && (
                     <>                        
                         <button onClick={() => setActiveSection('Production')} className={activeSection === 'Production' ? 'active' : ''}>
-                            <img src={`${images['Production']}`} alt={'Production'} className="menu-image" />
+                            <img src={`${getImage('Production')}`} alt={'Production'} className="menu-image" />
                         </button>
                         <button onClick={() => setActiveSection('Intermediate Products')} className={activeSection === 'Intermediate Products' ? 'active' : ''}>
-                            <img src={`${images['Intermediate Products']}`} alt={'Intermediate Products'} className="menu-image" />
+                            <img src={`${getImage('Intermediate Products')}`} alt={'Intermediate Products'} className="menu-image" />
                         </button>
                     </>
                     )}

@@ -25,7 +25,7 @@ Factory Clicker is an incremental (clicker) game that pays tribute to **Factorio
 - **Sprites (D10).** Missing sprites get the default placeholder icon. Never source, extract or add sprite files. The user wires real sprites in by hand and is responsible for them.
 - **Never invent a gameplay mechanic or number.** Ask the user.
 - **Branches (D1).** Never touch `main` or deploy (`npm run build` goes to the live site) unless the user asks. Work happens on feature branches. `power` is the current Redux branch.
-- **No commits or pushes** unless the user asks for them.
+- **Claude NEVER commits or pushes (D12), even if asked to in passing.** At each milestone, Claude *prompts* the user to commit: it says what changed and suggests a commit message, and the user reviews the diff and commits it themselves.
 - **Work in small steps,** one feature at a time. Leave the game compiling and playable after each step.
 
 ## Project facts

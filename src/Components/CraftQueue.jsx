@@ -1,6 +1,6 @@
 import React, { useEffect, useRef} from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import images from './Images/images';
+import { getImage } from './Images/images';
 import { addAlert } from '../app/features/notifications/notificationsSlice';
 
 
@@ -109,7 +109,7 @@ const CraftQueue = () => {
             }}
             >
               <img
-                src={images[item.ingredientName]} // Get the image corresponding to the ingredientName
+                src={getImage(item.ingredientName)} // Get the image corresponding to the ingredientName
                 alt={item.ingredientName}
                 style={{ width: '30px', height: '30px', marginBottom: '-5px' }} // Adjust size as needed
               />
