@@ -49,5 +49,9 @@ export const INGREDIENT_DEFS = {
     "Wire":                   { group: 'i5', cost: { "Copper Plate": 1 },                                                    multiplier: 2, isCraftable: true,  craftTime: 0.5 },
     "Gear":                   { group: 'i5', cost: { "Iron Plate": 2 },                                                                      isCraftable: true,  craftTime: 0.5 },
     "Electronic Circuit":     { group: 'i5', cost: { "Wire": 3, "Iron Plate": 1 },                                                           isCraftable: true,  craftTime: 0.5 },
-    "Advanced Circuit":       { group: 'i5', cost: { "Wire": 4, "Electronic Circuit": 2, "Plastic": 2 },                                    isCraftable: true,  craftTime: 6 }
+    "Advanced Circuit":       { group: 'i5', cost: { "Wire": 4, "Electronic Circuit": 2, "Plastic": 2 },                                    isCraftable: true,  craftTime: 6 },
+    // Belt lanes
+    "Belt Lane":         { group: 'l2', cost: { "Transport Belt": 50 },         isCraftable: true, craftTime: 10, isBelt: true, max: 4, beltOf: "Transport Belt" },
+    "Fast Belt Lane":    { group: 'l2', cost: { "Fast Transport Belt": 50 },    isCraftable: true, craftTime: 20, isBelt: true, max: 4, beltOf: "Fast Transport Belt" },
+    "Express Belt Lane": { group: 'l2', cost: { "Express Transport Belt": 50 }, isCraftable: true, craftTime: 30, isBelt: true, max: 4, beltOf: "Express Transport Belt" }
 };

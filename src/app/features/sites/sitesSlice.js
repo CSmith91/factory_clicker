@@ -13,7 +13,7 @@ import { STARTING_SITES } from '../../../data/sites';
 //   machineType:   e.g. 'Stone Furnace'; one type per site (D18)
 //   machines:      how many are placed on the site
 //   recipeId:      the item the site makes, e.g. 'Iron Plate'; one recipe per site (D18)
-//   inserters:     { 'Burner Inserter': 2 } (Phase 7)
+//   (inserters live in insertersSlice under the key 'site:<id>', Phase 7)
 //   input:         how much of the recipe's input is loaded
 //   fuel:          { Wood: 3.5, Coal: 2 } loaded fuel (fractions are fuel already part-burnt)
 //   output:        { 'Iron Plate': 4 } made and waiting in the site's bank
@@ -30,7 +30,6 @@ export const newSite = ({ id, blocked }) => ({
     machineType: null,
     machines: 0,
     recipeId: null,
-    inserters: {},
     input: 0,
     fuel: {},
     output: {},

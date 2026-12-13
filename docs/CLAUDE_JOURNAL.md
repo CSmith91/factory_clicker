@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 6: Sites, the machine model, tree-clearing (**done**, acceptance met; D18). Phase 7 (drills, inserters, belts → parity) is next. Its gate questions are Q7.1–Q7.3. |
-| **Branch** | `power`. Phase 5 was committed by the user (`6a2ff6b`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 131 tests in 11 files, all passing. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, and now **tree-clearing, Find Wood and furnace sites** (Brick, plates, Steel). Drills, inserters and belts wait for Phase 7. |
-| **Uncommitted work** | All of Phase 6 plus its style follow-up (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User reviews and commits Phase 6. Then start Phase 7 with Q7.1–Q7.3 (asked as a pop-up). |
+| **Current phase** | Phase 7 (D19): **7a drills and 7b inserters done**; **7c belt bus blocked** until the user adds the Belt Lane items (D9 prompt). |
+| **Branch** | `power`. Phase 6 was committed by the user (`3bfc9c5`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 151 tests in 13 files, all passing. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, and now **drills on patches and inserters**. The belt bus waits for 7c. |
+| **Uncommitted work** | Phase 7a and 7b (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 7a and 7b and adds the Belt Lane items (D9 prompt). Then Claude builds 7c, the belt bus. |
 
 ---
 
@@ -97,7 +97,7 @@
   > - Deciding them before coding means the rules are designed rather than discovered as bugs.
   > - Refunds that overflow storage are a classic way for an incremental game to **create or destroy resources by accident**. Players exploit created resources ("dupes"), and destroyed resources feel unfair.
 
-### Phase 7
+### Phase 7 *(answered: D19)*
 - **Q7.1** Inserter feed rate. What does each inserter type add (for example `machineSpeed × maxCarry` items per second)? Does a burner inserter need its own fuel?
 - **Q7.2** When inserters are taken off a site or patch, is any fuel or item they hold refunded?
 - **Q7.3** Belt lanes. Keep the current per-item lanes (8 lanes, each with a "clear lane" cost and wood gain), or revise them? Which belt tiers are in scope?
@@ -137,6 +137,7 @@
 | D16 | 2026-12-13 | Phase 4 follow-ups. **(1)** Cancelling a part-finished batch: finished units are kept, and the rest is refunded exactly (cost, hammer wear, plus the finished units' spare intermediates). **(2)** A ×5 batch stops at the storage cap, unit by unit. **(3)** **Any craft, single or batch, may wear the hammer down to exactly 0, never below.** At 0 it counts as broken. (The old game refused a single craft that would reach 0.) **(4)** The queue stacks like Factorio: `a, 2b, c, a, 2b, c` for two singles, `5a, 10b, 5c` for ×5, and a trailing single with nothing to craft first joins the previous same-item tile. | User | No refund exploits; one storage rule; a hammer can be used up completely; familiar queue. |
 | D17 | 2026-12-13 | Phase 5. **Q5.1: yes**, wood from tree-clearing (Phase 6) counts towards `Wood.harvested`, so the 20/30/45 triggers stay. **D9 exception:** Claude may write `effects` and `visibleWhen` into `src/data/research.js`, copied exactly from the old code (no numbers changed), with a test proving the match. **Gap entries** (boiler, drill2, water, inserters2, redPack) are ported as-is: no effects, same visibility. **N5.1:** axe2 and pick2 become stored mining-time modifiers (×0.5) that reproduce 0.25 s and 0.5 s exactly. | User | Keeps the live pacing; data-driven unlocks; no invented values. |
 | D18 | 2026-12-13 | Phase 6 gate answers. **Q6.1:** trees never regrow. Site *n* (counting from 1) needs `100 + (n² − 1) + 10n − 10` clicks, so site 2 needs 113 and site 3 needs 128. The formula lives in one easy-to-tweak place. **Q6.2:** clicks already made are kept if the Axe breaks or wood storage fills. **Q6.3:** removing a machine mid-cycle loses that cycle's ingredients. Loaded input and fuel are refunded. **Q6.4:** one machine type and one recipe per site, **max 10 machines per site**. The cap will be **upgradeable later**, so it is read through one selector. **Follow-ups:** removing *any* machine mid-cycle loses that cycle, and the remaining machines restart. Input and fuel above the new limit (10 × machines) are refunded at once (may exceed storage, like D15). Fuel refunds are whole items only (fractions are lost, never created). A site can be repurposed only once its output bank is empty. | User | Permanent expansion; no lost clicks; consistent refunds with no dupes; a simple one-recipe site model. |
+| D19 | 2026-12-13 | Phase 7 gate answers. **Q7.1:** inserters copy the old game. Each type swings every 1 ÷ machineSpeed s, N inserters are N× faster, and each swing carries maxCarry (1). They feed input first, then fuel. A Burner Inserter burns 7 ÷ (fuelValue × 100) per swing and refuels itself from the inventory when empty. Electric inserters run free until Phase 9. **Q7.2:** removing inserters refunds whole fuel items (as D18). **No cap** on inserters per site or patch. **Q7.3:** keep the old lanes, but as **one bus section beneath Sectors**. Each lane picks an **origin**: any patch bank or site output bank, and several lanes may share one. **8 lanes; 1–2 can be cleared at the start, 3–8 shown locked** (unlock rule open, OQ4). Clearing costs are copied exactly (Stone 20/25/30/35, Brick 20/25/30/35, +30 Wood each). A lane's origin can change at any time, and items already on the belt still deliver. Owned Belt Lanes are capped at **4 per tier**. The 'Belt Lane' items need the D9 prompt. **Q7.4:** drills per patch have **no fixed cap**, but at most **floor(patch remaining ÷ 1000)** (Stone: 120). Drills already placed stay if the patch falls below that, but none can be added above it. | User | Parity with the live game, one bus for every bank, and a drill cap that shrinks as the patch runs out. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -147,11 +148,64 @@
 - **OQ2** Data errors found (reported per D9, not fixed by Claude):
   - ~~In `ingredientsSlice.js`, "Express Transport Belt" costs `"Advanced Transport Belt"`~~. **Fixed by the user on 2026-12-13** (it now costs Fast Transport Belt; not yet committed).
   - In `ingredientsSlice.js`, "Plastic" costs `"Petroleum"`. Factorio calls it Petroleum Gas, and there is no Petroleum item in the data yet. **Still open.**
+- **OQ4** Belt bus lanes 3–8: what unlocks them? (The old game only unlocked them in testMode.) Shown locked until decided (D19).
 - ~~**OQ3** Should the docs be committed?~~ **Resolved:** the user committed them to `power` (`c98028b`).
 
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 7, drills, inserters and belts
+**Intent.** Carry out ROADMAP Phase 7 using D19:
+- branch: `power`;
+- no item data edited (D9);
+- Claude does not commit (D12).
+
+It is split into three steps:
+- **7a. Drills** on patches (old MachineOnSite drill rules):
+  - time = Ore mine time (pick2 applies, as in the old game) ÷ machineSpeed, shared across the drills placed;
+  - 1 ÷ fuelValue fuel per cycle;
+  - output to the patch bank;
+  - a Burner Drill on Coal with no fuel feeds itself from the patch;
+  - cap floor(remaining ÷ 1000);
+  - D18 removal rules.
+- **7b. Inserters** attached to sites and patches (one `insertersSlice` keyed by location), with the old rates and fuel.
+- **7c. Belt bus.** Blocked until the user adds the 'Belt Lane' items (D9 prompt given).
+
+> **Why this is good practice:** inserters are written once against a small "location" adapter (a site or a patch). One implementation then feeds furnaces and drills alike, and Phase 8 assemblers get it for free.
+
+**Outcome (7a + 7b built; 7c waiting for data).**
+
+**Shared.** New `features/machines/common.js` holds `FUELS`, `fuelToBurn`, `tidy` and `showAmount`. Sites now use it too.
+
+**7a. Drills** (new saved `features/drills/drillsSlice.js` and `drillsThunks.js`):
+- `state.drills[ore][type] = { machines, fuel, cycle }`;
+- `addDrill`, `removeDrill`, `loadDrill`, `drillStep` and `advanceDrills` (tick step 5), plus `drillStatus` for the glow;
+- the cap is floor(remaining ÷ 1000);
+- the Coal self-feed is copied;
+- the old `pendingMachineOutput` is replaced by the derived `selectPatchReserved`, which counts running drill cycles plus any hand-mine. `startMining` uses it, so hand-mining and drills can't overfill a bank.
+- UI: new `PatchDrills.jsx` under each drillable patch, replacing the "Remove when Machines is up" placeholder.
+
+**7b. Inserters** (new saved `features/inserters/`):
+- `insertersSlice` stores `state.inserters['site:1' | 'patch:Stone'][type] = { count, fuel, swing }`;
+- `locations.js` is the adapter: `feedTarget` and `deliver` for sites and patches;
+- `insertersThunks` provides `inserterStep` and `advanceInserters` (tick step 4, before machines), `addInserter`, `removeInserter` and `inserterStatus`;
+- `site.inserters` is removed from the site shape, and repurposing now checks `insertersSlice`;
+- UI: new `Inserters.jsx`, on every site and patch.
+
+**Tests:**
+- new `drills.test.js` (11) and `inserters.test.js` (9);
+- 151 of 151 pass (13 files), ESLint is clean, and the game compiles.
+- Also fixed wrong comments in the sites tests: storage starts at Ores 30 and Ingredients 50, not 50 and 100. The tests passed anyway, because their amounts were above the real caps.
+
+**Choices made while building (please review):**
+- An empty patch stops its drills. The old code let patch sizes go negative.
+- The old fuel-room check `current + 0.95 < limit` became "room for the whole carry". Nothing is clipped or lost on delivery.
+- If a delivery no longer fits (a machine was removed mid-swing), the extra goes back to the inventory.
+- Removing an inserter returns the item in its hand. Its fuel pool stays with the others of that type, and is refunded (whole items) only when the last one is removed.
+- Inserters on a patch feed Burner Drills only. Electric Drills need no fuel.
+
+**7c, belt bus: BLOCKED, waiting for the D9 data.** The user needs to add the Belt Lane items (prompt given in the reply). Then Claude builds the bus section with lanes, clearing costs and origins (D19).
 
 ### 2026-12-13: Phase 6 follow-up, style fixes and a reset button
 **Intent.** User feedback:

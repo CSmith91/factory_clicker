@@ -105,8 +105,8 @@
 
 | File | Purpose | Verdict | Notes to keep |
 |---|---|---|---|
-| `MachineOnSite.jsx` (533) | A furnace or drill on a patch: +/- machines, manual add of input and fuel, `checkProduction`, `payout`, timers | **Overhaul** → `machineStep`. ✅ Furnace half ported in Phase 6 (`features/sites/sitesThunks.js`); drills in Phase 7 | See **Business rules** below. |
-| `InserterOnSite.jsx` (665) | Inserters attached to *one machine*: `checkInserter`, fuel, payout, undeploy | **Overhaul** (Phase 7, D5: attach to site or patch) | Undeploy pattern at lines 570–623. |
+| `MachineOnSite.jsx` (533) | A furnace or drill on a patch: +/- machines, manual add of input and fuel, `checkProduction`, `payout`, timers | **Overhaul** → `machineStep`. ✅ Furnace half ported in Phase 6 (`features/sites/sitesThunks.js`); drill half in Phase 7a (`features/drills/`) | See **Business rules** below. |
+| `InserterOnSite.jsx` (665) | Inserters attached to *one machine*: `checkInserter`, fuel, payout, undeploy | ✅ **Overhauled** in Phase 7b (`features/inserters/`): attached to a site or patch (D5), with the old rates and fuel | Undeploy pattern at lines 570–623. |
 | `Inserters.jsx` | Inserter list for a machine | **Scrap** (Phase 7) | — |
 | `Bus.jsx` (446), `BusLane.jsx` | Belt lanes moving bank items to the inventory: `addBelt`, `sortLanes`, load and unload lane | **Review** (Phase 7, Q7.3) | The **purpose stays** (D5). The lane structure may change. |
 | `Networks.jsx` | Crafting "Belt Lane" network items (50 belts each) | **Review** (Phase 7) | — |

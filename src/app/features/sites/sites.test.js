@@ -100,7 +100,7 @@ describe('starting layout and tree-clearing (D6, D18)', () => {
 
   test('full Wood storage stops clearing (D6)', () => {
     const store = makeStore();
-    give(store, { Wood: 50 });   // Ores storage is 50
+    give(store, { Wood: 30 });   // Ores storage starts at 30
     store.dispatch(clearTrees(2));
     expect(store.getState().sites.clearing).toBeNull();
     expect(lastAlert(store)).toMatch(/Wood storage is full/);
@@ -289,7 +289,7 @@ describe('machineStep: smelting (timing and fuel copied from the old MachineOnSi
     load(store, 'Iron Ore', 1);
     load(store, 'Wood', 1);
     const state = JSON.parse(JSON.stringify(store.getState()));
-    state.sites.list[0].output['Iron Plate'] = 100;      // Ingredients storage is 100
+    state.sites.list[0].output['Iron Plate'] = 50;       // Ingredients storage starts at 50
     const full = makeStore(state);
     full.dispatch(simulateTicks(100));
     expect(site(full, 1)).toMatchObject({ input: 1, cycle: null });
@@ -352,7 +352,7 @@ test('the machine glow follows the old game: red for input or fuel, green smelti
 
   const state = JSON.parse(JSON.stringify(store.getState()));
   state.sites.list[0].cycle = null;
-  state.sites.list[0].output['Iron Plate'] = 100;  // bank full
+  state.sites.list[0].output['Iron Plate'] = 50;   // bank full
   expect(siteStatus(state, state.sites.list[0])).toBe('outputFull');
 
   store.dispatch(removeMachineFromSite(1));

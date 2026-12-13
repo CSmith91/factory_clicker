@@ -27,7 +27,11 @@ export const ingredientsSlice = createSlice({
         "Wire":                   { count: 0, unlocked: testMode },
         "Gear":                   { count: 0, unlocked: testMode },
         "Electronic Circuit":     { count: 0, unlocked: testMode },
-        "Advanced Circuit":       { count: 0, unlocked: testMode }
+        "Advanced Circuit":       { count: 0, unlocked: testMode },
+        // Belt Lanes
+        "Belt Lane":         { count: 0, unlocked: testMode, idleCount: 0 },
+        "Fast Belt Lane":    { count: 0, unlocked: testMode, idleCount: 0 },
+        "Express Belt Lane": { count: 0, unlocked: testMode, idleCount: 0 },
     },
 
     reducers: {

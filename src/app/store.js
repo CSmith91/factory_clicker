@@ -11,6 +11,8 @@ import unlockablesReducer from './features/research/researchSlice'
 import craftQueueReducer from './features/queue/craftQueueSlice'
 import modifiersReducer from './features/modifiers/modifiersSlice'
 import sitesReducer from './features/sites/sitesSlice'
+import drillsReducer from './features/drills/drillsSlice'
+import insertersReducer from './features/inserters/insertersSlice'
 import { loadSave } from './persistence';
 
 export const rootReducer = combineReducers({
@@ -25,7 +27,9 @@ export const rootReducer = combineReducers({
     unlockables: unlockablesReducer,
     craftQueue: craftQueueReducer,
     modifiers: modifiersReducer,
-    sites: sitesReducer
+    sites: sitesReducer,
+    drills: drillsReducer,
+    inserters: insertersReducer
 });
 
 // Factory so tests can create a fresh, isolated store (optionally from a given state)

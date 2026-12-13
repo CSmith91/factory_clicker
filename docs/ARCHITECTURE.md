@@ -44,8 +44,8 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 1. **Player actions in progress**: mining clicks (including "Find Wood") and tree-clearing clicks (Phase 6, built: `advanceTreeClearing`). Advance their progress and pay out when complete.
 2. **Hand-craft queue** (Phase 4, built): advance the first job by one tick. When a craft finishes, move to the next craft or group; a final craft hands the product (× multiplier) to the player; when the job ends, its surplus is handed over too.
 3. **Power** (Phase 9): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
-4. **Inserters**: move items from the inventory into the input and fuel buffers of their site or patch.
-5. **Machines**: run `machineStep` for every active site (Phase 6, built: `advanceSites`), and later every patch drill (Phase 7).
+4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch.
+5. **Machines**: run `machineStep` for every active site (`advanceSites`) and `drillStep` for every patch drill (`advanceDrills`).
 6. **Belts**: move items from bank buffers into the inventory.
 7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
 8. `tickCount += 1`.
@@ -83,12 +83,18 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 - **Removing a machine** loses the cycle in progress and refunds anything over the new limit, whole items only (D18).
 - **Repurposing (D8)** is allowed only with 0 machines, 0 inserters and an empty output bank.
 
-### Patch (ore)
+### Patch (ore) (Phase 7a/7b, built)
 ```js
-{ ore: 'Iron Ore', remaining: 350000, bank: 12, pendingOutput: 0,
-  drills: { 'Burner Drill': 3 }, inserters: { 'Burner Inserter': 1 },
-  buffers: { fuel: { Coal: 4 } }, progress: 0.2 }
+state.ores.Stone.patch.size                  // what is left (shrinks with every mine)
+state.patches.banks.Stone                    // mined, waiting to be banked
+state.drills.Stone['Burner Drill'] = { machines: 3, fuel: { Coal: 2.5 }, cycle: { work: 12, selfFeed: false } }
+state.inserters['patch:Stone']['Burner Inserter'] = { count: 1, fuel: { Wood: 0.965 }, swing: null }
 ```
+- Drill cap: floor(size ÷ 1000) in total (D19). Space promised in a bank is derived (`selectPatchReserved`), never stored.
+
+### Inserters (Phase 7b, built)
+- `state.inserters[location][type] = { count, fuel, swing }`, where location is `site:<id>` or `patch:<ore>`.
+- `features/inserters/locations.js` is the only code that knows what a location holds (`feedTarget`) and how to fill it (`deliver`). A new kind of location (an assembler, say) is one more branch there.
 
 ### Recipe (static)
 ```js

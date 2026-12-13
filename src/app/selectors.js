@@ -93,3 +93,17 @@ export const selectSiteMachineCap = () => BASE_MACHINES_PER_SITE;
 // at twice its time once the trees are cleared (D7).
 export const selectPatchMineTime = (state, oreName) =>
     selectMineTime(state, oreName) * (oreName === 'Wood' ? FIND_WOOD_TIME_MULTIPLIER : 1);
+
+// ---------------------------------------------------------------------
+// Drills (Phase 7a)
+// Space in a patch bank already promised: drill cycles running there (except Coal drills
+// feeding themselves) plus a hand-mine in progress. Replaces the old pendingMachineOutput,
+// worked out from state so it can't drift.
+// ---------------------------------------------------------------------
+export const selectPatchReserved = (state, ore) => {
+    let reserved = state.patches.mining[ore] ? 1 : 0;
+    for (const g of Object.values(state.drills[ore] || {})) {
+        if (g.cycle && !g.cycle.selfFeed) reserved += 1;
+    }
+    return reserved;
+};

@@ -7,6 +7,9 @@ import { getStorageLimit, selectSiteMachineCap } from '../app/selectors';
 import { INGREDIENT_DEFS } from '../data/items';
 import { treesForSite } from '../data/sites';
 import { fillFraction } from './progress';
+import Inserters from './Inserters';
+import { siteKey } from '../app/features/inserters/locations';
+import { showAmount } from '../app/features/machines/common';
 import {
     clearTrees, chooseMachineType, chooseRecipe, repurposeSite,
     addMachineToSite, removeMachineFromSite, loadSite, bankSiteOutput,
@@ -125,6 +128,7 @@ const FurnaceSite = ({ site }) => {
         (a, b) => a.join() === b.join());
     const storage = useSelector(state => state.storage);
     const glow = useSelector(state => siteStatus(state, site));
+    const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
 
     const limit = bufferLimit(site);
     const input = site.recipeId ? recipeInput(site.recipeId) : null;
@@ -169,10 +173,12 @@ const FurnaceSite = ({ site }) => {
             )}
             {isBurner(type) && unlockedFuels.map(fuelName => (
                 <div className="site-row" key={fuelName}>
-                    <span>{fuelName}: {site.fuel[fuelName] || 0} / {limit}</span>
+                    <span>{fuelName}: {showAmount(site.fuel[fuelName])} / {limit}</span>
                     <button onClick={() => dispatch(loadSite(site.id, fuelName))}>Add {fuelName}</button>
                 </div>
             ))}
+
+            <Inserters loc={siteKey(site.id)} />
 
             {site.recipeId && (
                 <progress max={1} value={progress} aria-label={`Site ${site.id} progress`} />
@@ -193,7 +199,7 @@ const FurnaceSite = ({ site }) => {
                 ))}
             </div>
 
-            {site.machines === 0 && (
+            {site.machines === 0 && !hasInserters && (
                 <button onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>

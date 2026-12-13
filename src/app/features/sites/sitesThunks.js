@@ -26,18 +26,18 @@ import {
 import { itemCount, changeInventory } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
 import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap } from '../../selectors';
-import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
+import { INGREDIENT_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
-const defOf = (name) => ORE_DEFS[name] || INGREDIENT_DEFS[name];
+import { defOf, FUELS, fuelToBurn as firstFuel } from '../machines/common';
+
+export { FUELS };   // the Site UI imports it from here
 const siteOf = (state, siteId) => state.sites.list.find(site => site.id === siteId);
 
 // ---------------------------------------------------------------------
 // Pure helpers (exported for the UI and tests)
 // ---------------------------------------------------------------------
 
-// Fuels are every item with a fuelValue, in data order (Wood, then Coal), as the old game found them.
-export const FUELS = Object.keys({ ...ORE_DEFS, ...INGREDIENT_DEFS }).filter(name => defOf(name).fuelValue);
 
 // A furnace recipe's input: the first entry of the output's cost (as the old payout did).
 export const recipeInput = (recipeId) => {
@@ -138,7 +138,8 @@ export const chooseRecipe = (siteId, recipeId) => (dispatch, getState) => {
 export const repurposeSite = (siteId) => (dispatch, getState) => {
     const site = siteOf(getState(), siteId);
     if (!site || site.status !== 'active') return;
-    if (site.machines > 0 || Object.values(site.inserters).some(n => n > 0)) {
+    const inserters = getState().inserters[`site:${siteId}`] || {};
+    if (site.machines > 0 || Object.values(inserters).some(group => group.count > 0)) {
         dispatch(addAlert('Remove every machine and inserter from this site first.'));
         return;
     }
@@ -246,7 +247,7 @@ export const bankSiteOutput = (siteId, itemName) => (dispatch, getState) => {
 
 // Can a new cycle start? Copied from the old checkProduction: machines placed, room in
 // the output bank, enough input, and fuel (burner) or nothing (electric; power is Phase 9).
-const fuelToBurn = (site) => FUELS.find(name => (site.fuel[name] || 0) > 0);
+const fuelToBurn = (site) => firstFuel(site.fuel);
 
 // Is there room in the site's bank for one more cycle's output?
 const roomLeft = (state, site) => !site.recipeId ||

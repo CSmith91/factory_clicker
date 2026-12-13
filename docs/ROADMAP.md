@@ -211,7 +211,12 @@ Tasks:
 ---
 
 ## Phase 7: drills, inserters, belts → parity
-Gate: **Q7.1–Q7.3**.
+Gate: **Q7.1–Q7.3** (answered: D19).
+
+> **Progress (2026-12-13):**
+> - ✅ **7a drills** on patches: cap floor(remaining ÷ 1000), Coal self-feed, glow.
+> - ✅ **7b inserters** on sites and patches, with the old rates and fuel, through one location adapter.
+> - ⏳ **7c belt bus.** A separate section beneath Sectors with 8 lanes (1–2 clearable at the start), each lane taking from a chosen origin bank (D19). **Blocked** until the user adds the Belt Lane items (D9).
 
 Tasks:
 1. **Drills** on ore patches use `machineStep` with a **mining recipe**, and the same glow as furnace sites (`siteStatus`: amber bank full, red input or fuel needed). They keep:

@@ -2,6 +2,7 @@ import { useSelector, useDispatch } from 'react-redux';
 
 // Import child components & images as usual
 import OreButton from './OreButton';
+import PatchDrills from './PatchDrills';
 // import Bus from '../../pre-redux/Components/Bus';
 // import Machines from '../../pre-redux/Components/Machines';
 import { getImage } from './Images/images';
@@ -51,10 +52,7 @@ const Patches = () => {
                     <p>{oreName} harvested: {oreData.harvested}</p> 
                 )}
                 {/* DRILLS */}
-                {oreData.canDrill ? (
-                    <p>Remove when Machines is up</p>
-                    // <Machines machineType={"drill"} />
-                    ) : (<></>)}
+                {oreData.canDrill && <PatchDrills ore={oreName} />}
             </div>
             ))}
         </div>
