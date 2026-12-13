@@ -101,6 +101,19 @@ test('Reset game button is always shown and asks before wiping', () => {
   confirm.mockRestore();
 });
 
+test('Tools & Repairs shows each unlocked tool\'s condition, with a repair button once worn', () => {
+  const store = startGame();
+  expect(screen.getByText('Tools & Repairs')).toBeInTheDocument();
+  expect(screen.getByText('Axe Condition: 100%')).toBeInTheDocument();
+  expect(screen.getByText('Pickaxe Condition: 100%')).toBeInTheDocument();
+  expect(screen.queryByText(/Hammer Condition/)).not.toBeInTheDocument();   // locked until hammer1
+  expect(screen.queryByRole('button', { name: /Repair/ })).not.toBeInTheDocument();
+
+  act(() => { store.dispatch(decrementDurability({ toolName: 'Pickaxe', amount: 100 })); });
+  expect(screen.getByText('Pickaxe Condition: 0% (broken)')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Repair Pickaxe (5 Wood)' })).toBeInTheDocument();
+});
+
 test('sites menu opens and shows only unlocked furnace types', () => {
   const store = startGame();
   fireEvent.click(screen.getByText('Site #1'));

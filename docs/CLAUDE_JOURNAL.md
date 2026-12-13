@@ -13,9 +13,9 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 163 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 164 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Docs only: the D20 phase reorder (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Uncommitted work** | The D20 phase reorder (docs) and the Tools & Repairs panel (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
 | **Next action** | User commits the D20 docs and play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
 
 ---
@@ -179,6 +179,14 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Tools & Repairs panel (tool condition restored)
+**Intent and outcome.** The user couldn't see tool health on `power`.
+- **Cause.** The live game showed "Axe Condition: N%" through `FactorySection` → `Tools.jsx`. LEGACY_CODE wrongly said `Tools.jsx` was never rendered, so Phase 5 didn't port it. The doc is now corrected.
+- **Change.** `RepairTools.jsx` is now the **Tools & Repairs** panel. It always lists each unlocked tool's condition: whole percent rounded down, as the old readout, plus "(broken)" at 0. A Repair button appears once a tool is below 100. It is not inconsistent with any planned phase.
+- **Verified:** a new App test; 164 of 164 tests pass; ESLint clean.
+
+> **Why this is good practice:** a resource the player spends (tool durability) must be visible, or failures feel random. The broken-tool tooltip from the Phase 6 follow-up and this readout now tell the same story.
 
 ### 2026-12-13: Phase reorder (D20), documentation only
 **Intent and outcome.** The user asked for the docs only to change:

@@ -83,7 +83,7 @@
 | `Site.jsx`, `Sites.jsx` | 3×3 grid; purpose → type menu held in local `useState` | ✅ Phase 6: one row of 3 sites from `sitesSlice` (saved). Blocked, empty and active (furnace) views. | **Done** (Phase 6) | State that other systems need (the tick, saves) must live in the store. |
 | `Site.css`, `Sites.css` | Styles | — | **Keep** | — |
 | `Machines.jsx` | Wrapper that renders `pre-redux/MachineOnSite` | Not rendered; superseded by `machineStep` and `Site.jsx` | **Scrap** (Phase 6; can be deleted, or kept for Phase 7 drill reference) | Replaced by `machineStep` and the Site UI. |
-| `RepairTools.jsx` | Repair list | ✅ Rewritten on Redux, rendered (no longer imports from `pre-redux/`) | **Done** (Phase 5) | — |
+| `RepairTools.jsx` | Repair list | ✅ Rewritten on Redux (Phase 5). Since 2026-12-13 it is the **Tools & Repairs** panel, which also shows each tool's condition (the old `Tools.jsx` readout) | **Done** | — |
 | `Images/images.js` | Name → sprite map | Works. Water is missing. | **Keep** + placeholder fallback (Phase 2, D10) | Missing sprites shouldn't break the UI. |
 | `Images/unsorted-images/` | About 200 32px sprites | Unused | Leave alone (D10) | The user decides which to wire in. |
 
@@ -114,7 +114,7 @@
 | `Power.jsx`, `Power.css` | Static power panel (consumed, generated, stored) | **Reuse the layout** (Phase 8, power; D20) | — |
 | `ResourceSection.jsx` | The old patches section and banking (lines 118–250: unlock triggers) | Already ported to `Patches` and `useSiteHelpers`. Triggers go to Phase 5. | Triggers are also copied in `pre-redux/snippets.js`. |
 | `Furnaces.jsx`, `OresAndDrills.jsx`, `Machines.jsx`, `MachineAddButton.jsx`, `FactorySection.jsx` | Layout wrappers | **Scrap** | Superseded by Sites and Patches. |
-| `Research.jsx`, `CompletedResearch.jsx`, `RepairButton.jsx`, `RepairTools.jsx`, `Tools.jsx`, `TestMode.jsx`, `CraftButton.jsx` | Small UI pieces | ✅ Research, CompletedResearch, RepairTools (+RepairButton) and TestMode (as `Cheats.jsx`) ported in Phase 5. `Tools.jsx` (a durability readout) was never rendered by the old App, so it was left. `CraftButton.jsx` is superseded by Inventory. | — |
+| `Research.jsx`, `CompletedResearch.jsx`, `RepairButton.jsx`, `RepairTools.jsx`, `Tools.jsx`, `TestMode.jsx`, `CraftButton.jsx` | Small UI pieces | ✅ Research, CompletedResearch, RepairTools (+RepairButton) and TestMode (as `Cheats.jsx`) ported in Phase 5. `Tools.jsx` (the "X Condition: N%" readout) **was** rendered by the live game, through `FactorySection`. An earlier note here wrongly said it wasn't, and the readout was missed in Phase 5. It is now restored inside Tools & Repairs. `CraftButton.jsx` is superseded by Inventory. | — |
 | `Site.jsx`, `Sites.jsx` (pre-redux copies) | Early drafts of Sites | **Scrap** | Superseded by the `src/` versions. |
 | `../snippets.js` | Unlock visibility triggers (`harvested` and patch-size thresholds) | ✅ Ported to `visibleWhen` (Phase 5) | Thresholds: axe2 at Wood harvested 20, storage1 at 30, copper1 at 45; pick2 when Stone patch ≤ 119988; and so on. |
 
