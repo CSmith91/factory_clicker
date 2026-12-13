@@ -111,7 +111,7 @@
 | `Bus.jsx` (446), `BusLane.jsx` | Belt lanes moving bank items to the inventory: `addBelt`, `sortLanes`, load and unload lane | **Review** (Phase 7, Q7.3) | The **purpose stays** (D5). The lane structure may change. ✅ Ported in Phase 7c as one shared bus (`features/bus/`, `Components/Bus.jsx`, D19). |
 | `Networks.jsx` | Crafting "Belt Lane" network items (50 belts each) | **Review** (Phase 7) | — |
 | `Expansion.jsx` | "Clear lane" buttons (cost and gain) and expandables | **Review** (Phase 7) | — |
-| `Power.jsx`, `Power.css` | Static power panel (consumed, generated, stored) | **Reuse the layout** (Phase 9) | — |
+| `Power.jsx`, `Power.css` | Static power panel (consumed, generated, stored) | **Reuse the layout** (Phase 8, power; D20) | — |
 | `ResourceSection.jsx` | The old patches section and banking (lines 118–250: unlock triggers) | Already ported to `Patches` and `useSiteHelpers`. Triggers go to Phase 5. | Triggers are also copied in `pre-redux/snippets.js`. |
 | `Furnaces.jsx`, `OresAndDrills.jsx`, `Machines.jsx`, `MachineAddButton.jsx`, `FactorySection.jsx` | Layout wrappers | **Scrap** | Superseded by Sites and Patches. |
 | `Research.jsx`, `CompletedResearch.jsx`, `RepairButton.jsx`, `RepairTools.jsx`, `Tools.jsx`, `TestMode.jsx`, `CraftButton.jsx` | Small UI pieces | ✅ Research, CompletedResearch, RepairTools (+RepairButton) and TestMode (as `Cheats.jsx`) ported in Phase 5. `Tools.jsx` (a durability readout) was never rendered by the old App, so it was left. `CraftButton.jsx` is superseded by Inventory. | — |

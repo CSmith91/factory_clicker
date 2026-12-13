@@ -43,7 +43,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 
 1. **Player actions in progress**: mining clicks (including "Find Wood") and tree-clearing clicks (Phase 6, built: `advanceTreeClearing`). Advance their progress and pay out when complete.
 2. **Hand-craft queue** (Phase 4, built): advance the first job by one tick. When a craft finishes, move to the next craft or group; a final craft hands the product (× multiplier) to the player; when the job ends, its surplus is handed over too.
-3. **Power** (Phase 9): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
+3. **Power** (Phase 8, D20): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch.
 5. **Machines**: run `machineStep` for every active site (`advanceSites`) and `drillStep` for every patch drill (`advanceDrills`).
 6. **Belts** (Phase 7c, built: `advanceBus`): each bus lane carries one item at a time from its origin bank (a patch or a site's output) into the inventory, at `beltSpeed` items per second.
@@ -68,7 +68,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
   id: 2,
   status: 'active',             // 'blocked' → 'empty' → 'active'
   clearProgress: 113,           // tree-clearing clicks made; site n needs treesForSite(n) (D18)
-  purpose: 'furnace',           // assembler and power come in Phases 8–9
+  purpose: 'furnace',           // later: 'power' (Phase 8), 'lab' (Phase 9), 'assembler' (Phase 10) (D20)
   machineType: 'Stone Furnace', // one type per site (D18)
   machines: 3,                  // max selectSiteMachineCap (10 for now, upgradeable later)
   recipeId: 'Iron Plate',       // one recipe per site; input = first entry of its cost
@@ -94,7 +94,7 @@ state.inserters['patch:Stone']['Burner Inserter'] = { count: 1, fuel: { Wood: 0.
 
 ### Inserters (Phase 7b, built)
 - `state.inserters[location][type] = { count, fuel, swing }`, where location is `site:<id>` or `patch:<ore>`.
-- `features/inserters/locations.js` is the only code that knows what a location holds (`feedTarget`) and how to fill it (`deliver`). A new kind of location (an assembler, say) is one more branch there.
+- `features/inserters/locations.js` is the only code that knows what a location holds (`feedTarget`) and how to fill it (`deliver`). A new kind of location (a lab in Phase 9, an assembler in Phase 10) is one more branch there.
 
 ### Belt bus (Phase 7c, built)
 ```js
@@ -120,8 +120,8 @@ then, if no cycle: start one only if machines > 0, input ≥ recipe amount, fuel
                    and output + multiplier ≤ the item's storage limit.
                    Starting takes the input and 1 / fuelValue of the first fuel (Wood 0.5, Coal 0.25).
 ```
-Power (Phase 9) will scale the work added per tick by `satisfaction` for electric machines.
-It is one function for every furnace, drill, assembler and boiler.
+Power (Phase 8) will scale the work added per tick by `satisfaction` for electric machines.
+It is one function for every furnace, drill, boiler, lab and assembler.
 
 ### Craft job (Phase 4, built)
 ```js
@@ -151,7 +151,7 @@ axe2: { cost: { Wood: 5, 'Iron Plate': 4 }, title, desc,
 - A new *type* is a few lines in `researchThunks.js`. A new *research* is only a data entry.
 - An effective value is the base value from `src/data` multiplied by the modifier, worked out by a selector (`selectMineTime`).
 
-### Power (Phase 9)
+### Power (Phase 8, D20)
 ```
 demand  = Σ electric consumers (active ? energy.active : energy.idle)
 supply  = Σ generators limited by steam/fuel available

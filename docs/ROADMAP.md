@@ -15,14 +15,15 @@
 | 5 | Research, unlocks and tools | ✅ |
 | 6 | Sites, the generic machine model, recipe choice, tree-clearing | ✅ |
 | 7 | Drills, inserters and belts → **parity with live, merge to `main`** | ✅ |
-| 8 | Assemblers | ✅ |
-| 9 | Power | ✅ |
-| 10 | First science (lab and red science) | ✅ |
+| 8 | Power | ✅ |
+| 9 | Labs and first science (red science) | ✅ |
+| 10 | Assemblers | ✅ |
 | 11 | Offline progress, enemy-nest sites, mobile, art | ✅ |
 
 > **Why this is good practice:** this ordering is sometimes called the *strangler fig* approach. The new system grows around the old one a piece at a time until the old one can be removed.
 > - Every phase ends with a working game, so mistakes show up immediately and you can always stop and ship.
-> - The order follows dependencies: nothing is built on a foundation that doesn't exist yet. Power (Phase 9) is last among the systems because it needs every machine to report to one place, which only exists after Phases 3 and 6.
+> - The order follows dependencies: nothing is built on a foundation that doesn't exist yet. Power needs every machine to report to one place, which only exists after Phases 3 and 6.
+> - **Reordered on 2026-12-13 (D20):** power (8) → labs and red science (9) → assemblers (10). Assemblers are unlocked by red science and need power to run, and labs need power too. Building in that order means each phase can be played as soon as it is done.
 
 ---
 
@@ -167,7 +168,7 @@ Gate: **Q6.1–Q6.4** (answered: D18).
 > - Tree counts follow the user's formula (site 2 = 113, site 3 = 128), not a flat 100 (D18). All balance numbers are in `src/data/sites.js`.
 > - One tree-clearing click runs at a time across all sites, like the single old "Get Wood" button.
 > - A cycle's input and fuel are taken when it **starts** (the old code took them at payout), so that "removing a machine loses the smelt" (D18) means something.
-> - Recipes come from the old `getOutput` mapping (Brick, Iron Plate, Copper Plate, Steel). There is no recipe `category` field in the data yet; assemblers (Phase 8) will need one, via the D9 prompt.
+> - Recipes come from the old `getOutput` mapping (Brick, Iron Plate, Copper Plate, Steel). There is no recipe `category` field in the data yet; assemblers (now Phase 10, D20) will need one, via the D9 prompt.
 > - The Assembler and Power menu entries are shown greyed out until their machines exist.
 > - **Acceptance met.** Phase 5's leftover (Furnace Stack needs Bricks) can now be played without cheats.
 
@@ -191,7 +192,7 @@ Tasks:
 6. **Recipe choice** (the missing layer). Once a type is chosen, list the recipes whose `category` matches the machine (smelting for furnaces, crafting for assemblers). The recipe can be changed only when the site's buffers are empty.
 7. **`machineStep(site, dt)`**, one function for every machine:
    - effective speed = `machineSpeed × count`;
-   - it checks inputs, fuel (burner) or power (electric, Phase 9), and room for output;
+   - it checks inputs, fuel (burner) or power (electric, Phase 8 since D20), and room for output;
    - it advances `progress` and pays out at 100%.
    The **furnace** is the first user.
 8. **Placing and removing machines.** +/- moves machines between the inventory's idle pool and the site (the old `handleMachineChange` pattern). The removal rules come from Q6.3.
@@ -228,7 +229,7 @@ Tasks:
    - They attach to a **site or patch** as counts for each type: `{ 'Burner Inserter': 2, 'Inserter': 1 }`.
    - Each tick they move items from the **inventory** into that location's input and fuel buffers.
    - The rate is the sum of each type's rate (Q7.1).
-   - Burner inserters burn fuel (if Q7.1 says so), and electric inserters draw power (Phase 9).
+   - Burner inserters burn fuel (if Q7.1 says so), and electric inserters draw power (Phase 8 since D20).
    - They are taken off by hand before repurposing.
 3. **Belts (D5).** They move items from a **patch or site bank → inventory** at belt speed (the old `beltSpeed` values). Review `Bus.jsx` and `BusLane.jsx` (the lane model, the "clear lane" cost and gain), then keep or revise them (Q7.3).
 4. **Parity check** against the live game: mining, drills, furnaces, belts, inserters, crafting, research and tools.
@@ -242,47 +243,59 @@ Tasks:
 
 ---
 
-## Phase 8: assemblers
-Gate: **Q8.1**, then the **D9 prompt**. "Assembling machine 1/2/3" don't exist in the data yet. The user adds them; Claude gives the location and format.
+## Phase 8: power
+*(Was Phase 9 before D20.)*
+Gate: **Q8.1–Q8.8**, then the **D9 prompt** for the Offshore pump, the Boiler and the Steam engine (and any Water/Steam fluids, Q8.4).
 
 Tasks:
-- Assembler sites use `machineStep` with the `crafting` recipe category.
-- Recipes that can be hand-crafted can also be assembled. Recipes marked as not craftable by hand (for example plastic) need the right machine.
-
-**Acceptance:** an assembler site makes Gears from Iron Plate using inserter feed.
-
-> **Why this is good practice:** if Phase 6 was done well, this phase is mostly *data*. That is the payoff of a generic machine model, and a good test of whether the architecture really is modular.
-
----
-
-## Phase 9: power
-Gate: **Q9.1, Q9.2**, then the **D9 prompt** for Offshore pump, Boiler and Steam engine (and any Water/Steam fluids).
-
-Tasks:
-1. **Power sites:**
+1. **Power sites** (the "Power" purpose in the site menu):
    - the offshore pump produces water;
    - the boiler burns fuel and turns water into steam;
    - the steam engine turns steam into power.
-   Factorio's ratio is 1 pump : 20 boilers : 40 engines.
-2. **Each tick:**
+   Factorio's ratio is 1 pump : 20 boilers : 40 engines. How this maps onto sites, given D18's one machine type per site, is Q8.3.
+2. **Each tick** (tick step 3):
    - demand = the sum of each electric machine's idle or active draw (the `energy` values already in the data);
    - supply = the generators, limited by steam and fuel;
    - `satisfaction = min(1, supply / demand)`.
-3. Electric machines and inserters run at `speed × satisfaction`, or stop (Q9.2).
-4. A power panel (reuse the layout of `pre-redux/Components/Power.jsx`): consumed, generated, and satisfaction %.
+3. **Electric machines and inserters** (Electric Drill, Electric Furnace, Inserter and up) run at `speed × satisfaction`, or stop (Q8.2). Today they run free; that changes here.
+4. **Research gaps.** `boiler`, `drill2`, `water` and `inserters2` have no effects yet (D17 gap entries), and `water` and `inserters2` can never become visible (F10). They need rules from the user (Q8.5).
+5. **A power panel** (reuse the layout of `pre-redux/Components/Power.jsx`): consumed, generated, and satisfaction %.
 
-**Acceptance:** adding electric drills beyond capacity visibly slows them. Adding boilers and engines restores full speed.
+**Acceptance:** adding electric drills beyond capacity visibly slows (or stops) them. Adding boilers and engines restores full speed.
 
-> **Why this is good practice:** power is a *global shared resource*. It needs one place that sees every consumer and every producer at the same moment, and that place is the tick. This is exactly the problem that stalled the old code.
+> **Why this is good practice:** power is a *global shared resource*. It needs one place that sees every consumer and every producer at the same moment, and that place is the tick. This is exactly the problem that stalled the old code. It comes **before** labs and assemblers because both of them consume power: building the supply first means they can be tested for real as soon as they exist.
 
 ---
 
-## Phase 10: first science
-Gate: the **D9 prompt** for the Lab and the Automation science pack.
+## Phase 9: labs and first science
+*(Was Phase 10 before D20. **Labs are a new, fourth site purpose:** Furnace, Power, Lab, Assembler.)*
+Gate: **Q9.1–Q9.7**, then the **D9 prompt** for the Lab and the Automation (red) science pack.
 
-Tasks: a lab site; the red science recipe; and the `redPack` research ("End of Stage 1") completing the pre-science stage.
+Tasks:
+1. **"Lab" in the site menu,** next to Furnace, Power and Assembler. It follows the Phase 6 site model: one machine type per site, the shared machine cap, +/- from the idle pool, repurposing (D8).
+2. **The red science recipe.** It is hand-craftable (assemblers don't exist yet, Q9.4), via the D9 prompt.
+3. **Labs consume science packs to research,** with the rules from Q9.2. Labs draw power (Phase 8).
+4. **Inserters can feed labs.** That means one more branch in `features/inserters/locations.js`.
+5. **`redPack`** ("End of Stage 1"): its cost item and its effect (Q9.1, Q9.6).
 
-**Acceptance:** the player can craft red science and complete `redPack`.
+**Acceptance:** the player can craft red science, feed a powered lab site, and complete `redPack`.
+
+> **Why this is good practice:** a lab is just another site whose "recipe" turns packs into research progress. Reusing the site and machine model means the new purpose is mostly an adapter, not a new system. Labs before assemblers matches Factorio's own tech tree, where Automation (assemblers) is the first research a lab completes.
+
+---
+
+## Phase 10: assemblers
+*(Was Phase 8 before D20.)*
+Gate: **Q10.1–Q10.4**, then the **D9 prompt**. "Assembling machine 1/2/3" don't exist in the data yet. The user adds them; Claude gives the location and format.
+
+Tasks:
+- Assemblers are **unlocked by a red-science research** (Q10.2) and **need power** (Phase 8).
+- Assembler sites use `machineStep` with a crafting recipe set (F11, Q10.3).
+- Recipes that can be hand-crafted can also be assembled. Recipes marked as not craftable by hand (for example plastic) need the right machine.
+
+**Acceptance:** a powered assembler site makes Gears from Iron Plate using inserter feed.
+
+> **Why this is good practice:** if Phase 6 was done well, this phase is mostly *data*. That is the payoff of a generic machine model, and a good test of whether the architecture really is modular.
 
 ---
 

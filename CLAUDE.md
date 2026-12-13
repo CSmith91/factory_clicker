@@ -5,7 +5,7 @@ Factory Clicker is an incremental (clicker) game that pays tribute to **Factorio
 - Recipes, machine stats and progression follow Factorio.
 - Before science packs, it adds a more detailed **early stage** with extra unlocks. That early stage is where the game currently is.
 - It was built by hand over many months.
-- It is now being moved onto **Redux Toolkit** and a **tick-based simulation** so it can grow: Sites, assemblers, power and science.
+- It is now being moved onto **Redux Toolkit** and a **tick-based simulation** so it can grow: Sites, then power, labs and science, then assemblers (D20).
 
 ## Before you do ANYTHING (plan, edit, tweak, or answer a question about the code)
 1. **Read [docs/CLAUDE_JOURNAL.md](docs/CLAUDE_JOURNAL.md)** and follow its Operating Protocol, every time, however small the task.

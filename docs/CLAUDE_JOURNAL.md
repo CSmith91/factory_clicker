@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (assemblers, gate Q8.1 and the D9 prompt). |
-| **Branch** | `power`. 7a and 7b were committed by the user (`8a15712`). `main` is the live site and is untouched. |
+| **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
+| **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
 | **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 163 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Phase 7c (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 7c and play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). |
+| **Uncommitted work** | Docs only: the D20 phase reorder (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits the D20 docs and play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
 
 ---
 
@@ -103,13 +103,37 @@
 - **Q7.3** Belt lanes. Keep the current per-item lanes (8 lanes, each with a "clear lane" cost and wood gain), or revise them? Which belt tiers are in scope?
   > **Why this is good practice:** inserters and belts are the game's *automation economy*. They are how the player turns clicking into watching numbers go up, which is the core reward loop of an incremental game. Their rates decide how fast the mid-game feels, so they are design numbers, not code details.
 
-### Phase 8
-- **Q8.1** Do assemblers follow the same placement and inserter rules as furnaces? (This comes after the D9 prompt for the assembling machines.)
+> **Renumbered by D20.** Power is now Phase 8, labs Phase 9 and assemblers Phase 10. Old IDs are given in brackets. Session entries written before D20 use the old phase numbers.
 
-### Phase 9
-- **Q9.1** The site menu's "Turbine" option: rename it to **Steam engine**? In Factorio, early power is boiler plus steam engine, and the steam turbine belongs to nuclear power.
-- **Q9.2** What happens with no power: do machines stop, or run slower in proportion to supply, as in Factorio?
-  > **Why this is good practice:** power is a *shared constraint*, one resource that every electric machine competes for. Deciding how a shortage behaves defines the whole power mini-game. Factorio's "everything slows down evenly" is gentle and easy to read. "Things stop" is harsher but clearer.
+### Phase 8: power
+- **Q8.1** *(was Q9.1)* The site menu's "Turbine" option: rename it to **Steam engine**? In Factorio, early power is boiler plus steam engine, and the steam turbine belongs to nuclear power. (Today's menu just says "Power (later)".)
+- **Q8.2** *(was Q9.2)* What happens with no power: do machines stop, or run slower in proportion to supply, as in Factorio?
+- **Q8.3** *(new)* How does a power plant fit the site model? D18 says one machine type per site, but power is a chain (pump → boiler → engine).
+  - Is each machine its own site, so a power plant takes three sites?
+  - Or is a "Power" site one chain holding all three machine counts?
+  - With only 3 sites, this decides how much room is left for furnaces, labs and assemblers.
+- **Q8.4** *(new)* Water and steam: are they inventory items (Water already exists as a fluid ore), pipes between sites, or kept inside the power site? Is there a Water patch for the offshore pump?
+- **Q8.5** *(new)* The research gaps. What should `boiler`, `drill2`, `water` and `inserters2` unlock, and when should `water` and `inserters2` become visible (F10)? Claude can only copy the old game (D17), and it had nothing for these.
+- **Q8.6** *(new)* Is there one global power network (every electric machine shares it), or does power have to be connected per site or patch, for example with poles?
+- **Q8.7** *(new)* Units and numbers. The `energy` values in the data (Inserter idle 0.4 / active 13 …) look like Factorio kW. Should the steam engine (900 kW) and boiler (1.8 MW) use Factorio's numbers too? They arrive with the D9 prompt.
+- **Q8.8** *(new)* Electric machines that exist today run for free. When power arrives, existing saves may suddenly have unpowered Electric Drills or Inserters. Is that acceptable, or should they get a grace period?
+  > **Why this is good practice:** power is a *shared constraint*, one resource that every electric machine competes for. Deciding how a shortage behaves defines the whole power mini-game. Factorio's "everything slows down evenly" is gentle and easy to read. "Things stop" is harsher but clearer. Q8.3 matters most: it decides whether power competes with production for scarce site space, which is a real design lever.
+
+### Phase 9: labs and first science
+- **Q9.1** Naming. The `redPack` research costs `"Red Science"`, but Factorio calls the item **Automation science pack**. Which name goes in the data (D9 prompt), and should `redPack`'s cost follow it?
+- **Q9.2** How labs research. Factorio style: each research needs N units, each unit costs packs and takes T seconds, and lab speed scales it. Or is a lab simply something that consumes packs? Do the current resource-cost researches stay instant, with only new ones needing labs?
+- **Q9.3** Do labs need power? In Factorio a lab draws 60 kW. If so, labs are unusable until Phase 8 power works (which is why they come after it).
+- **Q9.4** Red science is hand-craftable (Factorio: 1 Copper Plate + 1 Gear, 5 s). Confirm the recipe for the D9 prompt, and that hand-crafting stays allowed after assemblers arrive.
+- **Q9.5** Lab sites and logistics. Inserters feed packs from the inventory (one more location kind). Do labs have an output bank? Is there anything for belts to take?
+- **Q9.6** What does `redPack` ("End of Stage 1") unlock? Is it the research that unlocks assemblers (see Q10.2), or something separate?
+- **Q9.7** Site pressure. Four purposes (Furnace, Power, Lab, Assembler) share 3 sites until more open, and later sites are guarded by enemy nests (Q11.1). Are more tree-blocked sites needed before then, and with what tree counts (the D18 formula continues: site 4 = 145, site 5 = 164)?
+  > **Why this is good practice:** science is the game's long-term *progression currency*. How research consumes packs (instantly, or over time in labs) sets the pacing of everything after Stage 1, so it is a design decision, not an implementation detail.
+
+### Phase 10: assemblers
+- **Q10.1** *(was Q8.1)* Do assemblers follow the same placement and inserter rules as furnaces? (This comes after the D9 prompt for the assembling machines.)
+- **Q10.2** *(new)* Which research unlocks Assembling machine 1, and what does it cost in red science? (Factorio's Automation costs 10 red science.)
+- **Q10.3** *(new)* How are assembler recipes chosen? `items.js` has no recipe `category` (F11). Options: add a category field (D9 prompt), use `isCraftable`, or keep a list as furnaces do.
+- **Q10.4** *(new)* Does assembler output go to the site's output bank (so belts can take it, like furnaces), or straight into the inventory?
 
 ### Phase 11
 - **Q11.1** What are the rules for enemy-nest sites?
@@ -123,7 +147,7 @@
 | D1 | 2026-12-13 | Stabilise `power` first, then move one feature at a time. `main` and the live site stay untouched until the new version matches them. | User | Keeps a playable game at every step, and the live site stays safe. |
 | D2 | 2026-12-13 | Docs and the journal live in the repo. A root `CLAUDE.md` points to them. | User | Versioned with the code. Survives shelving. Loaded automatically by Claude. |
 | D3 | 2026-12-13 | Save/load to localStorage comes early. Offline progress comes later, so the tick is designed for catch-up. | User | Redux makes saving nearly free. Designing the tick for catch-up avoids a rewrite later. |
-| D4 | 2026-12-13 | Sites are for processing only (furnaces, assemblers, power). Drills stay on ore patches. | User | Smallest change to existing behaviour. |
+| D4 | 2026-12-13 | Sites are for processing only (furnaces, assemblers, power; **labs added by D20**). Drills stay on ore patches. | User | Smallest change to existing behaviour. |
 | D5 | 2026-12-13 | **Inserters** attach to a site or patch (not to a machine) and feed its machines from the inventory. More inserters means a faster feed. **Belts** move items from the local banks into the inventory, so the player no longer banks by hand. The lane structure may be revised. | User | Separate jobs: inserters automate *feeding*, belts automate *banking*. |
 | D6 | 2026-12-13 | Start with one row of 3 sites: site 1 open, sites 2 and 3 blocked by trees. Clearing takes 100 clicks. Each click works like the original "Get Wood" (same delay, Axe use and wear). The wood goes straight into the inventory, and clearing stops while wood storage is full. Later sites are guarded by enemy nests (much later). | User | Turns site expansion into early gameplay, and pushes the player to burn wood. |
 | D7 | 2026-12-13 | The Wood patch is hidden while any site is blocked. Afterwards it appears with a **"Find Wood"** button at twice the original "Get Wood" time. | User | Clearing sites becomes the main wood source. Wood stays available afterwards, but more slowly. |
@@ -138,6 +162,7 @@
 | D17 | 2026-12-13 | Phase 5. **Q5.1: yes**, wood from tree-clearing (Phase 6) counts towards `Wood.harvested`, so the 20/30/45 triggers stay. **D9 exception:** Claude may write `effects` and `visibleWhen` into `src/data/research.js`, copied exactly from the old code (no numbers changed), with a test proving the match. **Gap entries** (boiler, drill2, water, inserters2, redPack) are ported as-is: no effects, same visibility. **N5.1:** axe2 and pick2 become stored mining-time modifiers (×0.5) that reproduce 0.25 s and 0.5 s exactly. | User | Keeps the live pacing; data-driven unlocks; no invented values. |
 | D18 | 2026-12-13 | Phase 6 gate answers. **Q6.1:** trees never regrow. Site *n* (counting from 1) needs `100 + (n² − 1) + 10n − 10` clicks, so site 2 needs 113 and site 3 needs 128. The formula lives in one easy-to-tweak place. **Q6.2:** clicks already made are kept if the Axe breaks or wood storage fills. **Q6.3:** removing a machine mid-cycle loses that cycle's ingredients. Loaded input and fuel are refunded. **Q6.4:** one machine type and one recipe per site, **max 10 machines per site**. The cap will be **upgradeable later**, so it is read through one selector. **Follow-ups:** removing *any* machine mid-cycle loses that cycle, and the remaining machines restart. Input and fuel above the new limit (10 × machines) are refunded at once (may exceed storage, like D15). Fuel refunds are whole items only (fractions are lost, never created). A site can be repurposed only once its output bank is empty. | User | Permanent expansion; no lost clicks; consistent refunds with no dupes; a simple one-recipe site model. |
 | D19 | 2026-12-13 | Phase 7 gate answers. **Q7.1:** inserters copy the old game. Each type swings every 1 ÷ machineSpeed s, N inserters are N× faster, and each swing carries maxCarry (1). They feed input first, then fuel. A Burner Inserter burns 7 ÷ (fuelValue × 100) per swing and refuels itself from the inventory when empty. Electric inserters run free until Phase 9. **Q7.2:** removing inserters refunds whole fuel items (as D18). **No cap** on inserters per site or patch. **Q7.3:** keep the old lanes, but as **one bus section beneath Sectors**. Each lane picks an **origin**: any patch bank or site output bank, and several lanes may share one. **8 lanes; 1–2 can be cleared at the start, 3–8 shown locked** (unlock rule open, OQ4). Clearing costs are copied exactly (Stone 20/25/30/35, Brick 20/25/30/35, +30 Wood each). A lane's origin can change at any time, and items already on the belt still deliver. Owned Belt Lanes are capped at **4 per tier**. The 'Belt Lane' items need the D9 prompt. **Q7.4:** drills per patch have **no fixed cap**, but at most **floor(patch remaining ÷ 1000)** (Stone: 120). Drills already placed stay if the patch falls below that, but none can be added above it. | User | Parity with the live game, one bus for every bank, and a drill cap that shrinks as the patch runs out. |
+| D20 | 2026-12-13 | **Phase order changed:** Phase 8 is now **power**, Phase 9 **labs and first science**, Phase 10 **assemblers**. Assemblers are unlocked by red science and need power to run; labs come after power and before assemblers. **Lab becomes a fourth site purpose:** Furnace, Power, Lab, Assembler (extends D4). Gate questions were renumbered and new ones added (section 4). Documentation only; no code changed. | User | The build order follows the game's own dependencies, so each phase can be played as soon as it is built. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -154,6 +179,22 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase reorder (D20), documentation only
+**Intent and outcome.** The user asked for the docs only to change:
+- **Power before assemblers.** Assemblers are unlocked by red science and need power.
+- **Labs** become a fourth site purpose, built after power and before assemblers.
+
+Changes:
+- **ROADMAP:** the overview table now runs 8 power → 9 labs and first science → 10 assemblers. Each phase has its tasks, acceptance and a note of its old number.
+- **Journal:** D20; D4 notes the new Lab purpose; the gate questions are renumbered (Q9.1/Q9.2 → Q8.1/Q8.2, Q8.1 → Q10.1); new questions Q8.3–Q8.8, Q9.1–Q9.7 and Q10.2–Q10.4; snapshot updated.
+- **ARCHITECTURE, LEGACY_CODE, CLAUDE.md:** phase references updated.
+
+**Noticed, for later:**
+- **F13** Seven **code comments** still use the old numbers. They say "Phase 9" for power in `simulateTick.js`, `insertersThunks.js`, `inserters.test.js`, `sitesThunks.js` and `research.js`, "Phase 8" for assemblers in `locations.js`, and "Phase 10" for Red Science in `research.js`. They were left alone because this change was documentation only. Fix them at the start of Phase 8 (comments only, no behaviour change).
+- **F14** The site menu (`Site.jsx`) has greyed-out "Assembler (later)" and "Power (later)" entries but no "Lab" entry yet. Add it in Phase 9.
+
+> **Why this is good practice:** reordering a roadmap to follow the game's real dependencies (power → science → automation) is the same rule as Phase 1: never build on a foundation that doesn't exist yet. Writing the questions down now, before the phases start, means each phase begins with the design decisions already visible.
 
 ### 2026-12-13: Phase 7c, the belt bus
 **Intent.** The user added the Belt Lane items (`8a15712` committed 7a and 7b). Build the bus from D19:
@@ -336,7 +377,7 @@ Verified:
 
 **Noticed, for later:**
 - **N6.1** The machine cap is upgradeable later (user). Add the research effect and apply it in `selectSiteMachineCap`.
-- **F11** There is no recipe `category` in `items.js`. Furnace recipes use the old hard-coded list. Phase 8 assemblers will need a category (or a list), via the D9 prompt.
+- **F11** There is no recipe `category` in `items.js`. Furnace recipes use the old hard-coded list. Phase 10 assemblers (renumbered by D20) will need a category (or a list), via the D9 prompt.
 - **F12** In an old save, Wood waiting in the Wood patch bank stays hidden until every site is cleared (the patch is hidden, D7). Nothing is lost.
 
 ### 2026-12-13: Phase 5, research, unlocks and tools
