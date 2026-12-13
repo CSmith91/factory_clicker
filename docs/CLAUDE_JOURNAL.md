@@ -13,9 +13,9 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 164 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 165 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | The D20 phase reorder (docs) and the Tools & Repairs panel (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Uncommitted work** | The alert cap (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
 | **Next action** | User commits the D20 docs and play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
 
 ---
@@ -179,6 +179,14 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Alerts: max 5, 4 seconds each
+**Intent and outcome.** The user asked for at most 5 alerts on screen, each shown for 4 s at most, with a 6th replacing the oldest at once.
+- `notificationsSlice`: new `MAX_ALERTS` (5) and `ALERT_MS` (4000). `addAlert` stamps `createdAt` in a `prepare` callback, so the reducer stays pure, and uses a counter id instead of `Date.now()`. Over 5, the oldest is dropped at once. It is still called as `addAlert('text')`.
+- **Bug fixed** in `useAlerts`: only the newest alert had a timer, so every new alert restarted the countdown and older ones stayed on screen for longer than intended. Now every alert gets its own 4 s, counted from when it appeared.
+- Tests: the expiry test is rewritten (it checks that a new alert doesn't extend an older one), plus a new cap test. 165 of 165 pass; ESLint clean.
+
+> **Why this is good practice:** a message feed needs a cap and a fixed lifetime, or it turns into noise the player stops reading. The bug is a classic *shared timer* mistake: one timer for many items means each new item resets the clock for all of them.
 
 ### 2026-12-13: Tools & Repairs panel (tool condition restored)
 **Intent and outcome.** The user couldn't see tool health on `power`.

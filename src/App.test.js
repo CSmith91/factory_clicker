@@ -141,13 +141,27 @@ test('research panel: the first research is shown, and researching it reveals th
   expect(screen.getByText('Stone Furnace', { selector: 'p' })).toBeInTheDocument();   // listed under Completed Research
 });
 
-test('alerts appear and expire after 5 seconds', () => {
+test('alerts appear and expire after 4 seconds, each on its own clock', () => {
   const store = startGame();
   act(() => { store.dispatch(addAlert('hello test')); });
   expect(screen.getByText('hello test')).toBeInTheDocument();
-  act(() => { jest.advanceTimersByTime(5100); });
+  act(() => { jest.advanceTimersByTime(3000); });
+  act(() => { store.dispatch(addAlert('second')); });          // must not extend the first one
+  act(() => { jest.advanceTimersByTime(1100); });
   expect(screen.queryByText('hello test')).not.toBeInTheDocument();
   expect(store.getState().notifications.playAudio).toBe(false);
+  expect(screen.getByText('second')).toBeInTheDocument();
+  act(() => { jest.advanceTimersByTime(3000); });
+  expect(screen.queryByText('second')).not.toBeInTheDocument();
+});
+
+test('at most 5 alerts: a 6th replaces the oldest at once', () => {
+  const store = startGame();
+  act(() => { for (let i = 1; i <= 6; i++) store.dispatch(addAlert(`alert ${i}`)); });
+  expect(store.getState().notifications.messages.map(m => m.text))
+    .toEqual(['alert 2', 'alert 3', 'alert 4', 'alert 5', 'alert 6']);
+  expect(screen.queryByText('alert 1')).not.toBeInTheDocument();
+  expect(screen.getByText('alert 6')).toBeInTheDocument();
 });
 
 test('craft a Gear by clicking it, see it in the queue, then cancel one; logs no errors', () => {

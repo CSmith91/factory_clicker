@@ -33,7 +33,7 @@ function App() {
     // which advances mining, hand crafting and research unlocks (and later machines, power...). Pause/step/speed are in the Debug panel.
     useGameLoop();
 
-    // for messages: useAlerts removes each alert after 5 seconds and resets the sound flag
+    // for messages: useAlerts removes each alert 4 seconds after it appeared (max 5 shown) and resets the sound flag
     useAlerts();
     const messages = useSelector(state => state.notifications.messages);
 
