@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 4: hand crafting (done). Phase 5 (research, unlocks and tools) is next. Its gate question Q5.1 and note N5.1 apply. |
-| **Branch** | `power`. Phase 3 was committed by the user (`3e9cc1c`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 79 tests in 9 files, all passing. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, the Sites menus, alerts, autosave, and now **hand crafting** (single, ×5 batch, cancel) all work on the tick. |
-| **Uncommitted work** | All of Phase 4 (see the session log). The `utils/` move and the hook deletion are already staged. **Waiting for the user to review and commit (D12).** |
-| **Next action** | Phase 4 is concluded (D15, D16). User reviews and commits it. Then start Phase 5 with Q5.1. |
+| **Current phase** | Phase 5: research, unlocks and tools (done; acceptance partly met until Phase 6 adds furnaces). Phase 6 (Sites, the machine model, tree-clearing) is next. Its gate questions are Q6.1–Q6.4. |
+| **Branch** | `power`. Phase 4 was committed by the user (`9f7573f`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 95 tests in 10 files, all passing. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, the Sites menus, alerts, autosave, hand crafting, and now **research, repairs and cheats**. Smelting (Brick, plates) waits for Phase 6. |
+| **Uncommitted work** | All of Phase 5 (see the session log). **Waiting for the user to review and commit (D12).** |
+| **Next action** | User reviews and commits Phase 5. Then start Phase 6 with Q6.1–Q6.4 (asked as a pop-up). |
 
 ---
 
@@ -75,7 +75,7 @@
   > - Choosing the rate up front matters because every timing value (craft times, machine speeds) gets converted into ticks.
 
 ### Phase 5
-- **Q5.1** Does wood from tree-clearing count towards `Wood.harvested`? That counter unlocks `axe2` at 20, `storage1` at 30 and `copper1` at 45. If not, those three unlocks need new trigger conditions.
+- **Q5.1** ✅ **Answered: yes (D17).** Does wood from tree-clearing count towards `Wood.harvested`? That counter unlocks `axe2` at 20, `storage1` at 30 and `copper1` at 45. If not, those three unlocks need new trigger conditions.
   > **Why this is good practice:** unlock triggers are *progression pacing*, the curve of when new things appear for the player. Changing where wood comes from silently changes that curve. Deciding on purpose keeps the early game's rhythm the way you designed it.
 - **Note N5.1: research effects are modifiers, never edits to `src/data/`.** (Raised 2026-12-13 while explaining Phase 2.)
   - **The issue.** Since Phase 2, mining time (`craftTime`) lives in the static `ORE_DEFS` (`src/data/items.js`). The old `onUnlock` changed it directly:
@@ -135,6 +135,7 @@
 | D14 | 2026-12-13 | Phase 3: **20 ticks per second** (50 ms per tick). Background tab: **catch up on return, capped at 10 minutes** (the user picked the recommended option, whose example cap was 10 minutes; it is one constant and can be changed). The **tick counter moves into the Debug panel**, hidden from players. | User | Every current duration is an exact number of ticks; the factory keeps working in a background tab; ticks are a developer tool. |
 | D15 | 2026-12-13 | Phase 4 crafting rules. **Cancel:** full refund of everything the craft took from the inventory, plus its hammer wear, whatever its progress (as in the live game). **Refunds may go over the storage cap.** **Bulk ×5 is grouped** like Factorio and the old game: all intermediates first, then all finals, and the batch is cancelled as one. | User | Keeps the live game's generous cancel. Never destroys resources on a refund. Familiar Factorio queue. |
 | D16 | 2026-12-13 | Phase 4 follow-ups. **(1)** Cancelling a part-finished batch: finished units are kept, and the rest is refunded exactly (cost, hammer wear, plus the finished units' spare intermediates). **(2)** A ×5 batch stops at the storage cap, unit by unit. **(3)** **Any craft, single or batch, may wear the hammer down to exactly 0, never below.** At 0 it counts as broken. (The old game refused a single craft that would reach 0.) **(4)** The queue stacks like Factorio: `a, 2b, c, a, 2b, c` for two singles, `5a, 10b, 5c` for ×5, and a trailing single with nothing to craft first joins the previous same-item tile. | User | No refund exploits; one storage rule; a hammer can be used up completely; familiar queue. |
+| D17 | 2026-12-13 | Phase 5. **Q5.1: yes**, wood from tree-clearing (Phase 6) counts towards `Wood.harvested`, so the 20/30/45 triggers stay. **D9 exception:** Claude may write `effects` and `visibleWhen` into `src/data/research.js`, copied exactly from the old code (no numbers changed), with a test proving the match. **Gap entries** (boiler, drill2, water, inserters2, redPack) are ported as-is: no effects, same visibility. **N5.1:** axe2 and pick2 become stored mining-time modifiers (×0.5) that reproduce 0.25 s and 0.5 s exactly. | User | Keeps the live pacing; data-driven unlocks; no invented values. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -150,6 +151,62 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 5, research, unlocks and tools
+**Intent.** Carry out ROADMAP Phase 5 using D17:
+- branch: `power`;
+- data: only the D17 exception (an exact transcription into `research.js`);
+- Claude does not commit (D12).
+
+Plan:
+- **`src/data/research.js`**: add `effects` (from `OldApp.onUnlock`) and `visibleWhen` (from `pre-redux/snippets.js` and the first-furnace trigger in `craftPayout`), with values unchanged.
+- **New `features/research/researchThunks.js`**:
+  - `applyResearch` (cost check and deduction, then effects; replaces the `onUnlock` switch);
+  - `checkResearchVisibility` (simulateTick step 7);
+  - `repairTool` (old `onRepair`);
+  - `cheatAdd` (old `onCheat`).
+- **New `modifiersSlice`** (saved) for N5.1 mining-time modifiers. Mining reads its effective time from a selector.
+- `storageSlice` gets an `addStorage` reducer.
+- **UI:** port Research, CompletedResearch, RepairTools and the TestMode cheat grid to Redux, in a fourth section as in the old App.
+- Tests: a golden table of the old thresholds and effects, plus the engine and UI.
+
+**Outcome.** Phase 5 is built. Acceptance is **partly met** (see below).
+
+1. **Data** (`src/data/research.js`, D17 exception): every entry has `effects`. 14 entries have `visibleWhen`, and `smelt1` also has `onReveal` (Brick). All were copied from the old code, values unchanged, with the format documented at the top of the file. Gap entries have empty `effects` and comments.
+2. **Engine** (new `features/research/researchThunks.js`):
+   - `applyResearch` checks the cost, takes it, marks the research done and applies its effects;
+   - `checkResearchVisibility` now runs as simulateTick step 7;
+   - also `repairTool`, `cheatAdd`, `canAfford` and `conditionMet`.
+3. **Modifiers (N5.1).** New saved `modifiersSlice` (`mineTime` multipliers). `selectMineTime` gives the base × modifier, and `startMining` uses it. `axe2` gives Wood 0.25 s (5 ticks); `pick2` gives the four ores 0.5 s.
+4. **Storage:** new `addStorage` reducer.
+5. **Shared helper:** new `src/app/inventory.js` (`itemCount`, `changeInventory`, `changeAll`). It was moved out of `craftingThunks` so that crafting, research, repairs and cheats share one implementation.
+6. **UI:** new `Research.jsx`, `CompletedResearch.jsx` and `Cheats.jsx`; `RepairTools.jsx` rewritten. `App.js` gains the fourth section, laid out as in the old game: testMode shows Cheats *instead of* Research, and speedMode adds Cheats below.
+7. **Tests:** new `research.test.js` (15 tests, including the golden table typed from `snippets.js` and the `onUnlock` switch). `App.test.js` gains a research-panel test, and its Sites test is scoped to the menu.
+
+Verified (lint *after* tests):
+- ESLint clean;
+- 95 of 95 tests pass;
+- "Compiled successfully!".
+
+**Acceptance, partly met.** Every unlock that doesn't need smelting works:
+- Stone Furnace → Hammer → craft a Stone Furnace → Furnace Stack appears and Brick unlocks;
+- the Wood-harvested and patch-mined reveals.
+
+Furnace Stack itself costs 3 Brick, and Iron Plates are needed after that. Both need working furnaces, which arrive in **Phase 6**. Until then the later path can only be reached with the cheats.
+
+**Small differences from the old code (deliberate):**
+- **First-furnace trigger.** It is now "you own at least 1 Stone Furnace", checked each tick, rather than "a craft finished while you had 0 furnaces". It's the same in normal play: before Furnace Stack, the Stone Furnace is the only thing you can craft.
+- **Research button colour.** The old panel added ore and ingredient counts together; the new one uses the item's own count. No item is both, so the result is the same.
+- **Pre-existing behaviour kept:** in testMode the Research panel is hidden (the old layout). Since crafting needs `hammer1`, a testMode player researches nothing; use speedMode for cheats *with* research.
+
+**Noticed, for later:**
+- **F10** `water` and `inserters2` can never become visible (as in the live game). Their reveal rules need you when Phases 9/7 add their items.
+- The `beltLanes1` expandable and the `Belt Lane` network effect of `belts1` wait for Phase 7 (belt lanes, Q7.3).
+
+> **Why this is good practice:**
+> - The old 220-line `switch` is now about 40 lines of engine plus a data table. Adding a research is now a data entry, and the engine is tested once for every research.
+> - The golden-table test is a *characterisation test*: it pins the new system to the old game's real numbers, so any drift is caught at once.
+> - Upgrades are stored as modifiers, so a save holds "Wood ×0.5" rather than a hard-coded 0.25. If you later change Wood's base time, the upgrade still applies on top.
 
 ### 2026-12-13: Phase 4 follow-up, choices confirmed (D16)
 **Intent and outcome.**

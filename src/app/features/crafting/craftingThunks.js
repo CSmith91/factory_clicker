@@ -11,47 +11,19 @@
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
-import { incrementOreCount, decrementOreCount } from '../ores/oresSlice';
-import {
-    incrementIngredientCount, decrementIngredientCount,
-    incrementIngredientIdleCount, decrementIngredientIdleCount,
-} from '../ingredients/ingredientsSlice';
 import { adjustDurability } from '../tools/toolsSlice';
 import { enqueueJob, tickCraft, finishCraft, removeJob } from '../queue/craftQueueSlice';
 import { planCraft, multiplierOf } from './planner';
 import { selectIncoming } from '../../selectors';
 import { secondsToTicks } from '../../engine/constants';
-import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
+import { INGREDIENT_DEFS } from '../../../data/items';
+import { changeInventory, changeAll } from '../../inventory';   // refunds are never capped (D15)
 
 const FAIL_MESSAGES = {
     storage:   (p) => `Storage is full. You cannot craft ${p}.`,
     broken:    (p) => `Your Hammer is broken. You cannot craft ${p}.`,
     resources: (p) => `Not enough resources to craft ${p}.`,
     hammer:    (p) => `Your hammer will break before crafting ${p}. Either repair it or craft more intermediary ingredients.`,
-};
-
-// Add or remove items from the inventory. Machines also move in and out of the idle pool.
-// Adding is never capped: refunds may go over the storage cap (decision D15).
-const changeInventory = (dispatch, name, amount) => {
-    if (amount === 0) return;
-    if (ORE_DEFS[name]) {
-        dispatch(amount > 0
-            ? incrementOreCount({ itemName: name, amount })
-            : decrementOreCount({ itemName: name, amount: -amount }));
-        return;
-    }
-    dispatch(amount > 0
-        ? incrementIngredientCount({ itemName: name, amount })
-        : decrementIngredientCount({ itemName: name, amount: -amount }));
-    if (INGREDIENT_DEFS[name]?.isMachine) {
-        dispatch(amount > 0
-            ? incrementIngredientIdleCount({ itemName: name, amount })
-            : decrementIngredientIdleCount({ itemName: name, amount: -amount }));
-    }
-};
-
-const changeAll = (dispatch, map, sign) => {
-    for (const [name, amount] of Object.entries(map)) changeInventory(dispatch, name, sign * amount);
 };
 
 export const queueCraft = (product, maxUnits = 1) => (dispatch, getState) => {

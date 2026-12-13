@@ -10,6 +10,7 @@ import { gameTick } from '../features/game/gameSlice';
 import { advanceMining, finishMiningAction } from '../features/patches/patchesSlice';
 import { addToBank } from '../features/patches/patchesThunks';
 import { advanceCrafting } from '../features/crafting/craftingThunks';
+import { checkResearchVisibility } from '../features/research/researchThunks';
 
 export const simulateTick = () => (dispatch, getState) => {
     // 1. Player actions in progress: manual mining (later also tree-clearing and "Find Wood", Phase 6)
@@ -29,7 +30,8 @@ export const simulateTick = () => (dispatch, getState) => {
     // 4. Inserters: Phase 7
     // 5. Machines (drills on patches, site machines): Phases 6-7
     // 6. Belts: Phase 7
-    // 7. Unlock checks: Phase 5
+    // 7. Unlock checks: reveal research whose visibleWhen conditions now hold
+    dispatch(checkResearchVisibility());
 
     // 8. Count the tick
     dispatch(gameTick());

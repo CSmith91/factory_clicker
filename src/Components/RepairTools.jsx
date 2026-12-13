@@ -1,17 +1,29 @@
 import React from "react";
-import RepairButton from "../../pre-redux/Components/RepairButton";
+import { useSelector, useDispatch } from 'react-redux';
+import { selectTools } from '../app/selectors';
+import { repairTool } from '../app/features/research/researchThunks';
 
-const RepairTools = ({ tools, onRepair }) => {
-    return(
+// Repair buttons for unlocked, worn tools (ported from pre-redux RepairTools + RepairButton in Phase 5).
+// The check, cost and alert live in the repairTool thunk.
+const RepairTools = () => {
+    const dispatch = useDispatch();
+    const tools = useSelector(selectTools);
+    const worn = Object.entries(tools).filter(([_, tool]) => tool.unlocked && tool.durability < 100);
+
+    if (worn.length === 0) return null;   // old shouldShowRepairTools
+
+    return (
         <>
             <h2>Repairs</h2>
-            {Object.entries(tools)
-                .filter(([_, toolData]) => toolData.unlocked && toolData.durability < 100)
-                .map(([toolName]) => (
-                    <RepairButton key={toolName} tools={tools} toolName={toolName} onRepair={onRepair} />
-                ))}
+            {worn.map(([toolName, tool]) => (
+                <div key={toolName} style={{ margin: '10px' }}>
+                    <button onClick={() => dispatch(repairTool(toolName))}>
+                        Repair {toolName} ({Object.entries(tool.cost).map(([res, amount]) => `${amount} ${res}`).join(', ')})
+                    </button>
+                </div>
+            ))}
         </>
-    )
-}
+    );
+};
 
-export default RepairTools
+export default RepairTools;

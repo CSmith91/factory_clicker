@@ -7,6 +7,7 @@ import { makeStore } from './app/store';
 import App from './App';
 import { addAlert } from './app/features/notifications/notificationsSlice';
 import { unlock, incrementIngredientCount } from './app/features/ingredients/ingredientsSlice';
+import { incrementOreCount } from './app/features/ores/oresSlice';
 import { unlockItem } from './app/features/research/researchSlice';
 
 beforeAll(() => {
@@ -55,7 +56,20 @@ test('sites menu opens and shows furnace types', () => {
   fireEvent.click(screen.getByText('Site #1'));
   expect(screen.getByText('Select Function:')).toBeInTheDocument();
   fireEvent.click(screen.getByText('Furnace'));
-  expect(screen.getByText('Stone Furnace')).toBeInTheDocument();
+  expect(screen.getByText('Stone Furnace', { selector: 'li' })).toBeInTheDocument();   // the Research panel also says "Stone Furnace"
+});
+
+test('research panel: the first research is shown, and researching it reveals the next', () => {
+  const store = startGame();
+  expect(screen.getByText('Research')).toBeInTheDocument();
+  const furnace = screen.getByRole('button', { name: /Stone Furnace/ });
+  expect(furnace).toBeDisabled();                                        // needs 5 Wood
+
+  act(() => { store.dispatch(incrementOreCount({ itemName: 'Wood', amount: 5 })); });
+  fireEvent.click(screen.getByRole('button', { name: /Stone Furnace/ }));
+  expect(store.getState().unlockables.furnace1.unlocked).toBe(true);
+  expect(screen.getByRole('button', { name: /Hammer/ })).toBeInTheDocument();
+  expect(screen.getByText('Stone Furnace', { selector: 'p' })).toBeInTheDocument();   // listed under Completed Research
 });
 
 test('alerts appear and expire after 5 seconds', () => {

@@ -19,8 +19,14 @@ const storageSlice = createSlice({
     bulkSetStorage: (state, action) => {
       return { ...state, ...action.payload };
     },
+    // Raise caps, e.g. research "Wooden Crates": { Ores: 20, Ingredients: 50 }
+    addStorage: (state, action) => {
+      for (const [key, amount] of Object.entries(action.payload)) {
+        state[key] = (state[key] || 0) + amount;
+      }
+    },
   },
 });
 
-export const { setStorageValue, bulkSetStorage } = storageSlice.actions;
+export const { setStorageValue, bulkSetStorage, addStorage } = storageSlice.actions;
 export default storageSlice.reducer;

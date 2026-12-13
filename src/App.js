@@ -12,23 +12,23 @@ import { useAlerts } from './hooks/useAlerts';
 import Patches from './Components/Patches';
 // import ResourceSection from './Components/ResourceSection';
 import Inventory from './Components/Inventory';
-// import Research from './Components/Research';
-// import TestMode from './Components/TestMode';
+import Research from './Components/Research';
+import Cheats from './Components/Cheats';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
 // import FactorySection from './Components/FactorySection';
-// import RepairTools from './Components/RepairTools';
-// import CompletedResearch from './Components/CompletedResearch';
+import RepairTools from './Components/RepairTools';
+import CompletedResearch from './Components/CompletedResearch';
 import Debug from './Components/Debug';
 import Sites from './Components/Sites'
 
 // Extras imported
-import { testMode } from './config'
+import { testMode, speedMode } from './config'
 
 function App() {
 
     // The game loop: 20 ticks per second (app/engine/constants.js). Every tick runs simulateTick,
-    // which advances mining and hand crafting (and later machines, power...). Pause/step/speed are in the Debug panel.
+    // which advances mining, hand crafting and research unlocks (and later machines, power...). Pause/step/speed are in the Debug panel.
     useGameLoop();
 
     // for messages: useAlerts removes each alert after 5 seconds and resets the sound flag
@@ -63,6 +63,15 @@ function App() {
                     </div>
                     <div className='section'>
                         <Inventory />
+                    </div>
+
+                    {/* Research, repairs and cheats (Phase 5). Same layout as the old game:
+                        testMode shows the cheat grid instead of Research; speedMode adds it below. */}
+                    <div className='section'>
+                        {testMode ? <Cheats /> : <Research />}
+                        <RepairTools />
+                        <CompletedResearch />
+                        {speedMode && <Cheats />}
                     </div>
                 </div>
             </div>

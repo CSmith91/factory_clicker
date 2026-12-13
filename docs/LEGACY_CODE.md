@@ -37,16 +37,16 @@
 | 282–290 | `expandables` (the "Larger Bus" research) | Phase 7 |
 | 303–307 | `tools` | Already in `toolsSlice` |
 | 314–326 | `onAlert` | Already in `notificationsSlice` and `useAlerts` |
-| 329–351 | `onCheat` (+50 of an item) | Debug panel (Phase 5) |
-| 354–579 | `onUnlock` and its 220-line `switch` of unlock effects | **Overhaul** into data `effects` (Phase 5) |
+| 329–351 | `onCheat` (+50 of an item) | ✅ Ported: `cheatAdd` + `Components/Cheats.jsx` (Phase 5) |
+| 354–579 | `onUnlock` and its 220-line `switch` of unlock effects | ✅ Now data `effects` in `data/research.js` + `applyResearch` (Phase 5). The `beltLanes1` expandable and the `Belt Lane` network unlock wait for Phase 7 |
 | 582–635 | `handleBeltUnlock` (pay a cost to clear a lane, gain wood) | Phase 7, Q7.3 |
-| 638–672 | `onRepair` | Port (Phase 5) |
+| 638–672 | `onRepair` | ✅ Ported: `repairTool` (Phase 5) |
 | 675–900 | `checkCraft` (`smartBuild`, `smartCost`, `checkHammer`) | **Overhaul** (Phase 4) |
 | 902–1000 | `craftDeductions` (consume or refund, hammer) | **Overhaul** (Phase 4) |
 | 1002–1069 | `onCraft` and `buildCraftArray` | **Overhaul** (Phase 4) |
 | 1071–1111 | craft-queue state and `addToCraftQueue` | **Overhaul** (Phase 4) |
 | 1114–1168 | queue watcher (`useEffect` + `setTimeout`) | **Scrap**. The tick replaces it (Phase 3/4) |
-| 1170–1251 | `craftPayout`, including the first-furnace unlock trigger (1199–1216) | Phase 4. The trigger goes to Phase 5 |
+| 1170–1251 | `craftPayout`, including the first-furnace unlock trigger (1199–1216) | ✅ Phase 4. The trigger is now `smelt1.visibleWhen` + `onReveal` (Phase 5) |
 | 1258–1297 | `cancelCraft` (4 cancel modes) | **Overhaul** (Phase 4) |
 | 1299–1355 | `deleteQueueByGroup`, the `deleteBulkQueueByOne` and `singleBulkRefund` wrappers | **Overhaul** (Phase 4) |
 | 1356–1520 | `bulkCheck` and `reorderBulk` | **Overhaul** (Phase 4) |
@@ -66,7 +66,7 @@
 | `features/tools/toolsSlice.js` | Axe, Pickaxe, Hammer durability | Works | **Keep** | Correct as it is. |
 | `features/ores/oresSlice.js` | Ore definitions and counts mixed together | Works | **Port** (Phase 2): split into data and state | Definitions and changing state should live apart (see Q2.1). |
 | `features/ingredients/ingredientsSlice.js` | Item and recipe definitions and counts mixed together. `idleCount` lives on machines. | Works. Has 2 data errors (journal OQ2). | **Port** (Phase 2): split | Same as above. `idleCount` becomes part of the machine and site model. |
-| `features/research/researchSlice.js` | Unlockables (cost, title, desc) | No effects yet | **Port** (Phase 5): add `effects` and `visibleWhen` | Unlocks described as data. |
+| `features/research/researchSlice.js` | Unlockables (isVisible, unlocked) | ✅ Effects and visibility in `data/research.js`, applied by `researchThunks.js` | **Done** (Phase 5) | Unlocks described as data. |
 | `features/queue/craftQueueSlice.js` | Queue array, current item, animating flag | ✅ Rewritten as a list of jobs, advanced by the tick | **Done** (Phase 4) | See `features/crafting/` (planner + thunks). |
 | ~~`features/sites/sitesSlice.js`~~ → `features/patches/patchesSlice.js` | Patch bank counts (`banks`, `pendingMachineOutput`) | ✅ Renamed in Phase 2 | **Done** (Phase 2) | The name clashes with the new Sectors/Sites concept. Clear names prevent bugs. |
 
@@ -83,7 +83,7 @@
 | `Site.jsx`, `Sites.jsx` | 3×3 grid; purpose → type menu held in local `useState` | UI works; nothing is saved | **Keep UI**, move state into Redux (Phase 6) | State that other systems need (the tick, saves) must live in the store. |
 | `Site.css`, `Sites.css` | Styles | — | **Keep** | — |
 | `Machines.jsx` | Wrapper that renders `pre-redux/MachineOnSite` | Not rendered | **Scrap** (Phase 6) | Replaced by `machineStep` and the Site UI. |
-| `RepairTools.jsx` | Repair list (imports `pre-redux/RepairButton`) | Not rendered | **Port** (Phase 5) | — |
+| `RepairTools.jsx` | Repair list | ✅ Rewritten on Redux, rendered (no longer imports from `pre-redux/`) | **Done** (Phase 5) | — |
 | `Images/images.js` | Name → sprite map | Works. Water is missing. | **Keep** + placeholder fallback (Phase 2, D10) | Missing sprites shouldn't break the UI. |
 | `Images/unsorted-images/` | About 200 32px sprites | Unused | Leave alone (D10) | The user decides which to wire in. |
 
@@ -114,9 +114,9 @@
 | `Power.jsx`, `Power.css` | Static power panel (consumed, generated, stored) | **Reuse the layout** (Phase 9) | — |
 | `ResourceSection.jsx` | The old patches section and banking (lines 118–250: unlock triggers) | Already ported to `Patches` and `useSiteHelpers`. Triggers go to Phase 5. | Triggers are also copied in `pre-redux/snippets.js`. |
 | `Furnaces.jsx`, `OresAndDrills.jsx`, `Machines.jsx`, `MachineAddButton.jsx`, `FactorySection.jsx` | Layout wrappers | **Scrap** | Superseded by Sites and Patches. |
-| `Research.jsx`, `CompletedResearch.jsx`, `RepairButton.jsx`, `RepairTools.jsx`, `Tools.jsx`, `TestMode.jsx`, `CraftButton.jsx` | Small UI pieces | **Port** (Phase 5) | — |
+| `Research.jsx`, `CompletedResearch.jsx`, `RepairButton.jsx`, `RepairTools.jsx`, `Tools.jsx`, `TestMode.jsx`, `CraftButton.jsx` | Small UI pieces | ✅ Research, CompletedResearch, RepairTools (+RepairButton) and TestMode (as `Cheats.jsx`) ported in Phase 5. `Tools.jsx` (a durability readout) was never rendered by the old App, so it was left. `CraftButton.jsx` is superseded by Inventory. | — |
 | `Site.jsx`, `Sites.jsx` (pre-redux copies) | Early drafts of Sites | **Scrap** | Superseded by the `src/` versions. |
-| `../snippets.js` | Unlock visibility triggers (`harvested` and patch-size thresholds) | **Port to data** (Phase 5) | Thresholds: axe2 at Wood harvested 20, storage1 at 30, copper1 at 45; pick2 when Stone patch ≤ 119988; and so on. |
+| `../snippets.js` | Unlock visibility triggers (`harvested` and patch-size thresholds) | ✅ Ported to `visibleWhen` (Phase 5) | Thresholds: axe2 at Wood harvested 20, storage1 at 30, copper1 at 45; pick2 when Stone patch ≤ 119988; and so on. |
 
 ---
 

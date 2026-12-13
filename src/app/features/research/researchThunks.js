@@ -1,0 +1,120 @@
+// =====================================================================
+// RESEARCH, TOOLS AND CHEATS (Phase 5)
+//
+//   applyResearch(key)          the player clicks a research (replaces OldApp.onUnlock's 220-line switch)
+//   checkResearchVisibility()   reveals research whose visibleWhen conditions now hold
+//                               (simulateTick step 7; replaces the useEffect in pre-redux/snippets.js)
+//   repairTool(toolName)        old onRepair
+//   cheatAdd(itemName)          old onCheat (test/speed mode only)
+//
+// What each research does is DATA (src/data/research.js: effects, visibleWhen,
+// onReveal). This file is the small engine that reads it, so a new research
+// is a data entry, not new code here.
+// =====================================================================
+
+import { addAlert } from '../notifications/notificationsSlice';
+import { unlockItem, setVisibility } from './researchSlice';
+import { unlock as unlockOre } from '../ores/oresSlice';
+import { unlock as unlockIngredient } from '../ingredients/ingredientsSlice';
+import { unlockTool, resetDurability } from '../tools/toolsSlice';
+import { addStorage } from '../storage/storageSlice';
+import { multiplyMineTime } from '../modifiers/modifiersSlice';
+import { itemCount, changeInventory, changeAll } from '../../inventory';
+import { RESEARCH_DEFS } from '../../../data/research';
+import { TOOL_DEFS } from '../../../data/tools';
+import { ORE_DEFS } from '../../../data/items';
+
+const CHEAT_AMOUNT = 50; // from the old onCheat
+
+// ---------------------------------------------------------------------
+// Effects
+// ---------------------------------------------------------------------
+const reveal = (dispatch, key) => {
+    dispatch(setVisibility({ key, isVisible: true }));
+    for (const effect of RESEARCH_DEFS[key]?.onReveal || []) applyEffect(dispatch, effect);
+};
+
+const applyEffect = (dispatch, effect) => {
+    if (effect.unlock) {
+        dispatch(ORE_DEFS[effect.unlock]
+            ? unlockOre({ itemName: effect.unlock })
+            : unlockIngredient({ itemName: effect.unlock }));
+    } else if (effect.reveal) {
+        reveal(dispatch, effect.reveal);
+    } else if (effect.unlockTool) {
+        dispatch(unlockTool({ toolName: effect.unlockTool }));
+    } else if (effect.addStorage) {
+        dispatch(addStorage(effect.addStorage));
+    } else if (effect.mineTime) {
+        dispatch(multiplyMineTime(effect.mineTime));
+    } else {
+        console.warn('Unknown research effect:', effect);
+    }
+};
+
+// ---------------------------------------------------------------------
+// Conditions (visibleWhen): every condition listed must hold
+// ---------------------------------------------------------------------
+const CONDITIONS = {
+    harvestedAtLeast: (state, [ore, n]) => (state.ores[ore]?.harvested || 0) >= n,
+    patchSizeAtMost:  (state, [ore, n]) => state.ores[ore]?.patch !== undefined && state.ores[ore].patch.size <= n,
+    countAtLeast:     (state, [item, n]) => itemCount(state, item) >= n,
+};
+
+export const conditionMet = (state, condition) =>
+    Object.entries(condition).every(([type, args]) => {
+        if (!CONDITIONS[type]) {
+            console.warn('Unknown research condition:', type);
+            return false;
+        }
+        return CONDITIONS[type](state, args);
+    });
+
+export const checkResearchVisibility = () => (dispatch, getState) => {
+    const state = getState();
+    for (const [key, def] of Object.entries(RESEARCH_DEFS)) {
+        const r = state.unlockables[key];
+        if (!r || r.isVisible || r.unlocked || !def.visibleWhen?.length) continue;
+        if (def.visibleWhen.every(c => conditionMet(state, c))) reveal(dispatch, key);
+    }
+};
+
+// ---------------------------------------------------------------------
+// Player actions
+// ---------------------------------------------------------------------
+export const canAfford = (state, cost) =>
+    Object.entries(cost).every(([item, quantity]) => itemCount(state, item) >= quantity);
+
+export const applyResearch = (key) => (dispatch, getState) => {
+    const state = getState();
+    const def = RESEARCH_DEFS[key];
+    const r = state.unlockables[key];
+    if (!def || !r || r.unlocked || !r.isVisible) return false;
+
+    if (!canAfford(state, def.cost)) {
+        dispatch(addAlert('Not enough resources to unlock this item.'));
+        return false;
+    }
+    changeAll(dispatch, def.cost, -1);
+    dispatch(unlockItem(key));
+    for (const effect of def.effects || []) applyEffect(dispatch, effect);
+    return true;
+};
+
+// Repair a tool back to 100, for its cost in src/data/tools.js
+export const repairTool = (toolName) => (dispatch, getState) => {
+    const cost = TOOL_DEFS[toolName]?.cost;
+    if (!cost) return false;
+    if (!canAfford(getState(), cost)) {
+        dispatch(addAlert(`Not enough resources to repair ${toolName}`));
+        return false;
+    }
+    changeAll(dispatch, cost, -1);
+    dispatch(resetDurability({ toolName, value: 100 }));
+    return true;
+};
+
+// Test/speed mode: +50 of an item (machines arrive idle), as in the old game
+export const cheatAdd = (itemName) => (dispatch) => {
+    changeInventory(dispatch, itemName, CHEAT_AMOUNT);
+};

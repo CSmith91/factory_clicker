@@ -137,8 +137,13 @@ Tasks (original plan):
 
 ---
 
-## Phase 5: research, unlocks and tools
-Gate: **Q5.1**.
+## Phase 5: research, unlocks and tools ✅ (2026-12-13; see the journal session log)
+Gate: **Q5.1** (answered: D17).
+
+> **As built:**
+> - Effects and visibility are data in `src/data/research.js`, copied exactly from the old code (D17). A golden-table test checks them.
+> - One engine, `features/research/researchThunks.js`, applies them. Research upgrades are stored modifiers (`modifiersSlice`, N5.1).
+> - **Acceptance, partly met:** every unlock that doesn't need smelting can be played through. Furnace Stack (`smelt1`) costs 3 Brick, and Bricks need a working furnace. Furnaces come in Phase 6, so on `power` the path past `smelt1` can only be reached with the test-mode cheats for now.
 
 Tasks:
 1. Each research entry in `data/research.js` gets:

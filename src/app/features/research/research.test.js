@@ -1,0 +1,217 @@
+// Research, unlocks, repairs and cheats (Phase 5).
+import { makeStore, rootReducer } from '../../store';
+import { RESEARCH_DEFS } from '../../../data/research';
+import { applyResearch, checkResearchVisibility, repairTool, cheatAdd } from './researchThunks';
+import { simulateTick, simulateTicks } from '../../engine/simulateTick';
+import { selectMineTime } from '../../selectors';
+import { startMining } from '../patches/patchesThunks';
+import { queueCraft } from '../crafting/craftingThunks';
+import { setVisibility } from './researchSlice';
+import { incrementOreCount, incrementHarvested, decrementPatchSize } from '../ores/oresSlice';
+import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
+import { decrementDurability } from '../tools/toolsSlice';
+import { serialize, mergeSaved } from '../../persistence';
+
+// ---------------------------------------------------------------------
+// Golden table: the old game's numbers, typed straight from the old code.
+// If research.js ever drifts from the live game, this fails. (D17: exact transcription.)
+// ---------------------------------------------------------------------
+const OLD_VISIBILITY = {             // pre-redux/snippets.js
+  axe2:       { harvestedAtLeast: ['Wood', 20] },
+  storage1:   { harvestedAtLeast: ['Wood', 30] },
+  copper1:    { harvestedAtLeast: ['Wood', 45] },
+  pick2:      { patchSizeAtMost: ['Stone', 119988] },
+  inserters1: { patchSizeAtMost: ['Stone', 119895] },
+  drill1:     { patchSizeAtMost: ['Iron Ore', 349998] },
+  belts1:     { patchSizeAtMost: ['Iron Ore', 349979] },
+  coal1:      { patchSizeAtMost: ['Iron Ore', 349955] },
+  storage2:   { patchSizeAtMost: ['Iron Ore', 349935] },
+  boiler:     { patchSizeAtMost: ['Coal', 344940] },
+  drill2:     { patchSizeAtMost: ['Coal', 344850] },
+  wire1:      { patchSizeAtMost: ['Copper Ore', 339980] },
+  chip1:      { patchSizeAtMost: ['Copper Ore', 339965] },
+  smelt1:     { countAtLeast: ['Stone Furnace', 1] },      // OldApp craftPayout: the first Stone Furnace
+};
+const OLD_EFFECTS = {                // OldApp.js onUnlock switch
+  furnace1:   [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }],
+  hammer1:    [{ unlockTool: 'Hammer' }],
+  smelt1:     [{ unlock: 'Iron Plate' }, { reveal: 'craft1' }],
+  craft1:     [{ unlock: 'Gear' }],
+  storage1:   [{ addStorage: { Ores: 20, Ingredients: 50 } }],
+  storage2:   [{ addStorage: { Ores: 450, Ingredients: 900 } }],
+  drill1:     [{ unlock: 'Burner Drill' }],
+  pick2:      [{ mineTime: { Stone: 0.5, 'Iron Ore': 0.5, Coal: 0.5, 'Copper Ore': 0.5 } }],   // 1 s → 0.5 s
+  axe2:       [{ mineTime: { Wood: 0.5 } }],                                                   // 0.5 s → 0.25 s
+  coal1:      [{ unlock: 'Coal' }],
+  belts1:     [{ unlock: 'Transport Belt' }],      // + 'Belt Lane' network: Phase 7
+  copper1:    [{ unlock: 'Copper Ore' }, { unlock: 'Copper Plate' }],
+  inserters1: [{ unlock: 'Burner Inserter' }],
+  wire1:      [{ unlock: 'Wire' }],
+  chip1:      [{ unlock: 'Electronic Circuit' }],
+  boiler: [], drill2: [], water: [], inserters2: [], redPack: [],   // gaps, ported as-is (D17)
+};
+
+test('research.js matches the old game exactly (visibility and effects)', () => {
+  for (const [key, def] of Object.entries(RESEARCH_DEFS)) {
+    expect([key, def.visibleWhen || []]).toEqual([key, OLD_VISIBILITY[key] ? [OLD_VISIBILITY[key]] : []]);
+    expect([key, def.effects]).toEqual([key, OLD_EFFECTS[key]]);
+  }
+  expect(RESEARCH_DEFS.smelt1.onReveal).toEqual([{ unlock: 'Brick' }]);   // the first furnace also unlocks Brick
+});
+
+// ---------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------
+const give = (store, items) => {
+  for (const [name, amount] of Object.entries(items)) {
+    store.dispatch(store.getState().ores[name]
+      ? incrementOreCount({ itemName: name, amount })
+      : incrementIngredientCount({ itemName: name, amount }));
+  }
+};
+const show = (store, key) => store.dispatch(setVisibility({ key, isVisible: true }));
+const lastAlert = (store) => store.getState().notifications.messages.at(-1)?.text;
+const research = (store, key) => store.getState().unlockables[key];
+
+// ---------------------------------------------------------------------
+// Researching
+// ---------------------------------------------------------------------
+test('Stone Furnace research: costs 5 Wood, unlocks the furnace and reveals Hammer', () => {
+  const store = makeStore();
+  give(store, { Wood: 7 });
+  expect(store.dispatch(applyResearch('furnace1'))).toBe(true);
+  expect(store.getState().ores['Wood'].count).toBe(2);
+  expect(research(store, 'furnace1').unlocked).toBe(true);
+  expect(store.getState().ingredients['Stone Furnace'].unlocked).toBe(true);
+  expect(research(store, 'hammer1').isVisible).toBe(true);
+});
+
+test('not enough resources: alert, nothing taken, not unlocked', () => {
+  const store = makeStore();
+  give(store, { Wood: 4 });
+  expect(store.dispatch(applyResearch('furnace1'))).toBe(false);
+  expect(lastAlert(store)).toBe('Not enough resources to unlock this item.');
+  expect(store.getState().ores['Wood'].count).toBe(4);
+  expect(research(store, 'furnace1').unlocked).toBe(false);
+});
+
+test('hidden or already-done research cannot be researched', () => {
+  const store = makeStore();
+  give(store, { Stone: 10, Wood: 10 });
+  expect(store.dispatch(applyResearch('hammer1'))).toBe(false);   // not visible yet
+  store.dispatch(applyResearch('furnace1'));
+  expect(store.dispatch(applyResearch('furnace1'))).toBe(false);  // already done
+  expect(store.getState().ores['Wood'].count).toBe(5);
+});
+
+test('Hammer research unlocks the Hammer tool', () => {
+  const store = makeStore();
+  give(store, { Stone: 3 });
+  show(store, 'hammer1');
+  store.dispatch(applyResearch('hammer1'));
+  expect(store.getState().tools.Hammer.unlocked).toBe(true);
+});
+
+test('Wooden Crates raise storage: Ores +20, Ingredients +50', () => {
+  const store = makeStore();
+  give(store, { Wood: 16 });
+  show(store, 'storage1');
+  store.dispatch(applyResearch('storage1'));
+  expect(store.getState().storage).toMatchObject({ Ores: 50, Ingredients: 100, Machines: 20 });
+});
+
+test('Long-Handled Axe: Wood mines in 0.25 s (5 ticks), stored as a modifier, not a data edit (N5.1)', () => {
+  const store = makeStore();
+  give(store, { Wood: 5, 'Iron Plate': 4 });
+  show(store, 'axe2');
+  store.dispatch(applyResearch('axe2'));
+  expect(selectMineTime(store.getState(), 'Wood')).toBe(0.25);
+  expect(store.getState().modifiers.mineTime).toEqual({ Wood: 0.5 });
+  store.dispatch(startMining('Wood'));
+  expect(store.getState().patches.mining['Wood'].ticksNeeded).toBe(5);
+});
+
+test('Better Pickaxe: Stone, Iron Ore, Coal and Copper Ore mine in 0.5 s', () => {
+  const store = makeStore();
+  give(store, { Stone: 5, 'Iron Plate': 2 });
+  show(store, 'pick2');
+  store.dispatch(applyResearch('pick2'));
+  for (const ore of ['Stone', 'Iron Ore', 'Coal', 'Copper Ore']) {
+    expect(selectMineTime(store.getState(), ore)).toBe(0.5);
+  }
+  expect(selectMineTime(store.getState(), 'Wood')).toBe(0.5);   // unchanged
+});
+
+// ---------------------------------------------------------------------
+// Becoming visible (tick step 7)
+// ---------------------------------------------------------------------
+test('harvesting 20 Wood reveals Long-Handled Axe on the next tick', () => {
+  const store = makeStore();
+  store.dispatch(incrementHarvested({ itemName: 'Wood', amount: 19 }));
+  store.dispatch(simulateTick());
+  expect(research(store, 'axe2').isVisible).toBe(false);
+  store.dispatch(incrementHarvested({ itemName: 'Wood', amount: 1 }));
+  store.dispatch(simulateTick());
+  expect(research(store, 'axe2').isVisible).toBe(true);
+});
+
+test('mining 12 Stone from the patch reveals Better Pickaxe', () => {
+  const store = makeStore();
+  store.dispatch(decrementPatchSize({ itemName: 'Stone', amount: 11 }));
+  store.dispatch(checkResearchVisibility());
+  expect(research(store, 'pick2').isVisible).toBe(false);
+  store.dispatch(decrementPatchSize({ itemName: 'Stone', amount: 1 }));
+  store.dispatch(checkResearchVisibility());
+  expect(research(store, 'pick2').isVisible).toBe(true);
+});
+
+test('crafting the first Stone Furnace reveals Furnace Stack and unlocks Brick', () => {
+  const store = makeStore();
+  give(store, { Stone: 5 });
+  store.dispatch(queueCraft('Stone Furnace'));
+  store.dispatch(simulateTicks(9));
+  expect(research(store, 'smelt1').isVisible).toBe(false);
+  store.dispatch(simulateTicks(1));                 // the furnace arrives this tick, the check runs after it
+  expect(research(store, 'smelt1').isVisible).toBe(true);
+  expect(store.getState().ingredients['Brick'].unlocked).toBe(true);
+});
+
+test('gap entries are ported as-is: Advanced Research is visible but needs Red Science', () => {
+  const store = makeStore();
+  expect(research(store, 'redPack').isVisible).toBe(true);
+  expect(store.dispatch(applyResearch('redPack'))).toBe(false);
+});
+
+// ---------------------------------------------------------------------
+// Repairs, cheats, saves
+// ---------------------------------------------------------------------
+test('repair a tool back to 100 for its cost', () => {
+  const store = makeStore();
+  store.dispatch(decrementDurability({ toolName: 'Axe', amount: 10 }));
+  expect(store.dispatch(repairTool('Axe'))).toBe(false);
+  expect(lastAlert(store)).toBe('Not enough resources to repair Axe');
+
+  give(store, { Stone: 3 });
+  expect(store.dispatch(repairTool('Axe'))).toBe(true);
+  expect(store.getState().tools.Axe.durability).toBe(100);
+  expect(store.getState().ores['Stone'].count).toBe(1);
+});
+
+test('cheat adds 50; machines arrive idle', () => {
+  const store = makeStore();
+  store.dispatch(cheatAdd('Stone'));
+  store.dispatch(cheatAdd('Stone Furnace'));
+  expect(store.getState().ores['Stone'].count).toBe(50);
+  expect(store.getState().ingredients['Stone Furnace']).toMatchObject({ count: 50, idleCount: 50 });
+});
+
+test('research upgrades survive save and load', () => {
+  const store = makeStore();
+  give(store, { Wood: 5, 'Iron Plate': 4 });
+  show(store, 'axe2');
+  store.dispatch(applyResearch('axe2'));
+  const saved = JSON.parse(JSON.stringify(serialize(store.getState())));
+  const loaded = makeStore(mergeSaved(rootReducer(undefined, { type: '@@test/init' }), saved));
+  expect(selectMineTime(loaded.getState(), 'Wood')).toBe(0.25);
+  expect(loaded.getState().unlockables.axe2.unlocked).toBe(true);
+});

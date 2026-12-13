@@ -1,33 +1,81 @@
 // =====================================================================
 // STATIC RESEARCH DEFINITIONS (data-driven design, see docs/ARCHITECTURE.md)
 //
-// What each research IS: its cost, title and description.
+// What each research IS: its cost, title and description, plus (Phase 5):
+//   effects:     what happens when it is researched (replaces OldApp's onUnlock switch)
+//   visibleWhen: when it appears in the Research panel (replaces pre-redux/snippets.js).
+//                Every condition listed must hold. No visibleWhen = only an effect can reveal it.
+//   onReveal:    effects applied the moment it appears (the old first-furnace trigger)
 // What the player has done with it (isVisible, unlocked) lives in
 // src/app/features/research/researchSlice.js.
-// Phase 5 adds `effects` and `visibleWhen` here, replacing OldApp's onUnlock switch.
+//
+// Effect types:   { unlock: 'Gear' }                       an ore or ingredient becomes available
+//                 { reveal: 'hammer1' }                    another research appears
+//                 { unlockTool: 'Hammer' }
+//                 { addStorage: { Ores: 20 } }             raise storage caps
+//                 { mineTime: { Wood: 0.5 } }              multiply hand-mining time (a modifier in state, note N5.1)
+// Condition types: { harvestedAtLeast: ['Wood', 20] }      ores[...].harvested >= n
+//                  { patchSizeAtMost: ['Stone', 119988] }  the patch has shrunk to n or less (here: 12 mined)
+//                  { countAtLeast: ['Stone Furnace', 1] }  you own at least n
 //
 // RULE (decision D9): Claude never adds or edits entries here. The user does.
+// Exception (D17): effects/visibleWhen/onReveal were transcribed by Claude from the old code,
+// values unchanged; research.test.js checks them against the old code's numbers.
 // =====================================================================
 
 export const RESEARCH_DEFS = {
-    furnace1: { cost: { Wood: 5 }, title: 'Stone Furnace', desc: 'You can do something with all that stone and iron, you just need the space...' },
-    hammer1: { cost: { Stone: 3 }, title: 'Hammer', desc: 'If we have a hammer, we can craft a stone furnace!' },
-    smelt1: { cost: { Brick: 3 }, title: 'Furnace Stack', desc: 'We can add our furnace to the brick stack. Adding enough stone (TWO per brick) and fuel, we can make brick.' },
-    craft1: { cost: { "Iron Plate": 2 }, title: 'Gears', desc: 'The "tutorial" is ending. Make a couple of iron plates and you\'ll see things starting to open up.' },
-    storage1: { cost: { Wood: 16 }, title: 'Wooden Crates', desc: 'Store more ores and ingredients both at source and in your inventory.' },
-    storage2: { cost: { "Iron Plate": 64 }, title: 'Iron Chests', desc: 'Store much more ores and ingredients both at source and in your inventory.' },
-    axe2: { cost: { Wood: 5, "Iron Plate": 4 }, title: 'Long-Handled Axe', desc: 'Chop wood faster with this bad boy.' },
-    pick2: { cost: { Stone: 5, "Iron Plate": 2 }, title: 'Better Pickaxe', desc: 'Surely there\'s some way to automate this...' },
-    drill1: { cost: { Gear: 10 }, title: 'Drills!', desc: 'Getting all that ore out the ground manually is tiresome. This is what we need.' },
-    coal1: { cost: { Stone: 50 }, title: 'Black Rock', desc: 'I wonder what that black colored rock is...' },
-    belts1: { cost: { Gear: 30 }, title: 'Transport Belts', desc: 'Move goods automatically from mining sites.' },
-    copper1: { cost: { Stone: 35, Brick: 15 }, title: 'Copper', desc: 'This resource will open a lot of (electronic) doors...' },
-    inserters1: { cost: { "Copper Ore": 30 }, title: 'Burner Inserters', desc: 'Add resources automatically to drills and furnaces.' },
-    wire1: { cost: { "Copper Plate": 5 }, title: 'Copper Wire', desc: 'We can pass electricity through this.' },
-    chip1: { cost: { Wire: 20 }, title: 'Green Chips', desc: 'Unlock the power of the computer chip!' },
-    boiler: { cost: { "Iron Plate": 30 }, title: 'Boilers, Pipes and Steam Engines', desc: 'Big machines are coming - are you ready?' },
-    drill2: { cost: { "Electronic Circuit": 5 }, title: 'Electric Drills', desc: 'Faster than burner drills and don\'t require fuel.' },
-    water: { cost: { Stone: 40 }, title: 'Pump water', desc: 'We need water for our boilers...' },
-    inserters2: { cost: { "Copper Ore": 30 }, title: 'Electric Inserters', desc: 'The standard inserter. You will grow to love them.' },
-    redPack: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.' }
+    furnace1: { cost: { Wood: 5 }, title: 'Stone Furnace', desc: 'You can do something with all that stone and iron, you just need the space...',
+               effects: [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }] },
+    hammer1: { cost: { Stone: 3 }, title: 'Hammer', desc: 'If we have a hammer, we can craft a stone furnace!',
+               effects: [{ unlockTool: 'Hammer' }] },
+    smelt1: { cost: { Brick: 3 }, title: 'Furnace Stack', desc: 'We can add our furnace to the brick stack. Adding enough stone (TWO per brick) and fuel, we can make brick.',
+               effects: [{ unlock: 'Iron Plate' }, { reveal: 'craft1' }],
+               visibleWhen: [{ countAtLeast: ['Stone Furnace', 1] }], onReveal: [{ unlock: 'Brick' }] },
+    craft1: { cost: { "Iron Plate": 2 }, title: 'Gears', desc: 'The "tutorial" is ending. Make a couple of iron plates and you\'ll see things starting to open up.',
+               effects: [{ unlock: 'Gear' }] },
+    storage1: { cost: { Wood: 16 }, title: 'Wooden Crates', desc: 'Store more ores and ingredients both at source and in your inventory.',
+               effects: [{ addStorage: { Ores: 20, Ingredients: 50 } }],
+               visibleWhen: [{ harvestedAtLeast: ['Wood', 30] }] },
+    storage2: { cost: { "Iron Plate": 64 }, title: 'Iron Chests', desc: 'Store much more ores and ingredients both at source and in your inventory.',
+               effects: [{ addStorage: { Ores: 450, Ingredients: 900 } }],
+               visibleWhen: [{ patchSizeAtMost: ['Iron Ore', 349935] }] },
+    axe2: { cost: { Wood: 5, "Iron Plate": 4 }, title: 'Long-Handled Axe', desc: 'Chop wood faster with this bad boy.',
+               effects: [{ mineTime: { Wood: 0.5 } }],
+               visibleWhen: [{ harvestedAtLeast: ['Wood', 20] }] },
+    pick2: { cost: { Stone: 5, "Iron Plate": 2 }, title: 'Better Pickaxe', desc: 'Surely there\'s some way to automate this...',
+               effects: [{ mineTime: { Stone: 0.5, 'Iron Ore': 0.5, Coal: 0.5, 'Copper Ore': 0.5 } }],
+               visibleWhen: [{ patchSizeAtMost: ['Stone', 119988] }] },
+    drill1: { cost: { Gear: 10 }, title: 'Drills!', desc: 'Getting all that ore out the ground manually is tiresome. This is what we need.',
+               effects: [{ unlock: 'Burner Drill' }],
+               visibleWhen: [{ patchSizeAtMost: ['Iron Ore', 349998] }] },
+    coal1: { cost: { Stone: 50 }, title: 'Black Rock', desc: 'I wonder what that black colored rock is...',
+               effects: [{ unlock: 'Coal' }],
+               visibleWhen: [{ patchSizeAtMost: ['Iron Ore', 349955] }] },
+    belts1: { cost: { Gear: 30 }, title: 'Transport Belts', desc: 'Move goods automatically from mining sites.',
+               effects: [{ unlock: 'Transport Belt' }],   // the old game also unlocked the 'Belt Lane' network here: Phase 7
+               visibleWhen: [{ patchSizeAtMost: ['Iron Ore', 349979] }] },
+    copper1: { cost: { Stone: 35, Brick: 15 }, title: 'Copper', desc: 'This resource will open a lot of (electronic) doors...',
+               effects: [{ unlock: 'Copper Ore' }, { unlock: 'Copper Plate' }],
+               visibleWhen: [{ harvestedAtLeast: ['Wood', 45] }] },
+    inserters1: { cost: { "Copper Ore": 30 }, title: 'Burner Inserters', desc: 'Add resources automatically to drills and furnaces.',
+               effects: [{ unlock: 'Burner Inserter' }],
+               visibleWhen: [{ patchSizeAtMost: ['Stone', 119895] }] },
+    wire1: { cost: { "Copper Plate": 5 }, title: 'Copper Wire', desc: 'We can pass electricity through this.',
+               effects: [{ unlock: 'Wire' }],
+               visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339980] }] },
+    chip1: { cost: { Wire: 20 }, title: 'Green Chips', desc: 'Unlock the power of the computer chip!',
+               effects: [{ unlock: 'Electronic Circuit' }],
+               visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
+    boiler: { cost: { "Iron Plate": 30 }, title: 'Boilers, Pipes and Steam Engines', desc: 'Big machines are coming - are you ready?',
+               effects: [],   // gap (D17): the old game had no effect yet (Phase 9)
+               visibleWhen: [{ patchSizeAtMost: ['Coal', 344940] }] },
+    drill2: { cost: { "Electronic Circuit": 5 }, title: 'Electric Drills', desc: 'Faster than burner drills and don\'t require fuel.',
+               effects: [],   // gap (D17): no effect yet (Electric Drill, Phase 9)
+               visibleWhen: [{ patchSizeAtMost: ['Coal', 344850] }] },
+    water: { cost: { Stone: 40 }, title: 'Pump water', desc: 'We need water for our boilers...',
+               effects: [] },   // gap (D17): no effect, and never revealed (old comment: 'visible when boiler is unlocked')
+    inserters2: { cost: { "Copper Ore": 30 }, title: 'Electric Inserters', desc: 'The standard inserter. You will grow to love them.',
+               effects: [] },   // gap (D17): no effect, and never revealed
+    redPack: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
+               effects: [] }   // gap (D17): visible from the start, but 'Red Science' doesn't exist yet (Phase 10)
 };

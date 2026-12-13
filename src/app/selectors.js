@@ -70,3 +70,10 @@ export const selectIncoming = createSelector([state => state.craftQueue.jobs], j
     }
     return incoming;
 });
+
+// ---------------------------------------------------------------------
+// Modifiers (Phase 5, note N5.1): base value from src/data × upgrades from state
+// ---------------------------------------------------------------------
+// Effective hand-mining time of an ore, in seconds.
+export const selectMineTime = (state, oreName) =>
+    ORE_DEFS[oreName].craftTime * (state.modifiers.mineTime[oreName] ?? 1);

@@ -47,7 +47,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 4. **Inserters**: move items from the inventory into the input and fuel buffers of their site or patch.
 5. **Machines**: run `machineStep` for every patch drill and every active site.
 6. **Belts**: move items from bank buffers into the inventory.
-7. **Unlock checks**: evaluate `visibleWhen` for research that isn't visible yet.
+7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
 8. `tickCount += 1`.
 
 **Never inside the tick:** UI-only state (open menus, the selected tab, hover) and sound playback. Alert expiry may use its own UI timer.
@@ -116,6 +116,19 @@ It is one function for every furnace, drill, assembler and boiler.
 - What a job took is **out of the inventory**, so it can't be spent twice. **Cancelling** (D15) returns it all plus the hammer wear, minus the share of any units a batch already delivered.
 - Craft times are read from `src/data` each tick, never stored in the job, so a balance change applies to crafts already queued.
 - `selectIncoming` (what the queue will still deliver) replaces the old `tempCount` field in storage checks.
+
+### Research (Phase 5, built)
+```js
+// src/data/research.js (static)
+axe2: { cost: { Wood: 5, 'Iron Plate': 4 }, title, desc,
+        effects: [{ mineTime: { Wood: 0.5 } }],                 // applied once, when researched
+        visibleWhen: [{ harvestedAtLeast: ['Wood', 20] }] }     // all must hold; checked every tick
+// state.unlockables.axe2 = { isVisible, unlocked }
+// state.modifiers = { mineTime: { Wood: 0.5 } }               // N5.1: upgrades are multipliers in state
+```
+- Effect types are `unlock`, `reveal`, `unlockTool`, `addStorage` and `mineTime`. Condition types are `harvestedAtLeast`, `patchSizeAtMost` and `countAtLeast`.
+- A new *type* is a few lines in `researchThunks.js`. A new *research* is only a data entry.
+- An effective value is the base value from `src/data` multiplied by the modifier, worked out by a selector (`selectMineTime`).
 
 ### Power (Phase 9)
 ```

@@ -13,7 +13,7 @@ import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { decrementDurability } from '../tools/toolsSlice';
 import { incrementBankCount, setBankCount, startMiningAction } from './patchesSlice';
 import { secondsToTicks } from '../../engine/constants';
-import { getStorageLimit, selectIncoming } from '../../selectors';
+import { getStorageLimit, selectIncoming, selectMineTime } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 
 // Move what's waiting in a patch's bank into the inventory (the player clicks the bank tile).
@@ -96,6 +96,6 @@ export const startMining = (itemName) => (dispatch, getState) => {
     const banked = state.patches.banks[itemName] || 0;
     if (banked + 1 > getStorageLimit(state.storage, itemName)) return;
 
-    const ticksNeeded = secondsToTicks(ORE_DEFS[itemName].craftTime);
+    const ticksNeeded = secondsToTicks(selectMineTime(state, itemName));   // base time × research upgrades
     dispatch(startMiningAction({ itemName, ticksNeeded }));
 };
