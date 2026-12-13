@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 0: documentation (done). Phase 1 is next. |
-| **Branch** | `power` (one commit ahead of `origin/power`). `main` is the live site and is untouched. |
-| **Compiles?** | **No.** `src/utils/craftCore.js` and `src/utils/craftBulk.js` have 51 undefined-variable errors, and `Inventory.jsx` imports them. |
-| **Playable?** | `main`: yes (live). `power`: no, until Phase 1. |
-| **Uncommitted work** | The new `CLAUDE.md` and the four `docs/` files, waiting for the user to decide whether to commit. |
-| **Next action** | Start Phase 1 (stabilise `power`). Ask the always-ask questions first. |
+| **Current phase** | Phase 1: stabilise (done). Phase 2 is next, gated by Q2.1. |
+| **Branch** | `power`. The docs were committed by the user (`c98028b`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint on everything in the build. |
+| **Playable?** | `main`: yes (live). `power`: yes for mining, banking, the Sites menus and alerts. Crafting shows "being rebuilt" until Phase 4. |
+| **Uncommitted work** | The Phase 1 code changes (see the session log), the user's Express belt data fix, and this journal update. |
+| **Next action** | Ask whether to commit Phase 1. Then start Phase 2 by asking Q2.1 and the always-ask questions. |
 
 ---
 
@@ -127,14 +127,72 @@
 ## 6. Open questions *(not tied to a phase)*
 
 - **OQ1** Should `main` be tagged `v1-live-baseline` before any merges? (Waiting for the user's approval.)
-- **OQ2** Data errors found (reported per D9, not fixed):
-  - In `ingredientsSlice.js`, "Express Transport Belt" costs `"Advanced Transport Belt"`, an item that doesn't exist. Factorio uses Fast Transport Belt.
-  - In `ingredientsSlice.js`, "Plastic" costs `"Petroleum"`. Factorio calls it Petroleum Gas, and there is no Petroleum item in the data yet.
-- **OQ3** Should the new `CLAUDE.md` and `docs/` files be committed, and on which branch?
+- **OQ2** Data errors found (reported per D9, not fixed by Claude):
+  - ~~In `ingredientsSlice.js`, "Express Transport Belt" costs `"Advanced Transport Belt"`~~. **Fixed by the user on 2026-12-13** (it now costs Fast Transport Belt; not yet committed).
+  - In `ingredientsSlice.js`, "Plastic" costs `"Petroleum"`. Factorio calls it Petroleum Gas, and there is no Petroleum item in the data yet. **Still open.**
+- ~~**OQ3** Should the docs be committed?~~ **Resolved:** the user committed them to `power` (`c98028b`).
 
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 1, stabilise `power`
+**Intent.** Get `power` compiling and playable as it stands, following ROADMAP Phase 1.
+
+Always-ask answers, taken from the user's instruction ("roll out phase 1") plus the defaults:
+- roadmap item: yes;
+- branch: `power`;
+- data changes: none;
+- gameplay change: only the roadmap-approved "crafting not yet ported" alert;
+- git: no commit.
+
+Files to touch:
+- `src/Components/Inventory.jsx`
+- `src/Components/CraftQueue.jsx`
+- `src/Components/Messages.jsx`
+- `src/Components/AudioPlayer.jsx`
+- `src/hooks/useAlerts.js`
+- `src/hooks/useCraftingQueue.js`
+- `src/App.js`
+
+**Outcome.** Phase 1 acceptance met.
+
+Changes:
+- **`Inventory.jsx`**
+  - No longer imports `utils/craftCore` or `utils/craftBulk`.
+  - Craft clicks (left and right) show the alert "Crafting is being rebuilt and isn't available yet".
+  - The queue check now reads `state.craftQueue.craftQueue` (the array).
+  - Removed the empty `({})` props pattern, which was a lint warning.
+- **`CraftQueue.jsx`**
+  - Reads the queue and the debug flag from the store, not from props.
+  - Cancel shows a "being rebuilt" alert.
+  - The image import path is tidied to `./Images/images`.
+- **`Messages.jsx`, `AudioPlayer.jsx`**: read `notifications` from the store.
+- **`useAlerts.js`**: import path fixed, and the hook is mounted in `App.js`, so alerts expire after 5 s and the sound flag resets.
+- **`useCraftingQueue.js`**: import path fixed. It is still unused, as noted in the file.
+- **`Machines.jsx`, `RepairTools.jsx`**: no change needed. Nothing imports them, so they are already outside the build.
+
+Verified:
+- ESLint (the CRA config) is clean across every built file.
+- `react-scripts start`: "Compiled successfully!" with no warnings, and the page is served.
+- A temporary Jest smoke test, deleted afterwards, rendered the real app and store, and checked:
+  - the tick counter reaches 8 after 1 s;
+  - Get Wood → bank = 1 after 0.5 s;
+  - banking moves the wood to the inventory;
+  - the Site #1 menu opens and shows Furnace → Stone Furnace;
+  - an alert appears and expires after 5 s;
+  - the crafting placeholder alert appears;
+  - the game logs no console errors.
+
+Noticed, for later (not fixed, out of scope):
+- **F1** `useAlerts` only times out the *newest* alert, so older alerts can stay longer than 5 s when several arrive together. The old game gave each alert its own 5 s. Fix in Phase 2 or 3.
+- **F2** In `Site.jsx`, choosing "Basic Assembler" or "Steam Boiler" shows a broken image, because the keys `basic_assembler` and `steam_boiler` aren't in `images.js`. Fixed by the Phase 2 placeholder fallback (D10).
+- **F3** `src/App.test.js` is still the Create React App starter test ("learn react") and fails, so `npm test` is red. It gets replaced in Phase 2.
+- **F4** `utils/craftCore.js` and `utils/craftBulk.js` still fail lint if linted directly. They are harmless while unimported, and retired in Phase 4.
+
+The user made two changes during this session: they committed the docs (`c98028b`) and fixed the Express Transport Belt cost in `ingredientsSlice.js` (uncommitted). See OQ2.
+
+> **Why this is good practice:** the fix is to *disconnect* the half-moved crafting code rather than patch it. Patching it would mean writing throwaway glue for code that Phase 4 replaces anyway. In refactoring this is called *isolating the broken part behind a seam*: the rest of the game runs, and the broken part waits, clearly labelled, for its proper rebuild.
 
 ### 2026-12-13: Phase 0, documentation
 **Intent.** Survey the codebase and write the roadmap, legacy reference, architecture notes, this journal and `CLAUDE.md`. No game code changes.

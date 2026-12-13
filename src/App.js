@@ -6,6 +6,9 @@ import './App.css';
 // slices imported
 import { gameTick } from './app/features/game/gameSlice';
 
+// hooks imported
+import { useAlerts } from './hooks/useAlerts';
+
 // Components imported
 import Patches from './Components/Patches';
 // import ResourceSection from './Components/ResourceSection';
@@ -40,7 +43,8 @@ function App() {
     return () => clearInterval(interval);
     }, [dispatch]);
 
-    // for messages
+    // for messages: useAlerts removes each alert after 5 seconds and resets the sound flag
+    useAlerts();
     const messages = useSelector(state => state.notifications.messages);
 
     return (

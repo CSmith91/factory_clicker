@@ -1,23 +1,32 @@
 import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 
 
 import CraftQueue from './CraftQueue';
 import images from './Images/images';
 
 // import helpers, hooks, etc
-import { checkCraft } from '../utils/craftCore';
-import { bulkCheck } from '../utils/craftBulk';
+// Crafting is disconnected until it is rebuilt in Phase 4 (see docs/ROADMAP.md).
+// utils/craftCore.js and utils/craftBulk.js still depend on OldApp.js variables and do not compile, so they are not imported.
 import { useStorageHelpers } from '../hooks/useStorageHelpers';
+import { addAlert } from '../app/features/notifications/notificationsSlice';
 
-const Inventory = ({}) => {
+const Inventory = () => {
 
+    const dispatch = useDispatch();
     const ores = useSelector((state) => state.ores);
     const ingredients = useSelector((state) => state.ingredients);
     const unlockables = useSelector((state) => state.unlockables);
-    const craftQueue = useSelector((state) => state.craftQueue);
+    const craftQueue = useSelector((state) => state.craftQueue.craftQueue); // the array inside the slice, not the slice object
     const debug = useSelector(state => state.debug.debug);
     const { getStorage } = useStorageHelpers();
+
+    // Temporary stand-ins for the crafting functions, so clicks give feedback instead of crashing.
+    // They are replaced by the Phase 4 crafting rebuild.
+    const checkCraft = (itemName) => {
+        dispatch(addAlert(`Crafting is being rebuilt and isn't available yet (${itemName}).`));
+    };
+    const bulkCheck = checkCraft;
 
     // Determine which menu is visible to the player
     const [activeSection, setActiveSection] = useState('Intermediate Products');

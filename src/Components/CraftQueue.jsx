@@ -1,8 +1,19 @@
 import React, { useEffect, useRef} from 'react';
-import images from '../../src/Components/Images/images';
+import { useSelector, useDispatch } from 'react-redux';
+import images from './Images/images';
+import { addAlert } from '../app/features/notifications/notificationsSlice';
 
 
-const CraftQueue = ({ craftQueue, currentCrafting, isAnimating, cancelCraft, debug }) => {
+const CraftQueue = () => {
+  // Read the queue from the store, rather than expecting props from Inventory
+  const dispatch = useDispatch();
+  const { craftQueue, currentCrafting, isAnimating } = useSelector(state => state.craftQueue);
+  const debug = useSelector(state => state.debug.debug);
+
+  // Temporary stand-in until crafting (and cancelling) is rebuilt in Phase 4
+  const cancelCraft = () => {
+    dispatch(addAlert(`Cancelling crafts is being rebuilt and isn't available yet.`));
+  };
 
   const previousCraftingRef = useRef(null);
 

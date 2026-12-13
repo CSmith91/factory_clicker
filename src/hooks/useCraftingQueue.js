@@ -6,7 +6,8 @@ import {
   setIsAnimating,
   decrementQueue,
   popFromQueue
-} from "../store/slices/craftQueueSlice";
+} from "../app/features/queue/craftQueueSlice";
+// NOTE: not used yet. The Phase 3 tick engine and the Phase 4 crafting rebuild replace this hook (see docs/LEGACY_CODE.md).
 
 export function useCraftingQueue(craftPayout) {
   const dispatch = useDispatch();

@@ -1,7 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 import noise from './Audio/cannot.wav'
 
-const AudioPlayer = ({ play }) => {
+const AudioPlayer = () => {
+  // addAlert sets playAudio to true; useAlerts sets it back to false shortly afterwards
+  const play = useSelector(state => state.notifications.playAudio);
   const audioRef = useRef(null);
 
   useEffect(() => {

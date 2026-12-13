@@ -34,7 +34,7 @@
 
 ---
 
-## Phase 1: stabilise `power`
+## Phase 1: stabilise `power` ✅ (2026-12-13; see the journal session log)
 **Goal:** `power` compiles and runs, with everything that is already ported working.
 
 Tasks:

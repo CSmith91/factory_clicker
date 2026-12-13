@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { removeAlert, stopAudio } from '../features/notifications/notificationsSlice';
+import { removeAlert, stopAudio } from '../app/features/notifications/notificationsSlice';
 
 export const useAlerts = () => {
   const messages = useSelector(state => state.notifications.messages);
