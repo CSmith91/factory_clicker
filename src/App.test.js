@@ -6,7 +6,7 @@ import { Provider } from 'react-redux';
 import { makeStore } from './app/store';
 import App from './App';
 import { addAlert } from './app/features/notifications/notificationsSlice';
-import { unlock } from './app/features/ingredients/ingredientsSlice';
+import { unlock, incrementIngredientCount } from './app/features/ingredients/ingredientsSlice';
 import { unlockItem } from './app/features/research/researchSlice';
 
 beforeAll(() => {
@@ -67,15 +67,30 @@ test('alerts appear and expire after 5 seconds', () => {
   expect(store.getState().notifications.playAudio).toBe(false);
 });
 
-test('crafting shows the "being rebuilt" notice (until Phase 4) and logs no errors', () => {
+test('craft a Gear by clicking it, see it in the queue, then cancel one; logs no errors', () => {
   const errorSpy = jest.spyOn(console, 'error');
   const store = startGame();
   act(() => {
     store.dispatch(unlock({ itemName: 'Gear' }));
     store.dispatch(unlockItem('hammer1'));
+    store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 4 }));
   });
+
   fireEvent.click(screen.getByAltText('Gear'));
-  expect(screen.getByText(/Crafting is being rebuilt/)).toBeInTheDocument();
+  expect(store.getState().ingredients['Iron Plate'].count).toBe(2);
+  expect(screen.getByAltText('Crafting Gear')).toBeInTheDocument();
+  act(() => { jest.advanceTimersByTime(550); });                 // a Gear takes 0.5 s
+  expect(store.getState().ingredients['Gear'].count).toBe(1);
+  expect(screen.queryByAltText('Crafting Gear')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByAltText('Gear'));                  // queue another, then cancel it
+  fireEvent.click(screen.getByAltText('Crafting Gear'));
+  expect(store.getState().ingredients['Iron Plate'].count).toBe(2);
+  expect(store.getState().craftQueue.jobs).toEqual([]);
+
+  fireEvent.click(screen.getByAltText('Gear'));
+  fireEvent.click(screen.getByAltText('Gear'));                  // no Iron Plate left
+  expect(screen.getByText('Not enough resources to craft Gear.')).toBeInTheDocument();
   expect(gameErrors(errorSpy)).toEqual([]);
   errorSpy.mockRestore();
 });

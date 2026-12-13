@@ -5,11 +5,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import CraftQueue from './CraftQueue';
 import { getImage } from './Images/images';
 
-// import helpers, hooks, etc
-// Crafting is disconnected until it is rebuilt in Phase 4 (see docs/ROADMAP.md).
-// utils/craftCore.js and utils/craftBulk.js still depend on OldApp.js variables and do not compile, so they are not imported.
-import { selectOres, selectIngredients, selectResearch, selectStorage, getStorageLimit } from '../app/selectors';
-import { addAlert } from '../app/features/notifications/notificationsSlice';
+import { selectOres, selectIngredients, selectResearch, selectStorage, selectIncoming, getStorageLimit } from '../app/selectors';
+import { queueCraft } from '../app/features/crafting/craftingThunks';
 
 const Inventory = () => {
 
@@ -17,17 +14,16 @@ const Inventory = () => {
     const ores = useSelector(selectOres);
     const ingredients = useSelector(selectIngredients);
     const unlockables = useSelector(selectResearch);
-    const craftQueue = useSelector((state) => state.craftQueue.craftQueue); // the array inside the slice, not the slice object
+    const craftJobs = useSelector((state) => state.craftQueue.jobs);
+    const incoming = useSelector(selectIncoming);   // what the craft queue will still deliver (debug view)
     const debug = useSelector(state => state.debug.debug);
     const storage = useSelector(selectStorage);
     const getStorage = (itemName) => getStorageLimit(storage, itemName);
 
-    // Temporary stand-ins for the crafting functions, so clicks give feedback instead of crashing.
-    // They are replaced by the Phase 4 crafting rebuild.
-    const checkCraft = (itemName) => {
-        dispatch(addAlert(`Crafting is being rebuilt and isn't available yet (${itemName}).`));
-    };
-    const bulkCheck = checkCraft;
+    // Left-click crafts 1, right-click crafts a batch of up to 5 (decision D15).
+    // The checks and alerts live in the queueCraft thunk, not here, so the UI stays simple.
+    const checkCraft = (itemName) => dispatch(queueCraft(itemName, 1));
+    const bulkCheck = (itemName) => dispatch(queueCraft(itemName, 5));
 
     // Determine which menu is visible to the player
     const [activeSection, setActiveSection] = useState('Intermediate Products');
@@ -52,7 +48,7 @@ const Inventory = () => {
             <div className="ingredient-grid">
                 {groupedIngredients[groupKey]?.map(([ingredientName, ingredientData]) => {
                     const isCraftable = ingredientData.isCraftable && unlockables.hammer1.unlocked;
-                    const tempData = ingredientData.tempCount;
+                    const tempData = incoming[ingredientName] || 0;
 
                     return (
                         <div 
@@ -108,7 +104,7 @@ const Inventory = () => {
                 .filter(([_, oreData]) => oreData.unlocked)
                 .map(([oreName, oreData]) => {
                     const isCraftable = oreData.isCraftable && unlockables.hammer1.unlocked;
-                    const tempData = oreData.tempCount;
+                    const tempData = incoming[oreName] || 0;
                     return(
                         <div
                             key={`div-${oreName}`} 
@@ -157,7 +153,7 @@ const Inventory = () => {
                 </div>
         
                 <div className='craftList'>
-                    {craftQueue && craftQueue.length > 0 && (
+                    {craftJobs.length > 0 && (
                         <CraftQueue />
                     )}
                 </div>

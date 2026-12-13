@@ -32,7 +32,7 @@ test('save → load round trip restores progress', () => {
   expect(loaded.patches.banks['Wood']).toBe(4);
 });
 
-test('saves hold state only: no definitions, no UI slices, no mining-in-progress', () => {
+test('saves hold state only: no definitions, no UI slices, no machine reservations', () => {
   const store = makeStore();
   store.dispatch(incrementPendingOutput({ itemName: 'Stone', amount: 1 }));
   store.dispatch(addAlert('not saved'));
@@ -42,7 +42,7 @@ test('saves hold state only: no definitions, no UI slices, no mining-in-progress
   expect(saved.ingredients['Gear'].cost).toBeUndefined();
   expect(saved.notifications).toBeUndefined();
   expect(saved.debug).toBeUndefined();
-  expect(saved.craftQueue).toBeUndefined();
+  expect(saved.craftQueue).toEqual({ jobs: [], nextId: 1 });          // saved since v2: jobs hold resources
   expect(saved.patches.pendingMachineOutput).toEqual({});        // would otherwise block storage forever
 });
 
@@ -53,6 +53,23 @@ test('mergeSaved: saved values win, new default fields are filled in, dynamic ke
     ores: { Stone: { count: 9, newField: 'default' } },
     patches: { banks: { Wood: 2 } },
   });
+});
+
+test('a version 1 save loads: tempCount is removed, everything else kept', () => {
+  const storage = fakeStorage();
+  storage.setItem(SAVE_KEY, JSON.stringify({
+    saveVersion: 1,
+    state: {
+      ores: { Stone: { count: 5, tempCount: 0, clicked: 0, unlocked: true } },
+      ingredients: { Gear: { count: 3, tempCount: 2, unlocked: true } },
+    },
+  }));
+  const loaded = loadSave(initialState(), storage);
+  expect(loaded.ores['Stone'].count).toBe(5);
+  expect(loaded.ingredients['Gear'].count).toBe(3);
+  expect('tempCount' in loaded.ores['Stone']).toBe(false);
+  expect('tempCount' in loaded.ingredients['Gear']).toBe(false);
+  expect(loaded.craftQueue.jobs).toEqual([]);
 });
 
 test('no save, corrupt save, unknown format, or a save from a newer version → new game', () => {

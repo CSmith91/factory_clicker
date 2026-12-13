@@ -9,7 +9,7 @@
 //
 // RULE (decision D9): Claude never adds or edits entries here. The user does.
 // To add an item, copy an existing entry's format, then add its changing
-// fields (count, tempCount, unlocked, plus idleCount for machines) to the
+// fields (count, unlocked, plus idleCount for machines) to the
 // matching slice's initialState.
 // =====================================================================
 

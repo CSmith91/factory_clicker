@@ -9,6 +9,7 @@
 import { gameTick } from '../features/game/gameSlice';
 import { advanceMining, finishMiningAction } from '../features/patches/patchesSlice';
 import { addToBank } from '../features/patches/patchesThunks';
+import { advanceCrafting } from '../features/crafting/craftingThunks';
 
 export const simulateTick = () => (dispatch, getState) => {
     // 1. Player actions in progress: manual mining (later also tree-clearing and "Find Wood", Phase 6)
@@ -21,7 +22,9 @@ export const simulateTick = () => (dispatch, getState) => {
         }
     }
 
-    // 2. Hand-craft queue: Phase 4
+    // 2. Hand-craft queue: the first job moves on one tick
+    dispatch(advanceCrafting());
+
     // 3. Power balance: Phase 9
     // 4. Inserters: Phase 7
     // 5. Machines (drills on patches, site machines): Phases 6-7

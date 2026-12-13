@@ -6,28 +6,28 @@ export const ingredientsSlice = createSlice({
     // Only what changes during play. Definitions (cost, craftTime, group, machine stats...) are in src/data/items.js
     // idleCount (machines only) = how many you own that aren't placed anywhere yet.
     initialState: {
-        "Transport Belt":         { count: 0, tempCount: 0, unlocked: testMode },
-        "Fast Transport Belt":    { count: 0, tempCount: 0, unlocked: testMode },
-        "Express Transport Belt": { count: 0, tempCount: 0, unlocked: testMode },
-        "Burner Inserter":        { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Inserter":               { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Long Inserter":          { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Fast Inserter":          { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Stack Inserter":         { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Burner Drill":           { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Electric Drill":         { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Stone Furnace":          { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Steel Furnace":          { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Electric Furnace":       { count: 0, tempCount: 0, unlocked: testMode, idleCount: 0 },
-        "Brick":                  { count: 0, tempCount: 0, unlocked: testMode },
-        "Iron Plate":             { count: 0, tempCount: 0, unlocked: testMode },
-        "Copper Plate":           { count: 0, tempCount: 0, unlocked: testMode },
-        "Steel":                  { count: 0, tempCount: 0, unlocked: testMode },
-        "Plastic":                { count: 0, tempCount: 0, unlocked: testMode },
-        "Wire":                   { count: 0, tempCount: 0, unlocked: testMode },
-        "Gear":                   { count: 0, tempCount: 0, unlocked: testMode },
-        "Electronic Circuit":     { count: 0, tempCount: 0, unlocked: testMode },
-        "Advanced Circuit":       { count: 0, tempCount: 0, unlocked: testMode }
+        "Transport Belt":         { count: 0, unlocked: testMode },
+        "Fast Transport Belt":    { count: 0, unlocked: testMode },
+        "Express Transport Belt": { count: 0, unlocked: testMode },
+        "Burner Inserter":        { count: 0, unlocked: testMode, idleCount: 0 },
+        "Inserter":               { count: 0, unlocked: testMode, idleCount: 0 },
+        "Long Inserter":          { count: 0, unlocked: testMode, idleCount: 0 },
+        "Fast Inserter":          { count: 0, unlocked: testMode, idleCount: 0 },
+        "Stack Inserter":         { count: 0, unlocked: testMode, idleCount: 0 },
+        "Burner Drill":           { count: 0, unlocked: testMode, idleCount: 0 },
+        "Electric Drill":         { count: 0, unlocked: testMode, idleCount: 0 },
+        "Stone Furnace":          { count: 0, unlocked: testMode, idleCount: 0 },
+        "Steel Furnace":          { count: 0, unlocked: testMode, idleCount: 0 },
+        "Electric Furnace":       { count: 0, unlocked: testMode, idleCount: 0 },
+        "Brick":                  { count: 0, unlocked: testMode },
+        "Iron Plate":             { count: 0, unlocked: testMode },
+        "Copper Plate":           { count: 0, unlocked: testMode },
+        "Steel":                  { count: 0, unlocked: testMode },
+        "Plastic":                { count: 0, unlocked: testMode },
+        "Wire":                   { count: 0, unlocked: testMode },
+        "Gear":                   { count: 0, unlocked: testMode },
+        "Electronic Circuit":     { count: 0, unlocked: testMode },
+        "Advanced Circuit":       { count: 0, unlocked: testMode }
     },
 
     reducers: {
@@ -38,10 +38,6 @@ export const ingredientsSlice = createSlice({
         decrementIngredientCount: (state, action) => {
             const { itemName, amount = 1 } = action.payload;
             state[itemName].count = Math.max(0, state[itemName].count - amount);
-        },
-        incrementIngredientTempCount: (state, action) => {
-            const { itemName, amount = 1 } = action.payload;
-            state[itemName].tempCount += amount;
         },
         decrementIngredientIdleCount: (state, action) => {
             const { itemName, amount = 1 } = action.payload;
@@ -61,7 +57,6 @@ export const ingredientsSlice = createSlice({
 export const {
     incrementIngredientCount,
     decrementIngredientCount,
-    incrementIngredientTempCount,
     decrementIngredientIdleCount,
     incrementIngredientIdleCount,
     unlock

@@ -99,8 +99,15 @@ Tasks:
 
 ---
 
-## Phase 4: hand crafting, rebuilt
-Tasks:
+## Phase 4: hand crafting, rebuilt ✅ (2026-12-13; see the journal session log)
+
+> **As built (decision D15 changed points 1–3 below; the original text is kept for the record):**
+> - A craft's resources and hammer wear are **taken from the inventory when it is queued** and held by the job, rather than "reserved" item by item. Same effect, fewer moving parts.
+> - **Cancel** gives a **full refund**, hammer included, whatever the progress, as in the live game. Refunds may go over the storage cap.
+> - **Right-click ×5** is **one batch**, planned together with pooled surplus, grouped like Factorio (all intermediates, then all finals). A batch is cancelled whole. If some of its units were already delivered, they are kept, and the refund is exactly the cost of the rest.
+> - `tempCount` is gone. Space the queue will fill is worked out from the queue (`selectIncoming`).
+
+Tasks (original plan):
 1. **The new model.**
    - Queueing a craft expands its recipe tree into ordered **steps** (for example Wire, Wire, Electronic Circuit).
    - The ingredients are **reserved** in state, which replaces `tempCount` and "leftover".

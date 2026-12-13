@@ -25,14 +25,10 @@ import Sites from './Components/Sites'
 // Extras imported
 import { testMode } from './config'
 
-// // Big spoopy scripts (refactored) imported
-// import singleBulkRefundExt from './utils/singleBulkRefund';
-// import deleteBulkQueueByOneExt from './utils/deleteBulkQueueByOne'
-
 function App() {
 
     // The game loop: 20 ticks per second (app/engine/constants.js). Every tick runs simulateTick,
-    // which advances mining (and later crafting, machines, power...). Pause/step/speed are in the Debug panel.
+    // which advances mining and hand crafting (and later machines, power...). Pause/step/speed are in the Debug panel.
     useGameLoop();
 
     // for messages: useAlerts removes each alert after 5 seconds and resets the sound flag

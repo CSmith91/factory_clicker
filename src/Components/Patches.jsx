@@ -41,9 +41,6 @@ const Patches = () => {
                         onClick={() => dispatch(bankItem(oreName))} 
                     >
                         <img src={getImage(oreName)} alt={`${oreName} Img`} />
-                        {ores[oreName].tempCount !== 0 &&(
-                            <span className="img-temp-number">{ores[oreName].tempCount}</span>
-                        )}
                         <span className="img-number">{banks[oreName] || 0}</span>
                     </div>   
                 </div>

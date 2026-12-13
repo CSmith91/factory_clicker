@@ -1,137 +1,101 @@
-import React, { useEffect, useRef} from 'react';
+import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getImage } from './Images/images';
-import { addAlert } from '../app/features/notifications/notificationsSlice';
+import { cancelCraft, craftTicks } from '../app/features/crafting/craftingThunks';
+import { multiplierOf } from '../app/features/crafting/planner';
 
+// Turn the queue's jobs into tiles: one tile per remaining group of each job.
+// Intermediates ("children") are styled differently from the item the player asked for.
+// Stacking, like Factorio: a single craft with nothing left but its final craft
+// joins the tile before it if that tile is the same item's final craft from
+// another single job. So "a, 2b, c" then a click needing no intermediates shows
+// "a, 2b, 2c", and two plain clicks show "2c". Batches (x5) never stack.
+const buildTiles = (jobs) => {
+  const tiles = [];
+  jobs.forEach((job, jobIndex) => {
+    job.steps.slice(job.stepIndex).forEach((step, i) => {
+      const isCurrent = jobIndex === 0 && i === 0;
+      const craftsLeft = step.crafts - (i === 0 ? job.craftsDone : 0);
+      const isFinal = step.item === job.product && job.stepIndex + i === job.steps.length - 1;
+      const stackable = isFinal && !job.bulk;          // later singles may stack onto this tile
+      const joinsPrevious = stackable && i === 0;      // this job has only its final craft left
+      const last = tiles[tiles.length - 1];
+
+      if (joinsPrevious && last?.stackable && last.item === step.item) {
+        last.count += craftsLeft * multiplierOf(step.item);
+        last.jobIds.push(job.id);
+        return;
+      }
+      tiles.push({
+        key: `${job.id}-${step.item}`,
+        item: step.item,
+        count: craftsLeft * multiplierOf(step.item),
+        isFinal, stackable, bulk: job.bulk,
+        jobIds: [job.id],
+        progress: isCurrent ? job.ticksDone / craftTicks(step.item) : 0,
+        job,
+      });
+    });
+  });
+  return tiles;
+};
 
 const CraftQueue = () => {
-  // Read the queue from the store, rather than expecting props from Inventory
   const dispatch = useDispatch();
-  const { craftQueue, currentCrafting, isAnimating } = useSelector(state => state.craftQueue);
+  const jobs = useSelector(state => state.craftQueue.jobs);
   const debug = useSelector(state => state.debug.debug);
 
-  // Temporary stand-in until crafting (and cancelling) is rebuilt in Phase 4
-  const cancelCraft = () => {
-    dispatch(addAlert(`Cancelling crafts is being rebuilt and isn't available yet.`));
-  };
-
-  const previousCraftingRef = useRef(null);
-
-  const toggleAnimation = (index) => {
-    const element = document.querySelector(`.craftItem-${index}`);
-    if (element) {
-      element.classList.remove('animating');
-      void element.offsetWidth; // Trigger reflow
-      element.classList.add('animating');
-    }
-  };
-
-  useEffect(() => {
-    // Check if currentCrafting has changed
-    if (currentCrafting !== previousCraftingRef.current) {
-      const index = craftQueue.findIndex(item => item.ingredientName === currentCrafting?.ingredientName);
-      if (index !== -1) {
-        toggleAnimation(index);
-      }
-      // Update the previousCraftingRef with the current crafting item
-      previousCraftingRef.current = currentCrafting;
-    }
-  }, [currentCrafting, isAnimating, craftQueue]);
-
-  const groupedQueue = craftQueue.reduce((acc, item) => {
-    // Check if the item has the necessary properties
-    if (!item || !item.ingredient) {
-      console.error(`Missing ingredient for item: ${JSON.stringify(item)}`);
-      return acc; // Skip this item if it's invalid
-    }
-  
-    // Access the last group in the queue directly, if it exists
-    const lastGroup = acc[acc.length - 1];
-  
-    // Check if the last group matches the current item's groupId
-    if (lastGroup && lastGroup.groupId === item.groupId) {
-      // Now, within the group, we need to check the last item in the group for stacking
-      const lastItem = lastGroup.items[lastGroup.items.length - 1];
-  
-      if (lastItem && lastItem.ingredientName === item.ingredientName) {
-        // Stack the items by their parent ingredient
-        lastItem.queue += item.queue;
-      } else {
-        // Add a new item if ingredientName doesn't match
-        lastGroup.items.push({ ...item });
-      }
-    } else {
-      // Create a new group if groupId doesn't match or if no group exists yet
-      acc.push({ groupId: item.groupId, items: [{ ...item }] });
-    }
-  
-    return acc;
-  }, []);
-
-  const handleCancel = (item, id, groupId, totalCost, leftover, hammerCost, bulk) => {
-    if (!bulk) {
-      cancelCraft(groupId, totalCost, leftover, hammerCost);
-    } else {
-      // Handle bulk cancellation
-      let cancelCount = 0;
-      let maxCancel = 5; // We want to cancel up to 5 times
-      let remainingQueue = getRemainingQueue(groupId); // Helper function to get remaining items in the queue for the groupId
-      console.log(`remainingQueue: ${remainingQueue}`)
-  
-      while (cancelCount < maxCancel && remainingQueue > 0) {
-        cancelCraft(groupId, totalCost, leftover, hammerCost);
-        cancelCount++;
-        remainingQueue--; // Update remaining items after each cancel
-      }
-    }
-  };
-  
-  // Helper function to find how many items are left in the queue for the given groupId
-  const getRemainingQueue = (groupId) => {
-    const groupItems = craftQueue.filter(item => item.groupId === groupId && item.parentIngredientName !== 'child');
-    return groupItems.reduce((total, item) => total + item.queue, 0); // Sum up the queue counts for all items in the group
+  // Left-click: cancel one job (the newest in a stack, so the craft in progress keeps going).
+  // Right-click: cancel up to 5 from a stack. A ×5 batch is always cancelled whole (D15).
+  const cancel = (tile, howMany) => {
+    tile.jobIds.slice(-howMany).forEach(id => dispatch(cancelCraft(id)));
   };
 
   return (
     <div className='craftSection'>
       <div className='craftQueue'>
-        {groupedQueue.map((group, groupIndex) => 
-          group.items.map((item, index) => (
-            <div 
-              key={`${item.id}-${index}`} 
-              className={`craftItem craftItem-${index} craftItem-${item.parentIngredientName} ${item.ingredientName === currentCrafting?.ingredientName && index === 0 && groupIndex === 0 && isAnimating ? 'animating' : ''}`}
-              style={{ '--craft-time': `${item.ingredient.craftTime}s`, cursor:"pointer"}} 
-              onClick={() => handleCancel(item, item.id, item.groupId, item.totalCost, item.leftover, item.hammerCost, false)}
-              // right click for crafting x5
-              onContextMenu={(e) => {
-                e.preventDefault(); // Prevent the default right-click menu
-                handleCancel(item, item.id, item.groupId, item.totalCost, item.leftover, item.hammerCost, true);
+        {buildTiles(jobs).map(tile => (
+          <div
+            key={tile.key}
+            className={`craftItem ${tile.isFinal ? '' : 'craftItem-child'}`}
+            // A clickable tile is a button to assistive tech; its name says what it holds
+            role="button"
+            aria-label={`${tile.count} ${tile.item}`}
+            // The fill is drawn from state (ticks done / ticks needed), not a CSS timer.
+            // The short transition smooths the jump between ticks.
+            style={{
+              backgroundPosition: `0 ${100 - tile.progress * 100}%`,
+              transition: 'background-position 50ms linear',
+              cursor: 'pointer',
             }}
-            >
-              <img
-                src={getImage(item.ingredientName)} // Get the image corresponding to the ingredientName
-                alt={item.ingredientName}
-                style={{ width: '30px', height: '30px', marginBottom: '-5px' }} // Adjust size as needed
-              />
-              <span className="item-count">{item.queue * item.multiplier}</span>
-              {debug && (
-                <div>
-                  <p>{item.parentIngredientName ? "Child" : "Parent"}</p>
-                  <p>Index: {index}</p>
-                  <p>GIndex: {groupIndex}</p>
-                  <p>ID: {item.id}</p>
-                  <p>Queue: {item.queue}</p>
-                  <p>totalCost: {JSON.stringify(item.totalCost)}</p>
-                  <p>leftover: {JSON.stringify(item.leftover)}</p>
-                  <p>hammerCost: {JSON.stringify(item.hammerCost)}</p>
-                </div>
-              )}
-            </div>
-          ))
-        )}
+            title={tile.bulk ? 'Click to cancel this batch' : 'Click to cancel (right-click: cancel 5)'}
+            onClick={() => cancel(tile, 1)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              cancel(tile, 5);
+            }}
+          >
+            <img
+              src={getImage(tile.item)}
+              alt={`Crafting ${tile.item}`}
+              style={{ width: '30px', height: '30px', marginBottom: '-5px' }}
+            />
+            <span className="item-count">{tile.count}</span>
+            {debug && (
+              <div>
+                <p>Job: {tile.jobIds.join(', ')}{tile.bulk ? ' (batch)' : ''}</p>
+                <p>{tile.isFinal ? 'Final' : 'Child'}</p>
+                <p>Units: {tile.job.units} / delivered {tile.job.delivered}</p>
+                <p>Took: {JSON.stringify(tile.job.consumed)}</p>
+                <p>Surplus: {JSON.stringify(tile.job.surplus)}</p>
+                <p>Hammer: {tile.job.hammerCost}</p>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </div>
-  );  
+  );
 };
 
 export default CraftQueue;

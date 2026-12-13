@@ -42,7 +42,7 @@ Today the two are mixed together inside `oresSlice` and `ingredientsSlice`. Sepa
 Durations are converted with `secondsToTicks` (rounded up). Each tick runs the following **in this order**:
 
 1. **Player actions in progress**: mining clicks, tree-clearing clicks, "Find Wood". Advance their progress and pay out when complete.
-2. **Hand-craft queue**: advance the current step, and consume its reservations and add its output when it completes.
+2. **Hand-craft queue** (Phase 4, built): advance the first job by one tick. When a craft finishes, move to the next craft or group; a final craft hands the product (× multiplier) to the player; when the job ends, its surplus is handed over too.
 3. **Power** (Phase 9): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters**: move items from the inventory into the input and fuel buffers of their site or patch.
 5. **Machines**: run `machineStep` for every patch drill and every active site.
@@ -102,11 +102,20 @@ when progress ≥ 1: consume inputs and fuel → add outputs → progress −= 1
 ```
 It is one function for every furnace, drill, assembler and boiler.
 
-### Craft job (Phase 4)
+### Craft job (Phase 4, built)
 ```js
-{ id, groupId, steps: [{ recipeId: 'wire', reserved: { 'Copper Plate': 1 } }, …], progress: 0 }
+{ id: 3, product: 'Electronic Circuit', units: 5, bulk: true,
+  steps: [{ item: 'Wire', crafts: 8 }, { item: 'Electronic Circuit', crafts: 5 }],   // grouped, intermediates first
+  stepIndex: 0, craftsDone: 2, ticksDone: 4, delivered: 0,
+  consumed: { 'Copper Plate': 8, 'Iron Plate': 5 },    // taken from the inventory when queued
+  surplus: { Wire: 1 },                                 // handed over when the job ends
+  hammerCost: 19.5,                                     // paid when queued
+  prefix: [ { consumed, surplus, hammerCost }, … ] }    // cumulative per unit, for exact part-refunds
 ```
-Reserved items count as *not available* for new crafts. **Cancelling** releases the reservations of steps that haven't finished.
+- `planCraft` (`features/crafting/planner.js`) is a pure function that builds the plan; `queueCraft`, `cancelCraft` and `advanceCrafting` (`craftingThunks.js`) apply it.
+- What a job took is **out of the inventory**, so it can't be spent twice. **Cancelling** (D15) returns it all plus the hammer wear, minus the share of any units a batch already delivered.
+- Craft times are read from `src/data` each tick, never stored in the job, so a balance change applies to crafts already queued.
+- `selectIncoming` (what the queue will still deliver) replaces the old `tempCount` field in storage checks.
 
 ### Power (Phase 9)
 ```
@@ -118,7 +127,8 @@ satisfaction = demand === 0 ? 1 : min(1, supply / demand)
 ## 5. Saving (Phase 2)
 ```js
 localStorage['factory-clicker-save'] = JSON.stringify({
-  saveVersion: 1, savedAt: Date.now(), state: { /* only the changing slices */ } })
+  saveVersion: 2, savedAt: Date.now(), state: { /* only the changing slices */ } })
+// v2 (Phase 4): saves the craft queue; the migration removes `tempCount` from v1 saves.
 ```
 - **When:** every N seconds and on `beforeunload`.
 - **On load:** run `migrations[v]` in order up to the current version, then hydrate the store.

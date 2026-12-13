@@ -67,7 +67,7 @@
 | `features/ores/oresSlice.js` | Ore definitions and counts mixed together | Works | **Port** (Phase 2): split into data and state | Definitions and changing state should live apart (see Q2.1). |
 | `features/ingredients/ingredientsSlice.js` | Item and recipe definitions and counts mixed together. `idleCount` lives on machines. | Works. Has 2 data errors (journal OQ2). | **Port** (Phase 2): split | Same as above. `idleCount` becomes part of the machine and site model. |
 | `features/research/researchSlice.js` | Unlockables (cost, title, desc) | No effects yet | **Port** (Phase 5): add `effects` and `visibleWhen` | Unlocks described as data. |
-| `features/queue/craftQueueSlice.js` | Queue array, current item, animating flag | Not wired up | **Overhaul** (Phase 4) | Replaced by the job and reservation model. |
+| `features/queue/craftQueueSlice.js` | Queue array, current item, animating flag | ✅ Rewritten as a list of jobs, advanced by the tick | **Done** (Phase 4) | See `features/crafting/` (planner + thunks). |
 | ~~`features/sites/sitesSlice.js`~~ → `features/patches/patchesSlice.js` | Patch bank counts (`banks`, `pendingMachineOutput`) | ✅ Renamed in Phase 2 | **Done** (Phase 2) | The name clashes with the new Sectors/Sites concept. Clear names prevent bugs. |
 
 ## `src/Components/`
@@ -77,7 +77,7 @@
 | `Patches.jsx` | Ore patch list, bank tile, mine button | Works | **Keep** (Phase 6: hide Wood while sites are blocked, D7) | Already on Redux. |
 | `OreButton.jsx` | "Get X" button | ✅ Phase 3: no timer. It dispatches `startMining`, and the fill is drawn from `patches.mining` progress. | **Done** (Phase 3) | Removed a component timer. |
 | `Inventory.jsx` | Inventory grid and craft clicks | Imports the unported crafting code, so the **build breaks**. Checks `craftQueue.length` on the slice object. `IngredientList` and `OreList` are defined inside the component, so they remount on every render. | **Keep**: fix in Phase 1, lift the inner components out | Defining components inside other components resets their state and wastes renders. |
-| `CraftQueue.jsx` | Queue display and cancel clicks | Rendered without props | **Port** (Phase 4) | The display logic (grouping) is good. |
+| `CraftQueue.jsx` | Queue display and cancel clicks | ✅ Rewritten: tiles drawn from the jobs, progress from state, click/right-click cancel | **Done** (Phase 4) | The grouping idea was kept. |
 | `Debug.jsx` | Debug toggle button | Works | **Keep**, extend (Phase 3) | Pause, step and speed controls go here. |
 | `Messages.jsx`, `AudioPlayer.jsx` | Alert list and sound | Expect props that `App.js` doesn't pass | **Fix** (Phase 1): read from the store | Components should get global data from the store, not by guessing at props. |
 | `Site.jsx`, `Sites.jsx` | 3×3 grid; purpose → type menu held in local `useState` | UI works; nothing is saved | **Keep UI**, move state into Redux (Phase 6) | State that other systems need (the tick, saves) must live in the store. |
@@ -92,14 +92,14 @@
 | File | Purpose | State | Verdict | Why |
 |---|---|---|---|---|
 | `hooks/useAlerts.js` | Auto-expires alerts and stops the sound | Wrong import path; never mounted | **Fix** (Phase 1) | — |
-| `hooks/useCraftingQueue.js` | Redux version of the queue watcher | Wrong import path; unused | **Scrap** (Phase 3/4) | The tick replaces timer-driven queues. |
+| ~~`hooks/useCraftingQueue.js`~~ | Redux version of the queue watcher | ✅ Deleted | **Done** (Phase 4) | The tick replaces timer-driven queues. |
 | ~~`hooks/useStorageHelpers.js`~~ | `getStorage`, `isStorageFull` | ✅ Deleted; now `getStorageLimit` and friends in `app/selectors.js` | **Done** (Phase 2) | Derived data belongs in memoised selectors. |
 | ~~`hooks/useSiteHelpers.js`~~ | `handleBank`, `updateSiteCounts`, tool wear on mining | ✅ Deleted; now `bankItem` and `addToBank` in `features/patches/patchesThunks.js` | **Done** (Phase 2) | They change several slices at once. **Reference for tree-clearing:** the Axe check and wear, and `harvested`. |
-| `utils/craftCore.js` | `checkCraft`, `craftDeductions`, `onCraft`, cut from OldApp | **51 undefined variables. Breaks the build.** | **Overhaul** (Phase 4). Keep as reference. | Written against OldApp's closure variables, so it can't run on its own. |
-| `utils/craftBulk.js` | `bulkCheck`, `reorderBulk` | Same | **Overhaul** (Phase 4) | — |
-| `utils/craftQueueAdd.js` | Builds queue items | OK | **Overhaul** (Phase 4) | — |
-| `utils/singleBulkRefund.js` | Refunding one item from a bulk craft | Imported by OldApp only | **Overhaul** (Phase 4) | Known edge-case bugs (see below). |
-| `utils/deleteBulkQueueByOne.js` | Queue cleanup after a single-from-bulk refund | Imported by OldApp only | **Overhaul** (Phase 4) | — |
+| `pre-redux/utils/craftCore.js` (moved from `src/utils/` in Phase 4) | `checkCraft`, `craftDeductions`, `onCraft`, cut from OldApp | **51 undefined variables. Breaks the build.** | **Overhaul** (Phase 4). Keep as reference. | Written against OldApp's closure variables, so it can't run on its own. |
+| `pre-redux/utils/craftBulk.js` | `bulkCheck`, `reorderBulk` | Same | Reference only. Replaced by `features/crafting/planner.js` | — |
+| `pre-redux/utils/craftQueueAdd.js` | Builds queue items | Reference only | Replaced (Phase 4) | — |
+| `pre-redux/utils/singleBulkRefund.js` | Refunding one item from a bulk craft | Reference only | Replaced by `cancelCraft` (Phase 4) | Known edge-case bugs (see below). |
+| `pre-redux/utils/deleteBulkQueueByOne.js` | Queue cleanup after a single-from-bulk refund | Reference only | Replaced (Phase 4) | — |
 
 ## `pre-redux/Components/` (never imported by the live build)
 
@@ -152,5 +152,5 @@ These are design knowledge, not just code. The new `machineStep` must reproduce 
   - bulk-cancelling a bulk group is not implemented (`cancelCraft` returns early);
   - an earlier "too much recursion" error during single-from-bulk cancels (`b9f5008`, `634cd02`).
 
-  → These become Phase 4 test cases.
+  → These became Phase 4 test cases (`src/app/features/crafting/crafting.test.js`). The new model has no "floating" counts: a job holds exactly what it took, so a cancel returns exactly that.
 - **Data errors** (reported per D9, not fixed): Express Transport Belt's cost uses "Advanced Transport Belt"; Plastic's cost uses "Petroleum".

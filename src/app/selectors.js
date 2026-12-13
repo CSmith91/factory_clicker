@@ -50,3 +50,23 @@ export const selectStorageLimit = (state, itemName) => getStorageLimit(state.sto
 // Is the patch's bank full for this item?
 export const selectIsBankFull = (state, itemName) =>
     (state.patches.banks[itemName] || 0) >= selectStorageLimit(state, itemName);
+
+// ---------------------------------------------------------------------
+// Crafting (Phase 4; replaces the old `tempCount` field)
+// What the hand-craft queue will still hand to the player, per item:
+// products not yet delivered, plus each job's surplus.
+// Storage checks count this as "already on its way", so the queue can't
+// overfill a store. It is worked out from the queue, never stored, so it
+// can't drift out of step (the old tempCount could, see LEGACY_CODE).
+// ---------------------------------------------------------------------
+export const selectIncoming = createSelector([state => state.craftQueue.jobs], jobs => {
+    const incoming = {};
+    for (const job of jobs) {
+        const mult = INGREDIENT_DEFS[job.product]?.multiplier || 1;
+        incoming[job.product] = (incoming[job.product] || 0) + (job.units - job.delivered) * mult;
+        for (const [name, amount] of Object.entries(job.surplus)) {
+            incoming[name] = (incoming[name] || 0) + amount;
+        }
+    }
+    return incoming;
+});

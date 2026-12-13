@@ -10,17 +10,33 @@
 // =====================================================================
 
 export const SAVE_KEY = 'factory-clicker-save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
 
-// Which slices are saved. Not saved:
-// - debug, notifications: UI-only.
-// - craftQueue: crafting is being rebuilt (Phase 4). Its in-flight timers can't survive a reload.
-const SAVED_SLICES = ['game', 'ores', 'ingredients', 'unlockables', 'tools', 'storage', 'patches'];
+// Which slices are saved. Not saved: debug and notifications (UI-only).
+// The craft queue IS saved (since version 2): its jobs already hold the resources
+// they took, so dropping the queue on reload would destroy those resources.
+const SAVED_SLICES = ['game', 'ores', 'ingredients', 'unlockables', 'tools', 'storage', 'patches', 'craftQueue'];
 
 // migrations[n] turns a version n-1 save into a version n save.
-// Example for the future:  2: (state) => ({ ...state, sites: [] }),
-const migrations = {};
+// They must be pure: take the old saved state, return the new one.
+const stripTempCount = (items = {}) => {
+    const out = {};
+    for (const [name, item] of Object.entries(items)) {
+        const { tempCount, ...rest } = item;   // eslint-disable-line no-unused-vars
+        out[name] = rest;
+    }
+    return out;
+};
+export const migrations = {
+    // v2 (Phase 4): `tempCount` is gone. Space reserved by the craft queue is now
+    // worked out from the queue (selectIncoming). Version 1 saves never had a queue.
+    2: (state) => ({
+        ...state,
+        ores: stripTempCount(state.ores),
+        ingredients: stripTempCount(state.ingredients),
+    }),
+};
 
 let saveDisabled = false; // set by wipeSave so the close-tab save doesn't immediately re-save
 

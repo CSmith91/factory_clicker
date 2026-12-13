@@ -13,7 +13,7 @@ import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { decrementDurability } from '../tools/toolsSlice';
 import { incrementBankCount, setBankCount, startMiningAction } from './patchesSlice';
 import { secondsToTicks } from '../../engine/constants';
-import { getStorageLimit } from '../../selectors';
+import { getStorageLimit, selectIncoming } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 
 // Move what's waiting in a patch's bank into the inventory (the player clicks the bank tile).
@@ -30,15 +30,16 @@ export const bankItem = (itemName) => (dispatch, getState) => {
 
     const item = isOre ? state.ores[itemName] : state.ingredients[itemName];
     const storageLimit = getStorageLimit(state.storage, itemName);
+    const incoming = selectIncoming(state)[itemName] || 0;   // space the craft queue has reserved
 
-    if (item.count + item.tempCount >= storageLimit) {
+    if (item.count + incoming >= storageLimit) {
         dispatch(addAlert(`${itemName} is full.`));
         return;
     }
 
     let countToAdd;
-    if (item.count + currentCount + item.tempCount > storageLimit) {
-        countToAdd = storageLimit - item.count - item.tempCount;   // partial: only what fits
+    if (item.count + currentCount + incoming > storageLimit) {
+        countToAdd = storageLimit - item.count - incoming;   // partial: only what fits
     } else if (currentCount > 0) {
         countToAdd = currentCount;                                 // everything
     } else {

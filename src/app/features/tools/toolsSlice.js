@@ -21,6 +21,14 @@ const toolsSlice = createSlice({
         );
       }
     },
+    // Change durability by a raw amount (already multiplied by corrodeRate).
+    // Used by crafting: wear is paid up front, and given back if the craft is cancelled.
+    adjustDurability: (state, action) => {
+      const { toolName, delta } = action.payload;
+      if (state[toolName]) {
+        state[toolName].durability = Math.max(0, state[toolName].durability + delta);
+      }
+    },
     resetDurability: (state, action) => {
       const { toolName, value = 100 } = action.payload;
       if (state[toolName]) {
@@ -38,6 +46,7 @@ const toolsSlice = createSlice({
 
 export const {
   decrementDurability,
+  adjustDurability,
   resetDurability,
   unlockTool,
 } = toolsSlice.actions;

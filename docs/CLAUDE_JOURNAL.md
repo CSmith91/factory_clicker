@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 3: tick engine (done). Phase 4 (hand crafting, rebuilt) is next. It has no gate question, but the always-ask questions apply. |
-| **Branch** | `power`. Phase 2 was committed by the user (`c5d8d09`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 50 tests in 7 files, all passing. |
-| **Playable?** | `main`: yes (live). `power`: mining (now tick-driven), banking, the Sites menus, alerts and autosave work. Crafting shows "being rebuilt" until Phase 4. |
-| **Uncommitted work** | All of Phase 3 (see the session log). **Waiting for the user to review and commit (D12).** |
-| **Next action** | User commits Phase 3. Then start Phase 4 with the always-ask questions. |
+| **Current phase** | Phase 4: hand crafting (done). Phase 5 (research, unlocks and tools) is next. Its gate question Q5.1 and note N5.1 apply. |
+| **Branch** | `power`. Phase 3 was committed by the user (`3e9cc1c`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 79 tests in 9 files, all passing. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, the Sites menus, alerts, autosave, and now **hand crafting** (single, ×5 batch, cancel) all work on the tick. |
+| **Uncommitted work** | All of Phase 4 (see the session log). The `utils/` move and the hook deletion are already staged. **Waiting for the user to review and commit (D12).** |
+| **Next action** | Phase 4 is concluded (D15, D16). User reviews and commits it. Then start Phase 5 with Q5.1. |
 
 ---
 
@@ -133,6 +133,8 @@
 | D11 | 2026-12-13 | Every action and question from Claude includes a "Why this is good practice" note covering both game design and coding. | User | The project is also for learning. |
 | D12 | 2026-12-13 | **Claude never commits or pushes.** It prompts the user to commit at milestones, suggesting a message. The user reviews and commits. | User | Making the user read the change and decide on the commit keeps the user in control of the project's history. |
 | D14 | 2026-12-13 | Phase 3: **20 ticks per second** (50 ms per tick). Background tab: **catch up on return, capped at 10 minutes** (the user picked the recommended option, whose example cap was 10 minutes; it is one constant and can be changed). The **tick counter moves into the Debug panel**, hidden from players. | User | Every current duration is an exact number of ticks; the factory keeps working in a background tab; ticks are a developer tool. |
+| D15 | 2026-12-13 | Phase 4 crafting rules. **Cancel:** full refund of everything the craft took from the inventory, plus its hammer wear, whatever its progress (as in the live game). **Refunds may go over the storage cap.** **Bulk ×5 is grouped** like Factorio and the old game: all intermediates first, then all finals, and the batch is cancelled as one. | User | Keeps the live game's generous cancel. Never destroys resources on a refund. Familiar Factorio queue. |
+| D16 | 2026-12-13 | Phase 4 follow-ups. **(1)** Cancelling a part-finished batch: finished units are kept, and the rest is refunded exactly (cost, hammer wear, plus the finished units' spare intermediates). **(2)** A ×5 batch stops at the storage cap, unit by unit. **(3)** **Any craft, single or batch, may wear the hammer down to exactly 0, never below.** At 0 it counts as broken. (The old game refused a single craft that would reach 0.) **(4)** The queue stacks like Factorio: `a, 2b, c, a, 2b, c` for two singles, `5a, 10b, 5c` for ×5, and a trailing single with nothing to craft first joins the previous same-item tile. | User | No refund exploits; one storage rule; a hammer can be used up completely; familiar queue. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -148,6 +150,81 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 4 follow-up, choices confirmed (D16)
+**Intent and outcome.**
+- The choices were re-asked as a pop-up (the user missed them in chat; see their preference in Claude's memory).
+- Answers: part-cancel refunds and the per-unit storage cap are kept as built. The hammer rule changes.
+- Changed `planner.js`: a craft is refused only if the hammer would go *below* 0 (`durability − cost < 0`), for singles and batches alike. At exactly 0, the next craft gets "Your Hammer is broken."
+- 2 new tests (reach exactly 0, then broken; a batch stops where the hammer would go below 0). 79 of 79 pass. ESLint clean.
+
+> **Why this is good practice:** one rule for singles and batches means the player only has to learn it once, and the code has one place to get it right. Recording the answer as a decision (D16) means nobody "fixes" it back to the old rule later.
+
+### 2026-12-13: Phase 4 follow-up, Factorio-style queue stacking
+**Intent.** The user confirmed choice 4 of the Phase 4 "choices inside D15", with a refinement: the queue must stack like Factorio. Two single clicks needing intermediates show `a, 2b, c, a, 2b, c`; ×5 shows `5a, 10b, 5c`.
+- Checked with a throwaway render: both patterns were already right.
+- One gap: a single click needing *no* intermediates, queued after a single that did, showed `a, 2b, c, c` instead of `a, 2b, 2c`.
+- Fix: `Components/CraftQueue.jsx` only. Choices 1–3 have not been confirmed yet.
+
+**Outcome.**
+- A single job's final tile can now take later singles of the same item, even when it isn't the job's first remaining tile. A single joins the previous tile only when it has nothing left but its final craft. Batches never stack.
+- Clicking a stack cancels the newest job, so the craft in progress keeps its place.
+- New `Components/CraftQueue.test.js` (4 tests) covers the patterns.
+- The first lint run flagged the new test for reaching into the DOM (`testing-library/no-node-access`). Fixed by giving each tile `role="button"` and an `aria-label` such as "2 Burner Drill". The test now reads the queue the way assistive tech does, and the clickable tiles are now announced as buttons.
+- Verified: ESLint clean; 77 of 77 tests pass.
+
+> **Why this is good practice:** the stacking rule is now written down as tests, using your own examples. If a later change breaks it, a test fails at once instead of a player noticing weeks later. The lint rule pushes tests to find things the way a user does (by role and name), so the tests check what the player experiences rather than how the HTML happens to be built.
+
+### 2026-12-13: Phase 4, hand crafting rebuilt
+**Intent.** Carry out ROADMAP Phase 4 using D15:
+- branch: `power`;
+- no data values change (D9);
+- Claude does not commit (D12).
+
+Plan:
+- **New `src/app/features/crafting/planner.js`**: a pure function that expands a craft into grouped steps. It uses inventory (idle machines for machines) first, then crafts missing intermediates, with recipe multipliers and surplus pooled across a ×5 batch. It never mutates `INGREDIENT_DEFS`.
+- **Rewritten `craftQueueSlice`**: a list of *jobs*. Each job holds its steps, progress in ticks, what it took from the inventory, its surplus and its hammer cost.
+- **New `crafting/craftingThunks.js`**: `queueCraft` (the old checks and alert texts, in the old order), `cancelCraft` (D15 refund) and `advanceCrafting` (simulateTick step 2).
+- **`tempCount` is replaced** by `selectIncoming`, worked out from the queue. `SAVE_VERSION` 2 removes `tempCount` from old saves; the queue is now saved.
+- UI: Inventory clicks craft; CraftQueue draws from state, with click/right-click to cancel.
+- `useCraftingQueue.js` is deleted, and `src/utils/` (the old crafting files) moves to `pre-redux/utils/` for reference.
+- Tests from the bug history.
+
+**Outcome.** Phase 4 acceptance met: crafting, cancelling and ×5 batches work, all on the tick.
+
+1. **Planner** (`src/app/features/crafting/planner.js`, new). `planCraft(state, product, maxUnits, alreadyIncoming)` is pure.
+   - It uses this batch's surplus first, then the inventory (idle machines only), then crafts what's missing, recursively, with multipliers.
+   - A batch is planned unit by unit, so surplus is pooled (5 Electronic Circuits take 8 Copper Plate, not 10). It stops at the first unit it can't make.
+   - Checks and alert texts match the old game, in the old order: storage full → hammer broken → not enough resources → hammer would break (`durability − cost > 0`).
+2. **Queue** (`features/queue/craftQueueSlice.js`, rewritten): `{ jobs, nextId }`; see ARCHITECTURE for the job shape.
+3. **Thunks** (`features/crafting/craftingThunks.js`, new): `queueCraft`, `cancelCraft`, `advanceCrafting` (simulateTick step 2) and `craftTicks`.
+4. **`tempCount` removed** from the ores and ingredients slices. The new `selectIncoming` selector takes its place in `bankItem` and the Inventory debug view. The Patches "temp" number is gone (it was always 0).
+5. **Tools:** new `adjustDurability` reducer (a raw change, for paying and refunding hammer wear).
+6. **Saves:** `SAVE_VERSION` 2. The queue is saved, and the migration strips `tempCount` from version 1 saves.
+7. **UI:** Inventory left-click crafts 1, right-click crafts a batch of 5. CraftQueue draws tiles from the jobs, with the fill drawn from state.
+8. **Retired:** `hooks/useCraftingQueue.js` deleted. `src/utils/` moved to `pre-redux/utils/` for reference. Both were done with `git mv`/`git rm`, so **they are already staged**; nothing is committed.
+9. **Tests:** new `app/features/crafting/crafting.test.js` (21 tests); `App.test.js` crafting test rewritten; `persistence.test.js` gains a v1-save migration test.
+
+Verified (lint run *after* the tests, per the Phase 3 lesson):
+- ESLint clean;
+- 73 of 73 tests pass;
+- "Compiled successfully!".
+
+**Choices Claude made inside D15.** The user answered all four (→ **D16**): 1, 2 and 4 confirmed (4 refined); 3 changed, so a craft may now take the hammer to exactly 0:
+- **Cancelling a part-delivered batch.** Units already handed over are kept. The refund is the batch's total minus exactly what those units cost, and their share of surplus is handed over. It's as if only those units had been queued, so nothing is created or destroyed.
+- **Batch storage check per unit.** The old bulk craft checked storage once, so ×5 could overfill a store by up to 4 units. Now each unit counts the units before it.
+- **Batch hammer rule.** The old bulk craft let the hammer reach exactly 0; a single craft didn't. Both now use the single-craft rule (must stay above 0).
+- **Stacked singles.** Back-to-back single crafts of the same item show as one tile. Left-click cancels the newest; right-click cancels up to 5. Batch tiles cancel the whole batch.
+
+**Noticed, for later:**
+- **F9** Jest prints "A worker process has failed to exit gracefully" at the end of the run. All tests pass. It's probably a timer left running by a test (the game loop's interval or autosave). Not yet checked whether it predates Phase 4.
+- The first-furnace unlock (old `craftPayout`, Stone Furnace → `smelt1` visible, Brick unlocked) is **not** ported. It belongs to Phase 5's unlock checks (tick step 7).
+- F4 is closed: the old `utils/` no longer sit in `src/`.
+
+> **Why this is good practice:**
+> - The planner is a **pure function**: inventory in, plan out, nothing changed. That's why 21 tricky cases can be tested without a browser.
+> - Taking resources **at queue time** means a job *owns* what it took. A cancel returns exactly that, so there is no separate "borrowed" counter to drift out of step. That drift is what caused most of the old refund bugs.
+> - Factorio does the same: the moment you queue a craft, the ingredients leave your inventory.
 
 ### 2026-12-13: Phase 3, tick engine
 **Intent.** Carry out ROADMAP Phase 3 using D14:
