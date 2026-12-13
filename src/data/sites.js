@@ -26,6 +26,10 @@ export const BASE_MACHINES_PER_SITE = 10;
 // Copied from the old game (MachineOnSite.jsx: inputMax = machines × 10).
 export const BUFFER_PER_MACHINE = 10;
 
+// Inserters top up a machine's input and fuel only to this fraction of its limit (D21):
+// 0.2 × 10 per machine = 2 per machine. Hand-loading can still fill to 100%.
+export const INSERTER_FILL_FRACTION = 0.2;
+
 // Once no site is blocked, the Wood patch returns as "Find Wood", taking this many
 // times as long as the old "Get Wood" (D7).
 export const FIND_WOOD_TIME_MULTIPLIER = 2;

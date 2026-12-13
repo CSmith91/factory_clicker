@@ -7,7 +7,7 @@ import {
     addDrill, removeDrill, loadDrill,
 } from '../app/features/drills/drillsThunks';
 import { patchKey } from '../app/features/inserters/locations';
-import { FUELS, showAmount } from '../app/features/machines/common';
+import { FUELS, showAmount, loadedFuel } from '../app/features/machines/common';
 import { BUFFER_PER_MACHINE } from '../data/sites';
 
 const sameList = (a, b) => a.join() === b.join();
@@ -50,7 +50,13 @@ const DrillRow = ({ ore, type }) => {
             {isBurnerDrill(type) && g.machines > 0 && fuels.map(fuelName => (
                 <div className="site-row" key={fuelName}>
                     <span>{fuelName}: {showAmount(g.fuel[fuelName])} / {limit}</span>
-                    <button onClick={() => dispatch(loadDrill(ore, type, fuelName))}>Add {fuelName}</button>
+                    <button
+                        onClick={() => dispatch(loadDrill(ore, type, fuelName))}
+                        // single fuel slot (D21): another fuel waits until this one burns out
+                        disabled={Boolean(loadedFuel(g.fuel)) && loadedFuel(g.fuel) !== fuelName}
+                    >
+                        Add {fuelName}
+                    </button>
                 </div>
             ))}
         </div>

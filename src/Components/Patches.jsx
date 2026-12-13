@@ -39,7 +39,7 @@ const Patches = () => {
                     ) : (<></>)}
                     <div 
                         key={oreName+"ImgDiv"} 
-                        className={`imgdiv ${isStorageFull(oreName) ? 'red-background' : ''}`} 
+                        className={`imgdiv bank-tile ${isStorageFull(oreName) ? 'red-background' : ''}`} 
                         onClick={() => dispatch(bankItem(oreName))} 
                     >
                         <img src={getImage(oreName)} alt={`${oreName} Img`} />

@@ -114,6 +114,37 @@ test('Tools & Repairs shows each unlocked tool\'s condition, with a repair butto
   expect(screen.getByRole('button', { name: 'Repair Pickaxe (5 Wood)' })).toBeInTheDocument();
 });
 
+test('clicking an item twice quickly while crafting queues both (the grid is not rebuilt each tick)', () => {
+  const store = startGame();
+  act(() => {
+    store.dispatch(unlockItem('hammer1'));
+    store.dispatch(unlock({ itemName: 'Gear' }));
+    store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 10 }));
+  });
+  const gear = screen.getByAltText('Gear');
+  fireEvent.click(gear);
+  act(() => { jest.advanceTimersByTime(100); });           // two ticks of crafting re-render the panel
+  expect(gear).toBeInTheDocument();                        // the same DOM node survived: before the fix it was replaced
+  fireEvent.click(gear);
+  expect(store.getState().craftQueue.jobs).toHaveLength(2);
+});
+
+test('the craft tile sweeps like a clock: --craft-progress rises from 0 as the craft runs', () => {
+  const store = startGame();
+  act(() => {
+    store.dispatch(unlockItem('hammer1'));
+    store.dispatch(unlock({ itemName: 'Gear' }));
+    store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 10 }));
+  });
+  fireEvent.click(screen.getByAltText('Gear'));
+  const tile = () => screen.getByRole('button', { name: /Gear$/ });
+  const progress = () => Number(tile().style.getPropertyValue('--craft-progress'));
+  expect(progress()).toBeLessThan(0.2);
+  act(() => { jest.advanceTimersByTime(250); });
+  expect(progress()).toBeGreaterThan(0);
+  expect(progress()).toBeLessThan(1);
+});
+
 test('sites menu opens and shows only unlocked furnace types', () => {
   const store = startGame();
   fireEvent.click(screen.getByText('Site #1'));

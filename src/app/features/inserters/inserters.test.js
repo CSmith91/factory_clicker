@@ -119,3 +119,74 @@ test('a site with inserters attached cannot be repurposed (D8)', () => {
   store.dispatch(repurposeSite(1));
   expect(site1(store).status).toBe('empty');
 });
+
+describe('D21: fuel first, best fuel, single slot, fill to 20%', () => {
+  const electric = () => fedSite({ type: 'Inserter' });     // no own fuel, so only the D21 choice is tested
+  const swing = (store) => ins(store, SITE, 'Inserter').swing;
+
+  test('fuel comes before input', () => {
+    const store = electric();
+    give(store, { Coal: 5, 'Iron Ore': 5 });
+    store.dispatch(simulateTick());
+    expect(swing(store)).toMatchObject({ target: 'fuel', item: 'Coal' });
+  });
+
+  test('an empty slot gets the best fuel (Coal), not Wood', () => {
+    const store = electric();
+    give(store, { Wood: 5, Coal: 5 });
+    store.dispatch(simulateTick());
+    expect(swing(store).item).toBe('Coal');
+  });
+
+  test('with no Coal in the inventory it falls back to Wood', () => {
+    const store = electric();
+    give(store, { Wood: 5 });
+    store.dispatch(simulateTick());
+    expect(swing(store).item).toBe('Wood');
+  });
+
+  test('a slot holding Wood is only topped up with Wood, never a second fuel', () => {
+    const store = electric();
+    give(store, { Wood: 1, Coal: 5 });
+    store.dispatch(loadSite(1, 'Wood'));                    // Wood is in the slot
+    store.dispatch(simulateTick());
+    expect(swing(store)).toBeNull();                        // no Wood left to add, and Coal must wait
+    expect(count(store, 'Coal')).toBe(5);
+  });
+
+  test('inserters fill fuel and input only to 20% of the limit, leaving the rest with the player', () => {
+    const store = electric();                               // 1 furnace: limit 10, so fill to 2
+    give(store, { Wood: 20, 'Iron Ore': 20 });
+    store.dispatch(simulateTicks(400));
+    const site = site1(store);
+    expect((site.fuel.Wood || 0)).toBeLessThanOrEqual(2);
+    expect(site.input + (site.cycle ? 1 : 0)).toBeLessThanOrEqual(2);
+    expect(count(store, 'Wood')).toBeGreaterThanOrEqual(15);  // most Wood is still free (e.g. for repairs)
+  });
+
+  test('a Burner Inserter refuels itself with the best fuel first', () => {
+    const store = fedSite();
+    give(store, { Wood: 5, Coal: 1 });
+    store.dispatch(simulateTick());
+    expect(ins(store).swing).toMatchObject({ target: 'self', item: 'Coal' });
+  });
+});
+
+describe('single fuel slot when loading by hand (D21)', () => {
+  test('a second fuel type is refused until the first burns out', () => {
+    const store = fedSite({ inserters: 0 });
+    give(store, { Wood: 1, Coal: 1 });
+    store.dispatch(loadSite(1, 'Wood'));
+    store.dispatch(loadSite(1, 'Coal'));
+    expect(site1(store).fuel).toEqual({ Wood: 1 });
+    expect(store.getState().notifications.messages.at(-1).text)
+      .toBe('This machine is burning Wood. Add more Wood, or wait for it to burn out.');
+  });
+
+  test('hand-loading can still fill to the full limit (20% is for inserters only)', () => {
+    const store = fedSite({ inserters: 0 });
+    give(store, { Wood: 10 });
+    for (let i = 0; i < 10; i++) store.dispatch(loadSite(1, 'Wood'));
+    expect(site1(store).fuel.Wood).toBe(10);
+  });
+});

@@ -29,7 +29,7 @@ import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap }
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
-import { defOf, FUELS, fuelToBurn as firstFuel } from '../machines/common';
+import { defOf, FUELS, fuelToBurn as firstFuel, loadedFuel, slotTakenAlert } from '../machines/common';
 
 export { FUELS };   // the Site UI imports it from here
 const siteOf = (state, siteId) => state.sites.list.find(site => site.id === siteId);
@@ -209,6 +209,11 @@ export const loadSite = (siteId, itemName) => (dispatch, getState) => {
     const isFuel = !isInput && isBurner(site.machineType) && FUELS.includes(itemName);
     if (!isInput && !isFuel) return;
 
+    const occupant = loadedFuel(site.fuel);
+    if (isFuel && occupant && occupant !== itemName) {   // single fuel slot (D21)
+        dispatch(addAlert(slotTakenAlert(occupant)));
+        return;
+    }
     if (itemCount(state, itemName) < 1) {
         dispatch(addAlert(`Not enough ${itemName}`));
         return;

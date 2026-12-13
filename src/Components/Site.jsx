@@ -9,7 +9,7 @@ import { treesForSite } from '../data/sites';
 import { fillFraction } from './progress';
 import Inserters from './Inserters';
 import { siteKey } from '../app/features/inserters/locations';
-import { showAmount } from '../app/features/machines/common';
+import { showAmount, loadedFuel } from '../app/features/machines/common';
 import {
     clearTrees, chooseMachineType, chooseRecipe, repurposeSite,
     addMachineToSite, removeMachineFromSite, loadSite, bankSiteOutput,
@@ -174,7 +174,13 @@ const FurnaceSite = ({ site }) => {
             {isBurner(type) && unlockedFuels.map(fuelName => (
                 <div className="site-row" key={fuelName}>
                     <span>{fuelName}: {showAmount(site.fuel[fuelName])} / {limit}</span>
-                    <button onClick={() => dispatch(loadSite(site.id, fuelName))}>Add {fuelName}</button>
+                    <button
+                        onClick={() => dispatch(loadSite(site.id, fuelName))}
+                        // single fuel slot (D21): another fuel waits until this one burns out
+                        disabled={Boolean(loadedFuel(site.fuel)) && loadedFuel(site.fuel) !== fuelName}
+                    >
+                        Add {fuelName}
+                    </button>
                 </div>
             ))}
 
@@ -190,7 +196,7 @@ const FurnaceSite = ({ site }) => {
                         key={name}
                         role="button"
                         aria-label={`Bank ${name} from site ${site.id}`}
-                        className={`imgdiv ${(site.output[name] || 0) >= getStorageLimit(storage, name) ? 'red-background' : ''}`}
+                        className={`imgdiv bank-tile ${(site.output[name] || 0) >= getStorageLimit(storage, name) ? 'red-background' : ''}`}
                         onClick={() => dispatch(bankSiteOutput(site.id, name))}
                     >
                         <img src={getImage(name)} alt={name} />

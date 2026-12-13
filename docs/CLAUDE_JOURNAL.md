@@ -13,10 +13,10 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 165 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 175 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | The alert cap (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits the D20 docs and play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
+| **Uncommitted work** | The alert cap, the D21 fix batch and the clock-wipe craft tiles (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User reviews and commits the alert cap and D21, then play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
 
 ---
 
@@ -163,6 +163,7 @@
 | D18 | 2026-12-13 | Phase 6 gate answers. **Q6.1:** trees never regrow. Site *n* (counting from 1) needs `100 + (n² − 1) + 10n − 10` clicks, so site 2 needs 113 and site 3 needs 128. The formula lives in one easy-to-tweak place. **Q6.2:** clicks already made are kept if the Axe breaks or wood storage fills. **Q6.3:** removing a machine mid-cycle loses that cycle's ingredients. Loaded input and fuel are refunded. **Q6.4:** one machine type and one recipe per site, **max 10 machines per site**. The cap will be **upgradeable later**, so it is read through one selector. **Follow-ups:** removing *any* machine mid-cycle loses that cycle, and the remaining machines restart. Input and fuel above the new limit (10 × machines) are refunded at once (may exceed storage, like D15). Fuel refunds are whole items only (fractions are lost, never created). A site can be repurposed only once its output bank is empty. | User | Permanent expansion; no lost clicks; consistent refunds with no dupes; a simple one-recipe site model. |
 | D19 | 2026-12-13 | Phase 7 gate answers. **Q7.1:** inserters copy the old game. Each type swings every 1 ÷ machineSpeed s, N inserters are N× faster, and each swing carries maxCarry (1). They feed input first, then fuel. A Burner Inserter burns 7 ÷ (fuelValue × 100) per swing and refuels itself from the inventory when empty. Electric inserters run free until Phase 9. **Q7.2:** removing inserters refunds whole fuel items (as D18). **No cap** on inserters per site or patch. **Q7.3:** keep the old lanes, but as **one bus section beneath Sectors**. Each lane picks an **origin**: any patch bank or site output bank, and several lanes may share one. **8 lanes; 1–2 can be cleared at the start, 3–8 shown locked** (unlock rule open, OQ4). Clearing costs are copied exactly (Stone 20/25/30/35, Brick 20/25/30/35, +30 Wood each). A lane's origin can change at any time, and items already on the belt still deliver. Owned Belt Lanes are capped at **4 per tier**. The 'Belt Lane' items need the D9 prompt. **Q7.4:** drills per patch have **no fixed cap**, but at most **floor(patch remaining ÷ 1000)** (Stone: 120). Drills already placed stay if the patch falls below that, but none can be added above it. | User | Parity with the live game, one bus for every bank, and a drill cap that shrinks as the patch runs out. |
 | D20 | 2026-12-13 | **Phase order changed:** Phase 8 is now **power**, Phase 9 **labs and first science**, Phase 10 **assemblers**. Assemblers are unlocked by red science and need power to run; labs come after power and before assemblers. **Lab becomes a fourth site purpose:** Furnace, Power, Lab, Assembler (extends D4). Gate questions were renumbered and new ones added (section 4). Documentation only; no code changed. | User | The build order follows the game's own dependencies, so each phase can be played as soon as it is built. |
+| D21 | 2026-12-13 | **Fuel and inserter rules (replace parts of D19).** **(1) Single fuel slot** for furnaces and burner drills: once a fuel is in, no other fuel can be added until it burns out (like Factorio). **(2) Inserter priority:** first check whether the target, *including the inserter itself*, needs fuel. Pick the highest-fuelValue fuel in the inventory (Coal), and fall back to the next best only if it has none. If a fuel already occupies the slot, only that fuel is topped up. Input comes after fuel. **(3) Inserters fill only to 20%** of a machine's input and fuel limit (one setting, easy to tweak). Hand-loading can still fill to 100%. **(4) Bank caps unchanged:** they equal the item's inventory cap, as in the old game. The user had misread the Ingredients cap of 100. Furnace bank tiles get the same size as the patch banks. | User | Stops inserters hoarding Wood (an old bug, see commits 68780c8, 2975267, 1c45971 and da60d5d), so Wood stays free for repairs and crafting. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -179,6 +180,48 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Craft queue clock wipe
+**Intent.** The user asked for the crafting tile to use a clockwise sweep, like Factorio, instead of a top-down wipe. This is display only: no mechanic or number changes.
+
+**Outcome.**
+- `CraftQueue.jsx` sets the CSS variable `--craft-progress` from state, replacing `backgroundPosition`.
+- `App.css` `.craftItem` draws a `conic-gradient`: grey, the finished part, sweeps clockwise from 12 o'clock over orangered (or `--full` for child steps). `@property` registers the variable so the 50 ms transition between ticks still animates.
+- Removed the unused `dropBackground`, `.animating` and `.resetAnimation` craft-tile rules.
+- Ore buttons and site bars are unchanged.
+- Verified: 1 new App test (the progress variable rises as the craft runs), 175/175 passing, ESLint clean, a clean dev compile.
+
+### 2026-12-13: Craft clicks, greedy inserters, fuel slot, bank tiles (D21)
+**Intent.** User report:
+- a second quick craft click is often ignored;
+- inserters hoard Wood, so the Axe can't be repaired (an old bug reintroduced);
+- fuel rules;
+- the bank ceiling.
+
+Findings:
+- **Clicks (bug).** `IngredientList` and `OreList` were defined *inside* `Inventory`. Every render made them new component types, so React rebuilt the grid's DOM, and Inventory re-rendered every tick while crafting (it subscribed to `craftQueue.jobs`). A click whose press and release straddle a rebuild is dropped by the browser.
+- **Inserters (bug).** `chooseLoad` preferred the most-loaded fuel, then fell back to *any* fuel with room. The old fix in `da60d5d` had removed exactly that fall-back.
+- **Bank cap.** Working as the old game: Iron Plate uses the Ingredients cap, 100 after Wooden Crates. Verified with a throwaway test. Not changed, per the user. The tiles were small because `.imgdiv` padding is `4%` of its container.
+
+Plan:
+- Inventory grids move to module level, and Inventory stops subscribing to the jobs array.
+- D21: single fuel slot; inserter priority (self-fuel, then machine fuel with the best fuel and fall-back, then input); the 20% fill target as `INSERTER_FILL_FRACTION`.
+- Fixed-size bank tiles.
+
+**Outcome.**
+- `Inventory.jsx`: `ItemTile`, `IngredientList` and `OreList` are now module-level. Inventory reads only `hasJobs` (a boolean), so ticks no longer rebuild the grid.
+- `machines/common.js`: `FUELS_BEST_FIRST`, `loadedFuel` and `slotTakenAlert`. `loadSite` and `loadDrill` refuse a second fuel type with an alert. In the UI, the other fuel's Add button is disabled while a slot is in use.
+- `insertersThunks.js` `chooseLoad`, in this order:
+  1. the machine's fuel: the loaded fuel only, or with an empty slot the best fuel in stock (Coal, then a fall-back to Wood);
+  2. then input.
+  Both fill only to `limit × INSERTER_FILL_FRACTION` (0.2, in `data/sites.js`). Burner self-refuel picks the best fuel first.
+- Bank tiles on sites and patches have a fixed size (`.bank-tile`).
+- Verified:
+  - 9 new tests (fuel before input, Coal over Wood, the Wood fall-back, no second fuel, the 20% fill leaving Wood free, best-fuel self-refuel, hand-load refusal, a full hand-load to 100%, the double-click regression);
+  - 174/174 passing;
+  - ESLint clean;
+  - the dev server compiles cleanly.
+- Left: the user play-tests and commits (D12).
 
 ### 2026-12-13: Alerts: max 5, 4 seconds each
 **Intent and outcome.** The user asked for at most 5 alerts on screen, each shown for 4 s at most, with a 6th replacing the oldest at once.

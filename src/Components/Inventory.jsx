@@ -8,22 +8,99 @@ import { getImage } from './Images/images';
 import { selectOres, selectIngredients, selectResearch, selectStorage, selectIncoming, getStorageLimit } from '../app/selectors';
 import { queueCraft } from '../app/features/crafting/craftingThunks';
 
+// ---------------------------------------------------------------------
+// The item grids. These MUST be defined here, outside Inventory: a component defined
+// inside another component's render is a brand-new component type on every render, so
+// React throws its DOM away and rebuilds it. Inventory re-renders up to 20× a second
+// while crafting, and a click whose press and release land on different (rebuilt) DOM
+// nodes is dropped by the browser: that was the "second click is ignored" bug.
+// ---------------------------------------------------------------------
+const ItemTile = ({ name, data, craftable, incoming, debug, limit, onCraft, onBulk }) => (
+    <div
+        className={`ingredient-item ${craftable ? 'craftable' : 'uncraftable'}`}
+        onClick={() => craftable && onCraft(name)}
+        // right click for crafting x5
+        onContextMenu={(e) => {
+            e.preventDefault(); // Prevent the default right-click menu
+            if (craftable && onBulk) onBulk(name);
+        }}
+    >
+        <img src={`${getImage(name)}`} alt={name} className="ingredient-image" />
+        <div className="ingredient-count">
+            {Math.max(0, data.count)} / {limit} {debug && incoming !== 0 && `(${incoming})`}
+            {data.idleCount !== undefined && (
+                <>
+                    <br />
+                    {data.idleCount > 0 && (`Available: ${data.idleCount}`)}
+                    {data.idleCount === 0 && data.count > 0 && (`All in use`)}
+                </>
+            )}
+        </div>
+        {data.cost && (
+            <div className="ingredient-cost">
+                {Object.entries(data.cost).map(([costName, costAmount]) => (
+                    <div key={`cost-${costName}`} className="cost-item">
+                        {costAmount} {costName}
+                    </div>
+                ))}
+            </div>
+        )}
+    </div>
+);
+
+const IngredientList = ({ groupKey, unlockCondition, groupedIngredients, hammer, incoming, debug, storage, onCraft, onBulk }) => {
+    if (!unlockCondition) return null;
+    return (
+        <div className="ingredient-grid">
+            {groupedIngredients[groupKey]?.map(([name, data]) => (
+                <ItemTile
+                    key={`div-${name}`} name={name} data={data}
+                    craftable={data.isCraftable && hammer}
+                    incoming={incoming[name] || 0} debug={debug}
+                    limit={getStorageLimit(storage, name)}
+                    onCraft={onCraft} onBulk={onBulk}
+                />
+            ))}
+        </div>
+    );
+};
+
+const OreList = ({ ores, hammer, incoming, debug, storage, onCraft }) => (
+    <div className="ingredient-grid">
+        {Object.entries(ores)
+            .filter(([_, data]) => data.unlocked)
+            .map(([name, data]) => (
+                <ItemTile
+                    key={`div-${name}`} name={name} data={data}
+                    craftable={data.isCraftable && hammer}
+                    incoming={incoming[name] || 0} debug={debug}
+                    limit={getStorageLimit(storage, name)}
+                    onCraft={onCraft}
+                />
+            ))}
+    </div>
+);
+
+const NO_INCOMING = {};
+
 const Inventory = () => {
 
     const dispatch = useDispatch();
     const ores = useSelector(selectOres);
     const ingredients = useSelector(selectIngredients);
     const unlockables = useSelector(selectResearch);
-    const craftJobs = useSelector((state) => state.craftQueue.jobs);
-    const incoming = useSelector(selectIncoming);   // what the craft queue will still deliver (debug view)
+    // Only "is anything queued?", not the jobs themselves (they change every tick while crafting).
+    const hasJobs = useSelector((state) => state.craftQueue.jobs.length > 0);
     const debug = useSelector(state => state.debug.debug);
+    // What the craft queue will still deliver: only needed for the debug view.
+    const incoming = useSelector(state => (debug ? selectIncoming(state) : NO_INCOMING));
     const storage = useSelector(selectStorage);
-    const getStorage = (itemName) => getStorageLimit(storage, itemName);
 
     // Left-click crafts 1, right-click crafts a batch of up to 5 (decision D15).
     // The checks and alerts live in the queueCraft thunk, not here, so the UI stays simple.
     const checkCraft = (itemName) => dispatch(queueCraft(itemName, 1));
     const bulkCheck = (itemName) => dispatch(queueCraft(itemName, 5));
+    const hammer = unlockables.hammer1.unlocked;
 
     // Determine which menu is visible to the player
     const [activeSection, setActiveSection] = useState('Intermediate Products');
@@ -40,95 +117,6 @@ const Inventory = () => {
         groups[ingredientData.group].push([ingredientName, ingredientData]);
         return groups;
     }, {});
-
-    const IngredientList = ({ groupKey, unlockCondition, groupedIngredients, unlockables, checkCraft }) => {
-        if (!unlockCondition) return null;
-    
-        return (
-            <div className="ingredient-grid">
-                {groupedIngredients[groupKey]?.map(([ingredientName, ingredientData]) => {
-                    const isCraftable = ingredientData.isCraftable && unlockables.hammer1.unlocked;
-                    const tempData = incoming[ingredientName] || 0;
-
-                    return (
-                        <div 
-                            key={`div-${ingredientName}`} 
-                            className={`ingredient-item ${isCraftable ? 'craftable' : 'uncraftable'}`}
-                            onClick={() => isCraftable && checkCraft(ingredientName)}
-                            // right click for crafting x5
-                            onContextMenu={(e) => {
-                                e.preventDefault(); // Prevent the default right-click menu
-                          
-                                // Attempt to craft 5 times
-                                if (isCraftable) {
-                                    bulkCheck(ingredientName);
-                                }
-                            }}
-                        >
-                            <img src={`${getImage(ingredientName)}`} alt={ingredientName} className="ingredient-image" />
-                            {debug && (
-                                <div className="ingredient-count">
-                                    {ingredientData.count} / {getStorage(ingredientName)} {tempData !== 0 && `(${tempData})`} 
-                                    <br />
-                                    {ingredientData.idleCount > 0 && (`Available: ${ingredientData.idleCount}`)}
-                                    {ingredientData.idleCount === 0 && ingredientData.count > 0 && (`All in use`)}
-                                </div>
-                            )}
-                            {!debug && (
-                                <div className="ingredient-count">
-                                    {ingredientData.count >= 0 ? ingredientData.count : 0 } / {getStorage(ingredientName)}
-                                    <br />
-                                    {ingredientData.idleCount > 0 && (`Available: ${ingredientData.idleCount}`)}
-                                    {ingredientData.idleCount === 0 && ingredientData.count > 0 && (`All in use`)}
-                                </div>
-                            )}
-
-                            <div className="ingredient-cost">
-                            {Object.entries(ingredientData.cost).map(([costName, costAmount]) => (
-                                <div key={`cost-${costName}`} className="cost-item">
-                                    {costAmount} {costName}
-                                </div>
-                            ))}
-                        </div>
-                        </div>
-                    );
-                })}
-            </div>
-        );
-    };
-
-    const OreList = () => {
-        return (
-            <div className="ingredient-grid">
-            {Object.entries(ores)
-                .filter(([_, oreData]) => oreData.unlocked)
-                .map(([oreName, oreData]) => {
-                    const isCraftable = oreData.isCraftable && unlockables.hammer1.unlocked;
-                    const tempData = incoming[oreName] || 0;
-                    return(
-                        <div
-                            key={`div-${oreName}`} 
-                            className={`ingredient-item ${isCraftable ? 'craftable' : 'uncraftable'}`}
-                            onClick={() => isCraftable && checkCraft(oreName)}
-                        >
-                            <img src={`${getImage(oreName)}`} alt={oreName} className="ingredient-image" />
-                            {debug && (
-                            <div className="ingredient-count">
-                                {oreData.count} / {getStorage(oreName)} {tempData !== 0 && `(${tempData})`}
-                            </div>
-                            )}
-                            {!debug && (
-                                <div className="ingredient-count">
-                                    {oreData.count >= 0 ? oreData.count : 0} / {getStorage(oreName)}
-                                </div> 
-                            )}
-                        </div>
-                    )
-                })}
-            </div>
-        )
-    }
-
 
     return (
         <div>
@@ -153,7 +141,7 @@ const Inventory = () => {
                 </div>
         
                 <div className='craftList'>
-                    {craftJobs.length > 0 && (
+                    {hasJobs && (
                         <CraftQueue />
                     )}
                 </div>
@@ -164,16 +152,16 @@ const Inventory = () => {
                             groupKey="l2" 
                             unlockCondition={unlockables.belts1.unlocked}
                             groupedIngredients={groupedIngredients}
-                            unlockables={unlockables}
-                            checkCraft={checkCraft}
+                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
+                            onCraft={checkCraft} onBulk={bulkCheck}
                         />
         
                         <IngredientList 
                             groupKey="l3" 
                             unlockCondition={unlockables.inserters1.unlocked}
                             groupedIngredients={groupedIngredients}
-                            unlockables={unlockables}
-                            checkCraft={checkCraft}
+                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
+                            onCraft={checkCraft} onBulk={bulkCheck}
                         />
                     </>
                 )}
@@ -184,16 +172,16 @@ const Inventory = () => {
                             groupKey="p3" 
                             unlockCondition={unlockables.furnace1.unlocked}
                             groupedIngredients={groupedIngredients}
-                            unlockables={unlockables}
-                            checkCraft={checkCraft}
+                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
+                            onCraft={checkCraft} onBulk={bulkCheck}
                         />
         
                         <IngredientList 
                             groupKey="p4"
                             unlockCondition={unlockables.furnace1.unlocked}
                             groupedIngredients={groupedIngredients}
-                            unlockables={unlockables}
-                            checkCraft={checkCraft}
+                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
+                            onCraft={checkCraft} onBulk={bulkCheck}
                         />
                     </>
                 )}
@@ -201,22 +189,22 @@ const Inventory = () => {
                 {activeSection === 'Intermediate Products' && (
                     <>
 
-                        <OreList />
+                        <OreList ores={ores} hammer={hammer} incoming={incoming} debug={debug} storage={storage} onCraft={checkCraft} />
 
                         <IngredientList 
                             groupKey="i3"
                             unlockCondition={true}  
                             groupedIngredients={groupedIngredients}
-                            unlockables={unlockables}
-                            checkCraft={checkCraft}
+                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
+                            onCraft={checkCraft} onBulk={bulkCheck}
                         />
         
                         <IngredientList 
                             groupKey="i5"
                             unlockCondition={true}  
                             groupedIngredients={groupedIngredients}
-                            unlockables={unlockables}
-                            checkCraft={checkCraft}
+                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
+                            onCraft={checkCraft} onBulk={bulkCheck}
                         />
                     </>
                 )}

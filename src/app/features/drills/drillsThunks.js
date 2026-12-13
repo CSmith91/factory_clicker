@@ -22,7 +22,7 @@ import { secondsToTicks } from '../../engine/constants';
 import { getStorageLimit, selectMineTime, selectPatchReserved } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 import { BUFFER_PER_MACHINE } from '../../../data/sites';
-import { defOf, FUELS, fuelToBurn } from '../machines/common';
+import { defOf, FUELS, fuelToBurn, loadedFuel, slotTakenAlert } from '../machines/common';
 
 export const DRILL_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isDrill);
 
@@ -80,6 +80,11 @@ export const loadDrill = (ore, type, fuelName) => (dispatch, getState) => {
     const state = getState();
     const g = drillGroup(state, ore, type);
     if (!isBurnerDrill(type) || !FUELS.includes(fuelName) || g.machines < 1) return;
+    const occupant = loadedFuel(g.fuel);
+    if (occupant && occupant !== fuelName) {   // single fuel slot (D21)
+        dispatch(addAlert(slotTakenAlert(occupant)));
+        return;
+    }
     if (itemCount(state, fuelName) < 1) {
         dispatch(addAlert(`Not enough ${fuelName}`));
         return;

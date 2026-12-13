@@ -207,7 +207,18 @@ button:not(:disabled):hover {
 }
 
 /* Style for individual images */
+/* Crafting tiles use a clock wipe, like Factorio's crafting queue. The finished part (grey)
+   sweeps clockwise from 12 o'clock over the colour still to craft.
+   --craft-progress (0 to 1) is set from game state by CraftQueue.jsx. Registering it with
+   @property lets the browser animate it, which smooths the steps between ticks. */
+@property --craft-progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 .craftItem {
+  --craft-fill: orangered;
   margin: 0px 6px;  /* Space between images */
   padding: 5px;
   border-radius: 4px; /* Optional: rounded corners for images */
@@ -215,43 +226,19 @@ button:not(:disabled):hover {
   position: relative;
   overflow: hidden;
   z-index: 1;
-  background-color: orangered;
-  background: linear-gradient(to bottom, var(--button-grey) 50%, orangered 50%);
-  background-size: 100% 200%; /* Make background twice as tall */
-  background-position: bottom; /* Start with orangered fully covering */
-  transition: background-position var(--craft-time) linear;
-  animation: none; /* Ensure no animation is applied initially */
+  background: conic-gradient(
+    var(--button-grey) calc(var(--craft-progress) * 1turn),
+    var(--craft-fill) 0
+  );
+  transition: --craft-progress 50ms linear;
 }
 
 .craftItem-child {
-  background-color: var(--full);
-  background: linear-gradient(to bottom, var(--button-grey) 50%, var(--full) 50%);
-  background-size: 100% 200%;
-  background-position: bottom;
-  transition: background-position var(--craft-time) linear;
-  animation: none; /* Ensure no animation is applied initially */
+  --craft-fill: var(--full);
 }
 
 .craftItem-leftover {
   display: none;
-}
-
-@keyframes dropBackground {
-  from {
-    background-position: bottom;
-  }
-  to {
-    background-position: top;
-  }
-}
-
-.craftItem.animating {
-  animation: dropBackground var(--craft-time) linear forwards;
-}
-
-/* To handle the case where animation may need to be reset */
-.craftItem.resetAnimation {
-  animation: none; /* Reset animation */
 }
 
 .item-count {
@@ -552,4 +539,15 @@ button:not(:disabled):hover {
   background: aquamarine;
   cursor: not-allowed;
   transition: none;
+}
+
+/* Bank tiles (patch banks and site output banks) share one fixed size (D21).
+   .imgdiv's padding is a % of its container, which made site banks tiny inside the
+   narrow site tiles. Tweak these two numbers to resize every bank at once. */
+.imgdiv.bank-tile {
+  padding: 14px;
+}
+
+.imgdiv.bank-tile img {
+  width: 28px;
 }

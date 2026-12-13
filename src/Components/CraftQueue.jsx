@@ -62,11 +62,10 @@ const CraftQueue = () => {
             // A clickable tile is a button to assistive tech; its name says what it holds
             role="button"
             aria-label={`${tile.count} ${tile.item}`}
-            // The fill is drawn from state (ticks done / ticks needed), not a CSS timer.
-            // The short transition smooths the jump between ticks.
+            // The clock wipe is drawn from state (ticks done / ticks needed), not a CSS timer.
+            // App.css (.craftItem) turns --craft-progress into the sweep.
             style={{
-              backgroundPosition: `0 ${100 - tile.progress * 100}%`,
-              transition: 'background-position 50ms linear',
+              '--craft-progress': tile.progress,
               cursor: 'pointer',
             }}
             title={tile.bulk ? 'Click to cancel this batch' : 'Click to cancel (right-click: cancel 5)'}

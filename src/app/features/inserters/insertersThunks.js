@@ -2,8 +2,7 @@
 // INSERTERS (Phase 7b): rules copied from the old InserterOnSite (D19)
 //   - each type swings every 1 ÷ machineSpeed s; n inserters of a type swing n× faster;
 //   - a swing carries min(what the inventory has, maxCarry);
-//   - input first; if there is no room or none in the inventory, fuel. Fuel prefers the
-//     fuel the machines already hold most of, then any other (old getActiveFuel);
+//   - what to carry: see chooseLoad (D21: fuel first, best fuel, single slot, fill to 20%);
 //   - a Burner Inserter burns 7 ÷ (fuelValue × 100) of its own fuel per delivery,
 //     and with no fuel it takes one from the inventory into itself;
 //   - electric inserters need nothing until Phase 9 (power);
@@ -20,7 +19,8 @@ import { feedTarget, deliver } from './locations';
 import { itemCount, changeInventory } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
 import { INGREDIENT_DEFS } from '../../../data/items';
-import { defOf, FUELS, fuelToBurn } from '../machines/common';
+import { defOf, FUELS, FUELS_BEST_FIRST, fuelToBurn, loadedFuel } from '../machines/common';
+import { INSERTER_FILL_FRACTION } from '../../../data/sites';
 
 export const INSERTER_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isInserter);
 
@@ -40,25 +40,36 @@ const inHand = (state, loc, target, item) =>
     Object.values(state.inserters[loc] || {}).reduce((sum, g) =>
         sum + (g.swing && g.swing.target === target && g.swing.item === item ? g.swing.amount : 0), 0);
 
-// What the next swing should carry, or null.
+// What the next swing should carry, or null. D21 (replaces the old input-first order, and
+// fixes the old greedy-fuel bug: commits 68780c8, 2975267, 1c45971, da60d5d):
+//   1. fuel first, if the machines need it: the fuel already in the slot (single slot), or,
+//      if the slot is empty, the BEST fuel the inventory has (Coal), falling back to the next
+//      best only if the inventory has none of it. Never a second fuel type.
+//   2. then input.
+//   Both are topped up only to INSERTER_FILL_FRACTION (20%) of the limit, so the rest of
+//   the inventory (e.g. Wood for repairs) stays with the player.
+// (The inserter's own fuel is checked before any of this, in inserterStep.)
 const chooseLoad = (state, loc, type) => {
     const t = feedTarget(state, loc);
     if (!t || t.machines < 1) return null;
     const maxCarry = INGREDIENT_DEFS[type].maxCarry || 1;
-    const room = (current, target, item) => t.limit - current - inHand(state, loc, target, item);
+    const fillTo = t.limit * INSERTER_FILL_FRACTION;
     const carry = (item) => Math.min(itemCount(state, item), maxCarry);
+    const fits = (current, target, item, n) => current + inHand(state, loc, target, item) + n <= fillTo;
 
-    if (t.inputName && carry(t.inputName) >= 1 && room(t.input, 'input', t.inputName) >= carry(t.inputName)) {
-        return { target: 'input', item: t.inputName, amount: carry(t.inputName) };
-    }
-    if (!t.takesFuel) return null;
-    // The "active" fuel (most loaded; ties go to data order) first, then the others in data order.
-    const active = FUELS.reduce((best, f) => ((t.fuel[f] || 0) > (t.fuel[best] || 0) ? f : best), FUELS[0]);
-    for (const fuelName of [active, ...FUELS.filter(f => f !== active)]) {
-        const n = carry(fuelName);
-        if (n >= 1 && room(t.fuel[fuelName] || 0, 'fuel', fuelName) >= n) {
-            return { target: 'fuel', item: fuelName, amount: n };
+    if (t.takesFuel) {
+        const handFuel = FUELS.find(f => inHand(state, loc, 'fuel', f) > 0);
+        const occupant = loadedFuel(t.fuel) || handFuel;
+        for (const fuelName of occupant ? [occupant] : FUELS_BEST_FIRST) {
+            const n = carry(fuelName);
+            if (n < 1) continue;                              // none in the inventory: try the next best
+            if (fits(t.fuel[fuelName] || 0, 'fuel', fuelName, n)) return { target: 'fuel', item: fuelName, amount: n };
+            break;                                            // has fuel enough: never add another type
         }
+    }
+    if (t.inputName) {
+        const n = carry(t.inputName);
+        if (n >= 1 && fits(t.input, 'input', t.inputName, n)) return { target: 'input', item: t.inputName, amount: n };
     }
     return null;
 };
@@ -94,8 +105,8 @@ export const inserterStep = (loc, type) => (dispatch, getState) => {
     const state = getState();
     g = inserterGroup(state, loc, type);
     if (isBurnerInserter(type) && !fuelToBurn(g.fuel)) {
-        // Out of fuel: take one fuel item from the inventory into itself (old 'self' insert).
-        const fuelName = FUELS.find(f => itemCount(state, f) >= 1);
+        // Out of fuel: refuel itself first (old 'self' insert), best fuel first (D21).
+        const fuelName = FUELS_BEST_FIRST.find(f => itemCount(state, f) >= 1);
         if (!fuelName) return;
         changeInventory(dispatch, fuelName, -1);
         dispatch(startSwing({ loc, type, target: 'self', item: fuelName, amount: 1 }));
