@@ -21,6 +21,7 @@ import RepairTools from './Components/RepairTools';
 import CompletedResearch from './Components/CompletedResearch';
 import Debug from './Components/Debug';
 import Sites from './Components/Sites'
+import ResetGameButton from './Components/ResetGameButton'
 
 // Extras imported
 import { testMode, speedMode } from './config'
@@ -49,6 +50,8 @@ function App() {
 
                     {/* Debug buttons */}
                     <div className='debug'>
+                    {/* TEMPORARY testing aid, in every mode (journal T1) */}
+                    <ResetGameButton />
                     {testMode && (
                         <Debug />
                     )}

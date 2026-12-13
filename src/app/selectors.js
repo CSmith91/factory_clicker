@@ -2,6 +2,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../data/items';
 import { RESEARCH_DEFS } from '../data/research';
 import { TOOL_DEFS } from '../data/tools';
+import { BASE_MACHINES_PER_SITE, FIND_WOOD_TIME_MULTIPLIER } from '../data/sites';
 
 // ---------------------------------------------------------------------
 // Merge selectors
@@ -77,3 +78,18 @@ export const selectIncoming = createSelector([state => state.craftQueue.jobs], j
 // Effective hand-mining time of an ore, in seconds.
 export const selectMineTime = (state, oreName) =>
     ORE_DEFS[oreName].craftTime * (state.modifiers.mineTime[oreName] ?? 1);
+
+// ---------------------------------------------------------------------
+// Sites (Phase 6)
+// ---------------------------------------------------------------------
+// D7: while any site is still blocked by trees, the Wood patch is hidden.
+export const selectAnySiteBlocked = state => state.sites.list.some(site => site.status === 'blocked');
+
+// Most machines a site can hold (D18). The user plans to make this upgradeable:
+// when that research exists, apply its modifier HERE, so every check picks it up.
+export const selectSiteMachineCap = () => BASE_MACHINES_PER_SITE;
+
+// Hand-mining time from the patch, in seconds. Wood comes back as "Find Wood"
+// at twice its time once the trees are cleared (D7).
+export const selectPatchMineTime = (state, oreName) =>
+    selectMineTime(state, oreName) * (oreName === 'Wood' ? FIND_WOOD_TIME_MULTIPLIER : 1);

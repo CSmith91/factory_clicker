@@ -545,3 +545,11 @@ button:not(:disabled):hover {
   left: 10px;  /* Adjust this value to position it further right from the left edge */
   z-index: 1000; /* Ensure it appears above other elements */
 }
+/* An inert action button (broken tool, or another tree-clearing click in progress):
+   looks like a normal button but doesn't press, change colour or show a wipe. */
+.mine-button.inert,
+.mine-button.inert:disabled {
+  background: aquamarine;
+  cursor: not-allowed;
+  transition: none;
+}

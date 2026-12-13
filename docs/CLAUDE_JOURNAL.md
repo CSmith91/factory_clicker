@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 5: research, unlocks and tools (done; acceptance partly met until Phase 6 adds furnaces). Phase 6 (Sites, the machine model, tree-clearing) is next. Its gate questions are Q6.1–Q6.4. |
-| **Branch** | `power`. Phase 4 was committed by the user (`9f7573f`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 95 tests in 10 files, all passing. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, the Sites menus, alerts, autosave, hand crafting, and now **research, repairs and cheats**. Smelting (Brick, plates) waits for Phase 6. |
-| **Uncommitted work** | All of Phase 5 (see the session log). **Waiting for the user to review and commit (D12).** |
-| **Next action** | User reviews and commits Phase 5. Then start Phase 6 with Q6.1–Q6.4 (asked as a pop-up). |
+| **Current phase** | Phase 6: Sites, the machine model, tree-clearing (**done**, acceptance met; D18). Phase 7 (drills, inserters, belts → parity) is next. Its gate questions are Q7.1–Q7.3. |
+| **Branch** | `power`. Phase 5 was committed by the user (`6a2ff6b`). `main` is the live site and is untouched. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 131 tests in 11 files, all passing. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, and now **tree-clearing, Find Wood and furnace sites** (Brick, plates, Steel). Drills, inserters and belts wait for Phase 7. |
+| **Uncommitted work** | All of Phase 6 plus its style follow-up (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User reviews and commits Phase 6. Then start Phase 7 with Q7.1–Q7.3 (asked as a pop-up). |
 
 ---
 
@@ -88,7 +88,7 @@
   - **Nothing is broken today.** Research effects aren't ported yet, so nothing currently modifies these values.
   > **Why this is good practice:** most games keep *base values* fixed in data and stack *modifiers* on top in the save. Factorio's research bonuses (for example "mining productivity +10%") work this way: they are stored per save, not written into the drill's definition. Upgrades stay saveable and stackable, the base value is always visible for balancing, and a balance patch to a base value still applies on top of existing upgrades.
 
-### Phase 6
+### Phase 6 *(answered: D18)*
 - **Q6.1** Can a cleared site ever become blocked again, for example if trees regrow? Is 100 clicks fixed for every site?
 - **Q6.2** If the Axe breaks or wood storage fills partway through clearing, are the clicks already made kept? (Assumption: yes.)
 - **Q6.3** A machine is removed mid-craft. Are its ingredients lost or refunded? Are loaded input and fuel refunded? If a refund would overflow inventory storage, is it blocked, partly refunded, or is the excess lost? (The old code does none of this. See LEGACY_CODE, MachineOnSite.)
@@ -136,6 +136,7 @@
 | D15 | 2026-12-13 | Phase 4 crafting rules. **Cancel:** full refund of everything the craft took from the inventory, plus its hammer wear, whatever its progress (as in the live game). **Refunds may go over the storage cap.** **Bulk ×5 is grouped** like Factorio and the old game: all intermediates first, then all finals, and the batch is cancelled as one. | User | Keeps the live game's generous cancel. Never destroys resources on a refund. Familiar Factorio queue. |
 | D16 | 2026-12-13 | Phase 4 follow-ups. **(1)** Cancelling a part-finished batch: finished units are kept, and the rest is refunded exactly (cost, hammer wear, plus the finished units' spare intermediates). **(2)** A ×5 batch stops at the storage cap, unit by unit. **(3)** **Any craft, single or batch, may wear the hammer down to exactly 0, never below.** At 0 it counts as broken. (The old game refused a single craft that would reach 0.) **(4)** The queue stacks like Factorio: `a, 2b, c, a, 2b, c` for two singles, `5a, 10b, 5c` for ×5, and a trailing single with nothing to craft first joins the previous same-item tile. | User | No refund exploits; one storage rule; a hammer can be used up completely; familiar queue. |
 | D17 | 2026-12-13 | Phase 5. **Q5.1: yes**, wood from tree-clearing (Phase 6) counts towards `Wood.harvested`, so the 20/30/45 triggers stay. **D9 exception:** Claude may write `effects` and `visibleWhen` into `src/data/research.js`, copied exactly from the old code (no numbers changed), with a test proving the match. **Gap entries** (boiler, drill2, water, inserters2, redPack) are ported as-is: no effects, same visibility. **N5.1:** axe2 and pick2 become stored mining-time modifiers (×0.5) that reproduce 0.25 s and 0.5 s exactly. | User | Keeps the live pacing; data-driven unlocks; no invented values. |
+| D18 | 2026-12-13 | Phase 6 gate answers. **Q6.1:** trees never regrow. Site *n* (counting from 1) needs `100 + (n² − 1) + 10n − 10` clicks, so site 2 needs 113 and site 3 needs 128. The formula lives in one easy-to-tweak place. **Q6.2:** clicks already made are kept if the Axe breaks or wood storage fills. **Q6.3:** removing a machine mid-cycle loses that cycle's ingredients. Loaded input and fuel are refunded. **Q6.4:** one machine type and one recipe per site, **max 10 machines per site**. The cap will be **upgradeable later**, so it is read through one selector. **Follow-ups:** removing *any* machine mid-cycle loses that cycle, and the remaining machines restart. Input and fuel above the new limit (10 × machines) are refunded at once (may exceed storage, like D15). Fuel refunds are whole items only (fractions are lost, never created). A site can be repurposed only once its output bank is empty. | User | Permanent expansion; no lost clicks; consistent refunds with no dupes; a simple one-recipe site model. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -151,6 +152,97 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-13: Phase 6 follow-up, style fixes and a reset button
+**Intent.** User feedback:
+1. button wipes stop short of full;
+2. a broken Pickaxe or Axe should leave its button inert;
+3. a temporary Reset game button, always visible;
+4. the old furnace glow was missing.
+
+**Outcome.**
+1. **Wipe stops short (bug).** A job finishes on the tick its progress reaches 100%, so that frame was never drawn. The fill stopped at (n−1)/n: 95% for Stone, 90% for clearing, 80% after axe2. New `Components/progress.js` `fillFraction` aims one tick ahead, and the 50 ms transition glides there, so the fill reaches 100% as the job completes. It is used by OreButton, Clear trees, and the craft queue, which had the same flaw.
+2. **Inert buttons.**
+   - A broken Pickaxe or Axe disables its Get / Find Wood / Clear trees buttons with an `inert` style: no press, no colour change, no wipe. A tooltip says why. `startMining` refuses to start with a broken tool.
+   - *Note for the user:* the live `main` code also animated and then warned at the end, so this is a UX change rather than a restoration. Clear trees on other sites is also inert while one site is being cleared.
+3. **T1, temporary:** `Components/ResetGameButton.jsx` is rendered in every mode. It confirms in the browser, then calls the same `wipeSave` as the Debug "Wipe save". **Remove before release.**
+4. **Furnace glow restored.** It was dropped in Phase 6 by mistake, not planned for later. New `siteStatus` copies the old `checkProduction` order: amber `outputFull` → red flashing `inputReq` → red flashing `fuelReq` → green `active`, and no glow with 0 machines. It reuses the old `.machineOnSite` CSS. **Drills must get the same in Phase 7.**
+
+Verified:
+- 131 of 131 tests pass, including new tests for the fill, inert buttons, a broken-tool start, the glow states and the Reset confirm;
+- ESLint clean;
+- "Compiled successfully!".
+
+> **Why this is good practice:** UI that responds to a click it can't honour teaches players the wrong thing. Disabling the control and saying why (the tooltip) is the standard "affordance" rule. The fill fix is a classic simulation-versus-render timing bug: the render must show where the simulation is *going*, not only where it was.
+
+### 2026-12-13: Phase 6, Sites, the machine model, tree-clearing
+**Intent.** Carry out ROADMAP Phase 6 using D18:
+- branch: `power`;
+- no item or recipe data edited (D9);
+- Claude does not commit (D12).
+
+Plan, in small steps:
+1. **`src/data/sites.js`** (new, balance data the user gave): the starting layout (3 sites), the tree formula, the 10-machine cap, and the "Find Wood" ×2.
+2. **New `sitesSlice`** (saved): `status`, `clearProgress`, `purpose`, `machineType`, `machines`, `recipeId`, `inserters`, `input`, `fuel`, `output` and `cycle`.
+3. **Tree-clearing (D6):**
+   - one click at a time, like the single old "Get Wood" button;
+   - Wood's mining time (axe2 applies);
+   - Axe wear;
+   - +1 Wood straight into the inventory and `harvested` +1 (D17);
+   - blocked while Wood storage is full.
+4. **Wood patch (D7):** hidden while any site is blocked, then "Find Wood" at twice the time.
+5. **Furnace sites:**
+   - purpose and type menu in Redux; recipe picker built from the old `getOutput` mapping (Brick, Iron Plate, Copper Plate, Steel);
+   - +/- machines from the idle pool;
+   - "Add" input and fuel (old `addItem`, limit 10 × machines);
+   - `machineStep` (simulateTick step 5);
+   - an output bank you click to bank;
+   - repurpose (D8).
+
+> **Why this is good practice:** balance numbers (tree counts, the machine cap) go in one data file, so tuning them never touches logic. One `machineStep` for every machine type means Phase 8 assemblers are mostly data.
+
+**Outcome.** Phase 6 is built and its acceptance is met: sites can be cleared, assigned, given a recipe, filled, and produce plates; repurposing works; saves keep every site.
+
+1. **Data** (new `src/data/sites.js`, the user's numbers only): `STARTING_SITES`, `treesForSite`, `BASE_MACHINES_PER_SITE` (10), `BUFFER_PER_MACHINE` (10, from the old code), `FIND_WOOD_TIME_MULTIPLIER` (2) and `FURNACE_RECIPES` (the old `getOutput` list). `items.js` is unchanged (D9).
+2. **State** (new saved `features/sites/sitesSlice.js`): the site list plus the clearing click in progress. No save-version bump is needed: old saves get the fresh starting layout from `mergeSaved`.
+3. **Thunks** (new `features/sites/sitesThunks.js`):
+   - clearing: `clearTrees`, `advanceTreeClearing` (tick step 1);
+   - set-up: `chooseMachineType`, `chooseRecipe`, `repurposeSite`;
+   - machines: `addMachineToSite`, `removeMachineFromSite`;
+   - buffers: `loadSite`, `bankSiteOutput`;
+   - smelting: `machineStep`, `advanceSites` (tick step 5).
+4. **Selectors:**
+   - `selectAnySiteBlocked`;
+   - `selectSiteMachineCap`, **the one place to apply the future cap upgrade** (N6.1);
+   - `selectPatchMineTime`, which gives Find Wood its ×2.
+
+   `startMining('Wood')` is refused while any site is blocked.
+5. **UI:**
+   - `Sites.jsx` and `Site.jsx` are rewritten with three views: blocked ("Clear trees", trees left), empty (purpose → unlocked furnace types), and active (machines +/-, recipe buttons, Add input and fuel, a progress bar, the output bank, Repurpose);
+   - `Patches.jsx` hides the Wood patch while trees remain;
+   - `OreButton` says "Find Wood".
+6. **Tests:**
+   - new `sites.test.js` (30 tests);
+   - five older tests updated because the Wood patch is now hidden at the start: two in `simulateTick.test` (they use Stone and Iron Ore now), one in research (axe2 is checked through tree-clearing), and two in `App.test` (tree-clearing replaces "mine wood"; the menu shows only unlocked furnaces);
+   - one App test added (mine and bank Stone).
+
+Verified:
+- 126 of 126 tests pass (11 files);
+- ESLint clean;
+- "Compiled successfully!" (the dev server Claude started was stopped).
+
+**Choices made while building (not new mechanics, but worth reviewing):**
+- One tree-clearing click at a time across all sites, like the single "Get Wood" button.
+- A cycle takes its input and fuel when it **starts** (the old code took them at payout). This is what makes D18's "lose the smelt" possible.
+- Adding a machine mid-cycle speeds up the current cycle. The old code restarted its timer from zero, which wasted the time already spent.
+- Fuel is burnt from the first loaded fuel in data order (Wood before Coal), as the old code did.
+- If the cap trim leaves a part-burnt fraction over the limit, the buffer is set to the limit and only whole items are refunded (D18 whole-items rule).
+- Electric Furnace would run without power until Phase 9, as in the old code. It can't be unlocked yet outside testMode.
+
+**Noticed, for later:**
+- **N6.1** The machine cap is upgradeable later (user). Add the research effect and apply it in `selectSiteMachineCap`.
+- **F11** There is no recipe `category` in `items.js`. Furnace recipes use the old hard-coded list. Phase 8 assemblers will need a category (or a list), via the D9 prompt.
+- **F12** In an old save, Wood waiting in the Wood patch bank stays hidden until every site is cleared (the patch is hidden, D7). Nothing is lost.
 
 ### 2026-12-13: Phase 5, research, unlocks and tools
 **Intent.** Carry out ROADMAP Phase 5 using D17:

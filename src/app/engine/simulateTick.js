@@ -11,9 +11,10 @@ import { advanceMining, finishMiningAction } from '../features/patches/patchesSl
 import { addToBank } from '../features/patches/patchesThunks';
 import { advanceCrafting } from '../features/crafting/craftingThunks';
 import { checkResearchVisibility } from '../features/research/researchThunks';
+import { advanceTreeClearing, advanceSites } from '../features/sites/sitesThunks';
 
 export const simulateTick = () => (dispatch, getState) => {
-    // 1. Player actions in progress: manual mining (later also tree-clearing and "Find Wood", Phase 6)
+    // 1. Player actions in progress: manual mining (including "Find Wood") and tree-clearing
     dispatch(advanceMining());
     const mining = getState().patches.mining;
     for (const [itemName, job] of Object.entries(mining)) {
@@ -23,12 +24,15 @@ export const simulateTick = () => (dispatch, getState) => {
         }
     }
 
+    dispatch(advanceTreeClearing());
+
     // 2. Hand-craft queue: the first job moves on one tick
     dispatch(advanceCrafting());
 
     // 3. Power balance: Phase 9
     // 4. Inserters: Phase 7
-    // 5. Machines (drills on patches, site machines): Phases 6-7
+    // 5. Machines: every site runs machineStep (furnaces now; drills on patches in Phase 7)
+    dispatch(advanceSites());
     // 6. Belts: Phase 7
     // 7. Unlock checks: reveal research whose visibleWhen conditions now hold
     dispatch(checkResearchVisibility());

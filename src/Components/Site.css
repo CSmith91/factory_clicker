@@ -37,3 +37,26 @@
     color: white;
     padding-top: 5px;
 }
+
+/* Phase 6: active (furnace) sites */
+.site-active {
+    cursor: default;
+    gap: 4px;
+}
+
+.site-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.recipe-chosen {
+    outline: 2px solid aquamarine;
+}
+
+.menu-popup li.menu-disabled {
+    color: #888;
+    cursor: default;
+}

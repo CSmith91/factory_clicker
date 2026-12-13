@@ -13,7 +13,7 @@ import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { decrementDurability } from '../tools/toolsSlice';
 import { incrementBankCount, setBankCount, startMiningAction } from './patchesSlice';
 import { secondsToTicks } from '../../engine/constants';
-import { getStorageLimit, selectIncoming, selectMineTime } from '../../selectors';
+import { getStorageLimit, selectIncoming, selectPatchMineTime, selectAnySiteBlocked } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 
 // Move what's waiting in a patch's bank into the inventory (the player clicks the bank tile).
@@ -92,10 +92,13 @@ export const addToBank = (itemName, amount, source) => (dispatch, getState) => {
 export const startMining = (itemName) => (dispatch, getState) => {
     const state = getState();
     if (state.patches.mining[itemName]) return;
+    if (itemName === 'Wood' && selectAnySiteBlocked(state)) return;   // D7: no Wood patch until the trees are cleared
+    const toolName = itemName === 'Wood' ? 'Axe' : 'Pickaxe';
+    if (state.tools[toolName]?.durability <= 0) return;   // broken tool: nothing starts (the button is inert too)
 
     const banked = state.patches.banks[itemName] || 0;
     if (banked + 1 > getStorageLimit(state.storage, itemName)) return;
 
-    const ticksNeeded = secondsToTicks(selectMineTime(state, itemName));   // base time × research upgrades
+    const ticksNeeded = secondsToTicks(selectPatchMineTime(state, itemName));   // base time × research upgrades (× 2 for Find Wood, D7)
     dispatch(startMiningAction({ itemName, ticksNeeded }));
 };

@@ -1,0 +1,309 @@
+// =====================================================================
+// SITE ACTIONS AND THE MACHINE STEP (Phase 6)
+//
+// Thunks, because almost every site action touches several slices at once:
+// placing a furnace moves it out of the inventory's idle pool, loading ore
+// takes it out of the inventory, and so on.
+// Rules and their sources:
+//   - tree-clearing: D6 (works like the old "Get Wood"), D17 (counts as harvested), D18
+//   - buffers, fuel use, timing: copied from pre-redux/Components/MachineOnSite.jsx
+//   - removal and repurposing refunds: D8 and D18
+// =====================================================================
+
+import { addAlert } from '../notifications/notificationsSlice';
+import { incrementHarvested } from '../ores/oresSlice';
+import {
+    incrementIngredientIdleCount, decrementIngredientIdleCount,
+} from '../ingredients/ingredientsSlice';
+import { decrementDurability } from '../tools/toolsSlice';
+import {
+    startClearing, advanceClearing, countClearingClick, stopClearing,
+    setPurpose, setRecipe, clearPurpose,
+    placeMachine, takeMachine,
+    changeInput, changeFuel, changeOutput,
+    startCycle, advanceCycle, endCycle,
+} from './sitesSlice';
+import { itemCount, changeInventory } from '../../inventory';
+import { secondsToTicks } from '../../engine/constants';
+import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap } from '../../selectors';
+import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
+import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
+
+const defOf = (name) => ORE_DEFS[name] || INGREDIENT_DEFS[name];
+const siteOf = (state, siteId) => state.sites.list.find(site => site.id === siteId);
+
+// ---------------------------------------------------------------------
+// Pure helpers (exported for the UI and tests)
+// ---------------------------------------------------------------------
+
+// Fuels are every item with a fuelValue, in data order (Wood, then Coal), as the old game found them.
+export const FUELS = Object.keys({ ...ORE_DEFS, ...INGREDIENT_DEFS }).filter(name => defOf(name).fuelValue);
+
+// A furnace recipe's input: the first entry of the output's cost (as the old payout did).
+export const recipeInput = (recipeId) => {
+    const [name, amount] = Object.entries(INGREDIENT_DEFS[recipeId].cost)[0];
+    return { name, amount };
+};
+
+// Work needed for one cycle: one unit per machine per tick, so a single machine
+// takes craftTime / machineSpeed seconds, and n machines take 1/n of that.
+export const cycleWork = (machineType, recipeId) =>
+    secondsToTicks(INGREDIENT_DEFS[recipeId].craftTime / INGREDIENT_DEFS[machineType].machineSpeed);
+
+// How much of the input, and of each fuel, the site can hold.
+export const bufferLimit = (site) => site.machines * BUFFER_PER_MACHINE;
+
+export const isBurner = (machineType) => Boolean(INGREDIENT_DEFS[machineType]?.isBurner);
+
+// Recipes a site of this machine type can be given (only those whose output is unlocked).
+export const availableRecipes = (state, machineType) =>
+    INGREDIENT_DEFS[machineType]?.isFurnace
+        ? FURNACE_RECIPES.filter(name => state.ingredients[name]?.unlocked)
+        : [];
+
+const roomFor = (state, itemName) =>
+    getStorageLimit(state.storage, itemName) - itemCount(state, itemName) - (selectIncoming(state)[itemName] || 0);
+
+// ---------------------------------------------------------------------
+// Tree-clearing (D6, D18)
+// ---------------------------------------------------------------------
+
+// Why the next clearing click can't happen, or null if it can.
+const clearingBlocker = (state) => {
+    if (state.tools.Axe.durability <= 0) return 'Your Axe is broken. You cannot clear trees.';
+    if (roomFor(state, 'Wood') < 1) return 'Wood storage is full. Use or burn some Wood to keep clearing.';
+    return null;
+};
+
+// The player clicks "Clear trees" on a blocked site. One click at a time, like the old single "Get Wood" button.
+export const clearTrees = (siteId) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'blocked' || state.sites.clearing) return;
+
+    const blocker = clearingBlocker(state);
+    if (blocker) {
+        dispatch(addAlert(blocker));
+        return;
+    }
+    // Same delay as "Get Wood", so the axe2 research speeds it up too.
+    dispatch(startClearing({ siteId, ticksNeeded: secondsToTicks(selectMineTime(state, 'Wood')) }));
+};
+
+// Tick step 1: advance the click in progress and, when it completes, pay it out.
+export const advanceTreeClearing = () => (dispatch, getState) => {
+    dispatch(advanceClearing());
+    const { clearing } = getState().sites;
+    if (!clearing || clearing.ticksDone < clearing.ticksNeeded) return;
+
+    // Checked again on completion, as the old "Get Wood" did, in case things changed meanwhile.
+    const blocker = clearingBlocker(getState());
+    if (blocker) {
+        dispatch(addAlert(blocker));
+        dispatch(stopClearing());   // this click doesn't count; earlier clicks are kept (D18)
+        return;
+    }
+    dispatch(decrementDurability({ toolName: 'Axe', amount: 1 }));
+    changeInventory(dispatch, 'Wood', 1);                               // straight into the inventory (D6)
+    dispatch(incrementHarvested({ itemName: 'Wood', amount: 1 }));      // counts for axe2, storage1, copper1 (D17)
+    dispatch(countClearingClick({ treesNeeded: treesForSite(clearing.siteId) }));
+};
+
+// ---------------------------------------------------------------------
+// Purpose, machine type and recipe
+// ---------------------------------------------------------------------
+
+export const chooseMachineType = (siteId, machineType) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'empty') return;
+    if (!INGREDIENT_DEFS[machineType]?.isFurnace || !state.ingredients[machineType]?.unlocked) return;
+    dispatch(setPurpose({ siteId, purpose: 'furnace', machineType }));
+};
+
+// The recipe can only change while nothing of the old recipe is loaded or smelting.
+export const chooseRecipe = (siteId, recipeId) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'active' || site.recipeId === recipeId) return;
+    if (!availableRecipes(state, site.machineType).includes(recipeId)) return;
+    if (site.input > 0 || site.cycle) {
+        dispatch(addAlert('Empty this site\'s input before changing its recipe.'));
+        return;
+    }
+    dispatch(setRecipe({ siteId, recipeId }));
+};
+
+// D8: only an emptied site can be given a new purpose. D18: its output bank must be banked first.
+export const repurposeSite = (siteId) => (dispatch, getState) => {
+    const site = siteOf(getState(), siteId);
+    if (!site || site.status !== 'active') return;
+    if (site.machines > 0 || Object.values(site.inserters).some(n => n > 0)) {
+        dispatch(addAlert('Remove every machine and inserter from this site first.'));
+        return;
+    }
+    if (Object.values(site.output).some(n => n > 0)) {
+        dispatch(addAlert('Bank this site\'s output before repurposing it.'));
+        return;
+    }
+    dispatch(clearPurpose(siteId));
+};
+
+// ---------------------------------------------------------------------
+// Placing and removing machines (the old handleMachineChange pattern)
+// ---------------------------------------------------------------------
+
+export const addMachineToSite = (siteId) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'active') return;
+    const type = site.machineType;
+    if ((state.ingredients[type]?.idleCount || 0) < 1) {
+        dispatch(addAlert(`No idle ${type}s`));   // old alert text
+        return;
+    }
+    const cap = selectSiteMachineCap(state);
+    if (site.machines >= cap) {
+        dispatch(addAlert(`This site is full (${cap} machines).`));
+        return;
+    }
+    dispatch(decrementIngredientIdleCount({ itemName: type, amount: 1 }));
+    dispatch(placeMachine(siteId));
+};
+
+// Removing a machine (D18): the cycle in progress is lost, and anything over the
+// new limit (10 per machine) goes back to the inventory, whole items only.
+export const removeMachineFromSite = (siteId) => (dispatch, getState) => {
+    const site = siteOf(getState(), siteId);
+    if (!site || site.machines < 1) return;
+
+    dispatch(takeMachine(siteId));
+    dispatch(incrementIngredientIdleCount({ itemName: site.machineType, amount: 1 }));
+
+    const limit = (site.machines - 1) * BUFFER_PER_MACHINE;
+    if (site.input > limit) {
+        const excess = site.input - limit;
+        changeInventory(dispatch, recipeInput(site.recipeId).name, Math.floor(excess));
+        dispatch(changeInput({ siteId, amount: -excess }));
+    }
+    for (const [fuelName, amount] of Object.entries(site.fuel)) {
+        if (amount > limit) {
+            changeInventory(dispatch, fuelName, Math.floor(amount - limit));   // the part-burnt fraction is lost
+            dispatch(changeFuel({ siteId, fuelName, amount: -(amount - limit) }));
+        }
+    }
+};
+
+// ---------------------------------------------------------------------
+// Loading and banking (the old addItem and handleBank)
+// ---------------------------------------------------------------------
+
+// "Add X": move one item from the inventory into the site's input or fuel.
+export const loadSite = (siteId, itemName) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'active') return;
+
+    const isInput = site.recipeId && recipeInput(site.recipeId).name === itemName;
+    const isFuel = !isInput && isBurner(site.machineType) && FUELS.includes(itemName);
+    if (!isInput && !isFuel) return;
+
+    if (itemCount(state, itemName) < 1) {
+        dispatch(addAlert(`Not enough ${itemName}`));
+        return;
+    }
+    const loaded = isInput ? site.input : (site.fuel[itemName] || 0);
+    if (loaded >= bufferLimit(site)) {
+        dispatch(addAlert(`Cannot add more ${itemName}, limit reached.`));
+        return;
+    }
+    changeInventory(dispatch, itemName, -1);
+    dispatch(isInput
+        ? changeInput({ siteId, amount: 1 })
+        : changeFuel({ siteId, fuelName: itemName, amount: 1 }));
+};
+
+// Click the site's output bank: move what fits into the inventory; the rest stays.
+export const bankSiteOutput = (siteId, itemName) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    const waiting = site?.output[itemName] || 0;
+    if (waiting < 1) return;
+
+    const room = roomFor(state, itemName);
+    if (room < 1) {
+        dispatch(addAlert(`${itemName} is full.`));
+        return;
+    }
+    const amount = Math.min(waiting, room);
+    changeInventory(dispatch, itemName, amount);
+    dispatch(changeOutput({ siteId, itemName, amount: -amount }));
+};
+
+// ---------------------------------------------------------------------
+// machineStep: tick step 5, one function for every site machine
+// ---------------------------------------------------------------------
+
+// Can a new cycle start? Copied from the old checkProduction: machines placed, room in
+// the output bank, enough input, and fuel (burner) or nothing (electric; power is Phase 9).
+const fuelToBurn = (site) => FUELS.find(name => (site.fuel[name] || 0) > 0);
+
+// Is there room in the site's bank for one more cycle's output?
+const roomLeft = (state, site) => !site.recipeId ||
+    (site.output[site.recipeId] || 0) + (INGREDIENT_DEFS[site.recipeId].multiplier || 1)
+        <= getStorageLimit(state.storage, site.recipeId);
+
+const canStart = (state, site) => {
+    if (site.machines < 1 || !site.recipeId) return false;
+    if (!roomLeft(state, site)) return false;
+    if (site.input < recipeInput(site.recipeId).amount) return false;
+    if (isBurner(site.machineType) && !fuelToBurn(site)) return false;
+    return true;
+};
+
+// The machine's glow, as in the old game (MachineOnSite's `animation` state, styled in App.css):
+//   'active'     green: smelting
+//   'outputFull' amber: the site's bank has no room
+//   'inputReq'   flashing red: not enough input (or no recipe chosen)
+//   'fuelReq'    flashing red: no fuel
+//   ''           no machines placed: no glow
+export const siteStatus = (state, site) => {
+    if (site.machines < 1) return '';
+    if (site.cycle) return 'active';
+    // Same order as the old checkProduction: output room, then input, then fuel.
+    if (!roomLeft(state, site)) return 'outputFull';
+    if (!site.recipeId || site.input < recipeInput(site.recipeId).amount) return 'inputReq';
+    if (isBurner(site.machineType) && !fuelToBurn(site)) return 'fuelReq';
+    return 'active';
+};
+
+export const machineStep = (siteId) => (dispatch, getState) => {
+    let site = siteOf(getState(), siteId);
+    if (site.status !== 'active') return;
+
+    if (site.cycle) {
+        dispatch(advanceCycle(siteId));
+        site = siteOf(getState(), siteId);
+        if (site.cycle.work < cycleWork(site.machineType, site.recipeId)) return;
+        // Finished: pay out into the site's bank.
+        dispatch(changeOutput({ siteId, itemName: site.recipeId, amount: INGREDIENT_DEFS[site.recipeId].multiplier || 1 }));
+        dispatch(endCycle(siteId));
+        site = siteOf(getState(), siteId);
+    }
+
+    // Start the next cycle straight away (as the old payout called checkProduction).
+    // Its input and fuel are taken now, so they are lost if a machine is removed mid-cycle (D18).
+    if (!canStart(getState(), site)) return;
+    dispatch(changeInput({ siteId, amount: -recipeInput(site.recipeId).amount }));
+    if (isBurner(site.machineType)) {
+        const fuelName = fuelToBurn(site);
+        dispatch(changeFuel({ siteId, fuelName, amount: -1 / defOf(fuelName).fuelValue }));   // Wood 0.5, Coal 0.25
+    }
+    dispatch(startCycle(siteId));
+};
+
+export const advanceSites = () => (dispatch, getState) => {
+    for (const site of getState().sites.list) {
+        dispatch(machineStep(site.id));
+    }
+};

@@ -80,9 +80,9 @@
 | `CraftQueue.jsx` | Queue display and cancel clicks | ✅ Rewritten: tiles drawn from the jobs, progress from state, click/right-click cancel | **Done** (Phase 4) | The grouping idea was kept. |
 | `Debug.jsx` | Debug toggle button | Works | **Keep**, extend (Phase 3) | Pause, step and speed controls go here. |
 | `Messages.jsx`, `AudioPlayer.jsx` | Alert list and sound | Expect props that `App.js` doesn't pass | **Fix** (Phase 1): read from the store | Components should get global data from the store, not by guessing at props. |
-| `Site.jsx`, `Sites.jsx` | 3×3 grid; purpose → type menu held in local `useState` | UI works; nothing is saved | **Keep UI**, move state into Redux (Phase 6) | State that other systems need (the tick, saves) must live in the store. |
+| `Site.jsx`, `Sites.jsx` | 3×3 grid; purpose → type menu held in local `useState` | ✅ Phase 6: one row of 3 sites from `sitesSlice` (saved). Blocked, empty and active (furnace) views. | **Done** (Phase 6) | State that other systems need (the tick, saves) must live in the store. |
 | `Site.css`, `Sites.css` | Styles | — | **Keep** | — |
-| `Machines.jsx` | Wrapper that renders `pre-redux/MachineOnSite` | Not rendered | **Scrap** (Phase 6) | Replaced by `machineStep` and the Site UI. |
+| `Machines.jsx` | Wrapper that renders `pre-redux/MachineOnSite` | Not rendered; superseded by `machineStep` and `Site.jsx` | **Scrap** (Phase 6; can be deleted, or kept for Phase 7 drill reference) | Replaced by `machineStep` and the Site UI. |
 | `RepairTools.jsx` | Repair list | ✅ Rewritten on Redux, rendered (no longer imports from `pre-redux/`) | **Done** (Phase 5) | — |
 | `Images/images.js` | Name → sprite map | Works. Water is missing. | **Keep** + placeholder fallback (Phase 2, D10) | Missing sprites shouldn't break the UI. |
 | `Images/unsorted-images/` | About 200 32px sprites | Unused | Leave alone (D10) | The user decides which to wire in. |
@@ -105,7 +105,7 @@
 
 | File | Purpose | Verdict | Notes to keep |
 |---|---|---|---|
-| `MachineOnSite.jsx` (533) | A furnace or drill on a patch: +/- machines, manual add of input and fuel, `checkProduction`, `payout`, timers | **Overhaul** → `machineStep` (Phase 6/7) | See **Business rules** below. |
+| `MachineOnSite.jsx` (533) | A furnace or drill on a patch: +/- machines, manual add of input and fuel, `checkProduction`, `payout`, timers | **Overhaul** → `machineStep`. ✅ Furnace half ported in Phase 6 (`features/sites/sitesThunks.js`); drills in Phase 7 | See **Business rules** below. |
 | `InserterOnSite.jsx` (665) | Inserters attached to *one machine*: `checkInserter`, fuel, payout, undeploy | **Overhaul** (Phase 7, D5: attach to site or patch) | Undeploy pattern at lines 570–623. |
 | `Inserters.jsx` | Inserter list for a machine | **Scrap** (Phase 7) | — |
 | `Bus.jsx` (446), `BusLane.jsx` | Belt lanes moving bank items to the inventory: `addBelt`, `sortLanes`, load and unload lane | **Review** (Phase 7, Q7.3) | The **purpose stays** (D5). The lane structure may change. |

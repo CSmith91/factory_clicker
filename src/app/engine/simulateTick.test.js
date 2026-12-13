@@ -3,6 +3,7 @@ import { simulateTick, simulateTicks } from './simulateTick';
 import { startMining } from '../features/patches/patchesThunks';
 import { incrementBankCount } from '../features/patches/patchesSlice';
 import { serialize, mergeSaved } from '../persistence';
+import { decrementDurability } from '../features/tools/toolsSlice';
 
 describe('manual mining driven by the tick', () => {
   test('Stone takes 1 s = 20 ticks, then lands in the bank with the usual tool and patch rules', () => {
@@ -24,18 +25,25 @@ describe('manual mining driven by the tick', () => {
 
   test('clicking again while mining does not restart or double up', () => {
     const store = makeStore();
-    store.dispatch(startMining('Wood'));
+    store.dispatch(startMining('Stone'));
     store.dispatch(simulateTicks(5));
-    store.dispatch(startMining('Wood'));
-    expect(store.getState().patches.mining['Wood'].ticksDone).toBe(5);
+    store.dispatch(startMining('Stone'));
+    expect(store.getState().patches.mining['Stone'].ticksDone).toBe(5);
   });
 
   test('two ores can be mined at the same time', () => {
     const store = makeStore();
-    store.dispatch(startMining('Wood'));    // 10 ticks
-    store.dispatch(startMining('Stone'));   // 20 ticks
+    store.dispatch(startMining('Stone'));      // 20 ticks
+    store.dispatch(startMining('Iron Ore'));   // 20 ticks
     store.dispatch(simulateTicks(20));
-    expect(store.getState().patches.banks).toEqual({ Wood: 1, Stone: 1 });
+    expect(store.getState().patches.banks).toEqual({ Stone: 1, 'Iron Ore': 1 });
+  });
+
+  test('a broken Pickaxe stops mining from starting at all (no fake mine, no wipe)', () => {
+    const store = makeStore();
+    store.dispatch(decrementDurability({ toolName: 'Pickaxe', amount: 100 }));
+    store.dispatch(startMining('Stone'));
+    expect(store.getState().patches.mining['Stone']).toBeUndefined();
   });
 
   test('a full bank stops mining from starting', () => {

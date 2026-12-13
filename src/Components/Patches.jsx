@@ -8,7 +8,7 @@ import { getImage } from './Images/images';
 
 
 // Import selectors and thunks
-import { selectOres, selectStorage, selectBanks, getStorageLimit } from '../app/selectors';
+import { selectOres, selectStorage, selectBanks, getStorageLimit, selectAnySiteBlocked } from '../app/selectors';
 import { bankItem } from '../app/features/patches/patchesThunks';
 
 const Patches = () => {
@@ -18,6 +18,7 @@ const Patches = () => {
     const ores = useSelector(selectOres);
     const banks = useSelector(selectBanks);
     const storage = useSelector(selectStorage);
+    const treesRemain = useSelector(selectAnySiteBlocked);   // D7: the Wood patch is hidden until every site is cleared
     const isStorageFull = (itemName) => (banks[itemName] || 0) >= getStorageLimit(storage, itemName);
 
 
@@ -25,7 +26,7 @@ const Patches = () => {
         <div>
             <h2>Resource Patches</h2>
             {Object.entries(ores)
-            .filter(([_, oreData]) => oreData.unlocked)
+            .filter(([oreName, oreData]) => oreData.unlocked && !(oreName === 'Wood' && treesRemain))
             .map(([oreName, oreData]) => (
             <div key={oreName + 'HarvestDiv'}>
                 <h3>{oreName}</h3>

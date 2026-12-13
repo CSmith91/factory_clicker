@@ -9,6 +9,8 @@ import { addAlert } from './app/features/notifications/notificationsSlice';
 import { unlock, incrementIngredientCount } from './app/features/ingredients/ingredientsSlice';
 import { incrementOreCount } from './app/features/ores/oresSlice';
 import { unlockItem } from './app/features/research/researchSlice';
+import { decrementDurability } from './app/features/tools/toolsSlice';
+import { fillFraction } from './Components/progress';
 
 beforeAll(() => {
   // jsdom can't play audio. A plain function is used, because CRA resets jest.fn stubs between tests.
@@ -38,25 +40,79 @@ test('renders the main sections and the game loop runs at 20 ticks per second', 
   expect(store.getState().game.tickCount).toBe(20);
 });
 
-test('mine wood by hand, then bank it into the inventory', () => {
+test('clear trees on a blocked site: Wood goes straight into the inventory (D6)', () => {
   const store = startGame();
-  fireEvent.click(screen.getByText('Get Wood'));
-  expect(store.getState().patches.mining['Wood']).toEqual({ ticksDone: 0, ticksNeeded: 10 });   // 0.5 s = 10 ticks
-  act(() => { jest.advanceTimersByTime(600); });    // Wood takes 0.5 s
-  expect(store.getState().patches.banks['Wood']).toBe(1);
-  expect(store.getState().tools.Axe.durability).toBe(99.5);  // Axe wears 0.5 per use
-
-  fireEvent.click(screen.getByAltText('Wood Img'));
-  expect(store.getState().ores['Wood'].count).toBe(1);
-  expect(store.getState().patches.banks['Wood']).toBe(0);
+  expect(screen.queryByText('Get Wood')).not.toBeInTheDocument();   // D7: no Wood patch while trees remain
+  expect(screen.queryByText('Find Wood')).not.toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Clear trees' })[0]);   // site 2
+  expect(store.getState().sites.clearing).toEqual({ siteId: 2, ticksDone: 0, ticksNeeded: 10 });   // 0.5 s, like Get Wood
+  act(() => { jest.advanceTimersByTime(600); });
+  const s = store.getState();
+  expect(s.ores['Wood'].count).toBe(1);
+  expect(s.ores['Wood'].harvested).toBe(1);
+  expect(s.tools.Axe.durability).toBe(99.5);  // Axe wears 0.5 per use
+  expect(screen.getByText('Trees left: 112')).toBeInTheDocument();   // site 2 needs 113 (D18)
 });
 
-test('sites menu opens and shows furnace types', () => {
-  startGame();
+test('mine stone by hand, then bank it into the inventory', () => {
+  const store = startGame();
+  fireEvent.click(screen.getByText('Get Stone'));
+  expect(store.getState().patches.mining['Stone']).toEqual({ ticksDone: 0, ticksNeeded: 20 });   // 1 s = 20 ticks
+  act(() => { jest.advanceTimersByTime(1100); });
+  expect(store.getState().patches.banks['Stone']).toBe(1);
+  expect(store.getState().tools.Pickaxe.durability).toBe(99);
+
+  fireEvent.click(screen.getByAltText('Stone Img'));
+  expect(store.getState().ores['Stone'].count).toBe(1);
+  expect(store.getState().patches.banks['Stone']).toBe(0);
+});
+
+test('a broken tool makes its buttons inert, with a tooltip saying why', () => {
+  const store = startGame();
+  act(() => {
+    store.dispatch(decrementDurability({ toolName: 'Pickaxe', amount: 100 }));
+    store.dispatch(decrementDurability({ toolName: 'Axe', amount: 200 }));
+  });
+  const stone = screen.getByRole('button', { name: 'Get Stone' });
+  expect(stone).toBeDisabled();
+  expect(stone).toHaveClass('inert');
+  expect(stone).toHaveAttribute('title', 'Your Pickaxe is broken. Repair it to mine Stone.');
+  const clear = screen.getAllByRole('button', { name: 'Clear trees' })[0];
+  expect(clear).toBeDisabled();
+  expect(clear).toHaveClass('inert');
+  fireEvent.click(stone);
+  expect(store.getState().patches.mining['Stone']).toBeUndefined();
+  expect(store.getState().notifications.messages).toHaveLength(0);   // no warning spam
+});
+
+test('progress fills aim one tick ahead, so the last tick draws 100%', () => {
+  expect(fillFraction(19, 20)).toBe(1);   // was 95% for a 20-tick mine
+  expect(fillFraction(4, 5)).toBe(1);     // was 80% for tree-clearing after axe2
+  expect(fillFraction(0, 20)).toBe(0.05);
+});
+
+test('Reset game button is always shown and asks before wiping', () => {
+  const store = startGame();
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  act(() => { store.dispatch(incrementOreCount({ itemName: 'Stone', amount: 3 })); });
+  fireEvent.click(screen.getByRole('button', { name: 'Reset game' }));
+  expect(confirm).toHaveBeenCalled();
+  expect(store.getState().ores['Stone'].count).toBe(3);   // cancelled: nothing happens
+  confirm.mockRestore();
+});
+
+test('sites menu opens and shows only unlocked furnace types', () => {
+  const store = startGame();
   fireEvent.click(screen.getByText('Site #1'));
   expect(screen.getByText('Select Function:')).toBeInTheDocument();
   fireEvent.click(screen.getByText('Furnace'));
+  expect(screen.getByText('No furnace unlocked yet.')).toBeInTheDocument();
+  act(() => { store.dispatch(unlock({ itemName: 'Stone Furnace' })); });
   expect(screen.getByText('Stone Furnace', { selector: 'li' })).toBeInTheDocument();   // the Research panel also says "Stone Furnace"
+  expect(screen.queryByText('Steel Furnace', { selector: 'li' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Stone Furnace', { selector: 'li' }));
+  expect(store.getState().sites.list[0]).toMatchObject({ status: 'active', purpose: 'furnace', machineType: 'Stone Furnace' });
+  expect(screen.getByText('Site #1: Stone Furnace')).toBeInTheDocument();
 });
 
 test('research panel: the first research is shown, and researching it reveals the next', () => {

@@ -1,0 +1,142 @@
+import { createSlice } from '@reduxjs/toolkit';
+import { STARTING_SITES } from '../../../data/sites';
+
+// =====================================================================
+// SITES (Phase 6): the Sectors grid where furnaces (and later assemblers
+// and power) are placed. Only what changes during play lives here; the
+// balance numbers are in src/data/sites.js. This slice is saved.
+//
+// A site:
+//   status:        'blocked' (trees) → 'empty' (cleared, no purpose) → 'active' (has a purpose)
+//   clearProgress: tree-clearing clicks made so far (kept if clearing stops, D18)
+//   purpose:       'furnace' (assembler and power come in later phases)
+//   machineType:   e.g. 'Stone Furnace'; one type per site (D18)
+//   machines:      how many are placed on the site
+//   recipeId:      the item the site makes, e.g. 'Iron Plate'; one recipe per site (D18)
+//   inserters:     { 'Burner Inserter': 2 } (Phase 7)
+//   input:         how much of the recipe's input is loaded
+//   fuel:          { Wood: 3.5, Coal: 2 } loaded fuel (fractions are fuel already part-burnt)
+//   output:        { 'Iron Plate': 4 } made and waiting in the site's bank
+//   cycle:         null, or { work } for the smelt in progress. Its input and fuel are
+//                  already taken, so removing a machine mid-cycle loses them (Q6.3).
+//                  Each tick adds one unit of work per machine placed.
+// =====================================================================
+
+export const newSite = ({ id, blocked }) => ({
+    id,
+    status: blocked ? 'blocked' : 'empty',
+    clearProgress: 0,
+    purpose: null,
+    machineType: null,
+    machines: 0,
+    recipeId: null,
+    inserters: {},
+    input: 0,
+    fuel: {},
+    output: {},
+    cycle: null,
+});
+
+const initialState = {
+    list: STARTING_SITES.map(newSite),
+    clearing: null,   // the tree-clearing click in progress: { siteId, ticksDone, ticksNeeded }
+};
+
+const findSite = (state, siteId) => state.list.find(site => site.id === siteId);
+
+// Avoid floating-point dust (0.1 + 0.2 style) building up in fuel amounts.
+const tidy = (n) => Math.round(n * 1e9) / 1e9;
+
+const sitesSlice = createSlice({
+    name: 'sites',
+    initialState,
+    reducers: {
+        // --- Tree-clearing (D6) ---
+        startClearing: (state, action) => {
+            const { siteId, ticksNeeded } = action.payload;
+            state.clearing = { siteId, ticksDone: 0, ticksNeeded };
+        },
+        advanceClearing: (state) => {
+            if (state.clearing) state.clearing.ticksDone += 1;
+        },
+        // The click finished and counted. treesNeeded comes from src/data/sites.js.
+        countClearingClick: (state, action) => {
+            const { treesNeeded } = action.payload;
+            const site = findSite(state, state.clearing.siteId);
+            site.clearProgress += 1;
+            if (site.clearProgress >= treesNeeded) site.status = 'empty';
+            state.clearing = null;
+        },
+        // The click finished but couldn't count (Axe broken, Wood full). Progress so far is kept (D18).
+        stopClearing: (state) => {
+            state.clearing = null;
+        },
+
+        // --- Purpose, type and recipe ---
+        setPurpose: (state, action) => {
+            const { siteId, purpose, machineType } = action.payload;
+            const site = findSite(state, siteId);
+            site.status = 'active';
+            site.purpose = purpose;
+            site.machineType = machineType;
+        },
+        setRecipe: (state, action) => {
+            const { siteId, recipeId } = action.payload;
+            findSite(state, siteId).recipeId = recipeId;
+        },
+        // Back to an empty site (D8). The thunk checks it really is empty first.
+        clearPurpose: (state, action) => {
+            const site = findSite(state, action.payload);
+            Object.assign(site, newSite({ id: site.id, blocked: false }), { clearProgress: site.clearProgress });
+        },
+
+        // --- Machines ---
+        placeMachine: (state, action) => {
+            findSite(state, action.payload).machines += 1;
+        },
+        // Removing any machine loses the cycle in progress (D18). The thunk refunds what is over the new limit.
+        takeMachine: (state, action) => {
+            const site = findSite(state, action.payload);
+            site.machines -= 1;
+            site.cycle = null;
+        },
+
+        // --- Buffers ---
+        changeInput: (state, action) => {
+            const { siteId, amount } = action.payload;
+            findSite(state, siteId).input += amount;
+        },
+        changeFuel: (state, action) => {
+            const { siteId, fuelName, amount } = action.payload;
+            const site = findSite(state, siteId);
+            site.fuel[fuelName] = Math.max(0, tidy((site.fuel[fuelName] || 0) + amount));
+        },
+        changeOutput: (state, action) => {
+            const { siteId, itemName, amount } = action.payload;
+            const site = findSite(state, siteId);
+            site.output[itemName] = (site.output[itemName] || 0) + amount;
+        },
+
+        // --- The machine cycle (machineStep in sitesThunks.js) ---
+        startCycle: (state, action) => {
+            findSite(state, action.payload).cycle = { work: 0 };
+        },
+        advanceCycle: (state, action) => {
+            const site = findSite(state, action.payload);
+            if (site.cycle) site.cycle.work += site.machines;
+        },
+        endCycle: (state, action) => {
+            findSite(state, action.payload).cycle = null;
+        },
+    },
+});
+
+export const {
+    startClearing, advanceClearing, countClearingClick, stopClearing,
+    setPurpose, setRecipe, clearPurpose,
+    placeMachine, takeMachine,
+    changeInput, changeFuel, changeOutput,
+    startCycle, advanceCycle, endCycle,
+} = sitesSlice.actions;
+
+export default sitesSlice.reducer;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { fillFraction } from './progress';
 import { getImage } from './Images/images';
 import { cancelCraft, craftTicks } from '../app/features/crafting/craftingThunks';
 import { multiplierOf } from '../app/features/crafting/planner';
@@ -32,7 +33,7 @@ const buildTiles = (jobs) => {
         count: craftsLeft * multiplierOf(step.item),
         isFinal, stackable, bulk: job.bulk,
         jobIds: [job.id],
-        progress: isCurrent ? job.ticksDone / craftTicks(step.item) : 0,
+        progress: isCurrent ? fillFraction(job.ticksDone, craftTicks(step.item)) : 0,   // aims one tick ahead so it reaches 100%
         job,
       });
     });

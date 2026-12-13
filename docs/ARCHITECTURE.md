@@ -41,11 +41,11 @@ Today the two are mixed together inside `oresSlice` and `ingredientsSlice`. Sepa
 
 Durations are converted with `secondsToTicks` (rounded up). Each tick runs the following **in this order**:
 
-1. **Player actions in progress**: mining clicks, tree-clearing clicks, "Find Wood". Advance their progress and pay out when complete.
+1. **Player actions in progress**: mining clicks (including "Find Wood") and tree-clearing clicks (Phase 6, built: `advanceTreeClearing`). Advance their progress and pay out when complete.
 2. **Hand-craft queue** (Phase 4, built): advance the first job by one tick. When a craft finishes, move to the next craft or group; a final craft hands the product (× multiplier) to the player; when the job ends, its surplus is handed over too.
 3. **Power** (Phase 9): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters**: move items from the inventory into the input and fuel buffers of their site or patch.
-5. **Machines**: run `machineStep` for every patch drill and every active site.
+5. **Machines**: run `machineStep` for every active site (Phase 6, built: `advanceSites`), and later every patch drill (Phase 7).
 6. **Belts**: move items from bank buffers into the inventory.
 7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
 8. `tickCount += 1`.
@@ -61,24 +61,27 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 
 ## 4. Models (proposed shapes)
 
-### Site
+### Site (Phase 6, built)
 ```js
+// state.sites = { list: [site, …], clearing: { siteId: 2, ticksDone: 3, ticksNeeded: 10 } | null }
 {
   id: 2,
-  status: 'blocked',            // 'blocked' | 'empty' | 'active'
-  clearProgress: 37,            // clicks made of the 100 needed (D6)
-  clearing: { progress: 0.4 },  // the click in progress (0–1), or null
-  purpose: null,                // 'furnace' | 'assembler' | 'power' (locked once set; D8)
-  machineType: null,            // e.g. 'Stone Furnace'
-  machines: 0,                  // how many are placed (one type per site, pending Q6.4)
-  recipeId: null,               // e.g. 'iron-plate'
-  inserters: {},                // { 'Burner Inserter': 2 } (D5)
-  buffers: { input: {}, fuel: {}, output: {} },
-  progress: 0,                  // 0–1 through the current cycle
+  status: 'active',             // 'blocked' → 'empty' → 'active'
+  clearProgress: 113,           // tree-clearing clicks made; site n needs treesForSite(n) (D18)
+  purpose: 'furnace',           // assembler and power come in Phases 8–9
+  machineType: 'Stone Furnace', // one type per site (D18)
+  machines: 3,                  // max selectSiteMachineCap (10 for now, upgradeable later)
+  recipeId: 'Iron Plate',       // one recipe per site; input = first entry of its cost
+  inserters: {},                // Phase 7 (D5)
+  input: 12,                    // up to 10 × machines
+  fuel: { Wood: 3.5, Coal: 2 }, // each up to 10 × machines; fractions are part-burnt fuel
+  output: { 'Iron Plate': 4 },  // the site's bank; click it to bank (belts in Phase 7)
+  cycle: { work: 40 },          // or null. Its input and fuel were taken when it started.
 }
 ```
-- **Repurposing (D8)** is allowed only when `machines === 0` and `inserters` is empty.
-- **Removal mid-cycle** follows the outcome of Q6.3.
+- Balance numbers (starting layout, tree formula, machine cap, buffer size, Find Wood ×2, furnace recipes) live in `src/data/sites.js`.
+- **Removing a machine** loses the cycle in progress and refunds anything over the new limit, whole items only (D18).
+- **Repurposing (D8)** is allowed only with 0 machines, 0 inserters and an empty output bank.
 
 ### Patch (ore)
 ```js
@@ -93,13 +96,16 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
   inputs: { 'Iron Ore': 1 }, outputs: { 'Iron Plate': 1 } }
 ```
 
-### `machineStep(location, machineDef, recipe, ctx)`
+### `machineStep(siteId)` (Phase 6, built for furnaces)
 ```
-rate = machineDef.speed × count × (electric ? ctx.powerSatisfaction : 1)
-if (!running) start only if: count > 0, inputs present, fuel or power present, output has room (reserve pendingOutput)
-progress += rate × TICK_SECONDS / recipe.time
-when progress ≥ 1: consume inputs and fuel → add outputs → progress −= 1
+work needed = secondsToTicks(recipe.craftTime / machine.machineSpeed)     // e.g. Iron Plate in a Stone Furnace: 64
+each tick:   cycle.work += machines                                       // n machines finish n× faster (as the old timer did)
+when work ≥ needed: output += multiplier; cycle ends
+then, if no cycle: start one only if machines > 0, input ≥ recipe amount, fuel > 0 (burner),
+                   and output + multiplier ≤ the item's storage limit.
+                   Starting takes the input and 1 / fuelValue of the first fuel (Wood 0.5, Coal 0.25).
 ```
+Power (Phase 9) will scale the work added per tick by `satisfaction` for electric machines.
 It is one function for every furnace, drill, assembler and boiler.
 
 ### Craft job (Phase 4, built)

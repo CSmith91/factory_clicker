@@ -1,93 +1,200 @@
 import React, { useState } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import './Site.css';
 import { getImage } from './Images/images';
+import { TICK_MS } from '../app/engine/constants';
+import { getStorageLimit, selectSiteMachineCap } from '../app/selectors';
+import { INGREDIENT_DEFS } from '../data/items';
+import { treesForSite } from '../data/sites';
+import { fillFraction } from './progress';
+import {
+    clearTrees, chooseMachineType, chooseRecipe, repurposeSite,
+    addMachineToSite, removeMachineFromSite, loadSite, bankSiteOutput,
+    FUELS, recipeInput, cycleWork, bufferLimit, isBurner, availableRecipes, siteStatus,
+} from '../app/features/sites/sitesThunks';
 
-const Site = ({ siteIndex }) => {
+// One site in the Sectors grid. What it shows depends on its status:
+// blocked (trees to clear) → empty (choose what to build) → active (a furnace site).
+const Site = ({ siteId }) => {
+    const site = useSelector(state => state.sites.list.find(s => s.id === siteId));
+    if (site.status === 'blocked') return <BlockedSite site={site} />;
+    if (site.status === 'empty') return <EmptySite site={site} />;
+    return <FurnaceSite site={site} />;
+};
+
+// ---------------------------------------------------------------------
+// Blocked: clear the trees, one click at a time (D6)
+// ---------------------------------------------------------------------
+const BlockedSite = ({ site }) => {
+    const dispatch = useDispatch();
+    const clearing = useSelector(state => state.sites.clearing);
+    const axeBroken = useSelector(state => state.tools.Axe.durability <= 0);
+    const isMine = clearing?.siteId === site.id;
+    const progress = isMine ? fillFraction(clearing.ticksDone, clearing.ticksNeeded) : 0;
+    // Inert (no press, no colour change) while the Axe is broken or another site is being cleared.
+    const inert = !isMine && (axeBroken || Boolean(clearing));
+    const treesLeft = treesForSite(site.id) - site.clearProgress;
+
+    return (
+        <div className="site-tile">
+            <p className="site-tile-title">Site #{site.id}</p>
+            <p>Trees left: {treesLeft}</p>
+            <button
+                className={`mine-button ${inert ? 'inert' : ''}`}
+                onClick={() => dispatch(clearTrees(site.id))}
+                disabled={Boolean(clearing) || axeBroken}   // one Axe, one click at a time
+                title={axeBroken ? 'Your Axe is broken. Repair it to clear trees.' : undefined}
+                style={isMine ? {
+                    backgroundPosition: `0 ${progress * 100}%`,
+                    transition: `background-position ${TICK_MS}ms linear`,
+                } : undefined}
+            >
+                Clear trees
+            </button>
+        </div>
+    );
+};
+
+// ---------------------------------------------------------------------
+// Empty: choose a purpose, then a machine type. Only unlocked types are offered.
+// ---------------------------------------------------------------------
+const FURNACE_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isFurnace);
+
+const EmptySite = ({ site }) => {
+    const dispatch = useDispatch();
     const [menuOpen, setMenuOpen] = useState(false);
-    const [selectedOption, setSelectedOption] = useState(null);
-    const [finalOption, setFinalOption] = useState(null); // NEW state
+    const [purpose, setPurposeChoice] = useState(null);
+    const unlockedFurnaces = useSelector(
+        state => FURNACE_TYPES.filter(name => state.ingredients[name]?.unlocked),
+        (a, b) => a.join() === b.join()
+    );
 
     const toggleMenu = () => {
-        // Only allow opening the menu if nothing is assigned yet
-        if (!finalOption) {
-            setMenuOpen((prev) => !prev);
-            setSelectedOption(null);
-        }
-    };
-
-    const handleOptionClick = (option) => {
-        setSelectedOption(option);
-    };
-
-    const handleSubOptionClick = (option) => {
-        setFinalOption(option);  // Store selected suboption
-        setMenuOpen(false);      // Close the popup
-    };
-
-    const renderSubOptions = () => {
-        switch (selectedOption) {
-            case 'Furnace':
-                return (
-                    <div className="sub-menu">
-                        <ul>
-                            <li onClick={() => handleSubOptionClick('Stone Furnace')}>Stone Furnace</li>
-                            <li onClick={() => handleSubOptionClick('Steel Furnace')}>Steel Furnace</li>
-                            <li onClick={() => handleSubOptionClick('Electric Furnace')}>Electric Furnace</li>
-                        </ul>
-                    </div>
-                );
-            case 'Assembler':
-                return (
-                    <div className="sub-menu">
-                        <ul>
-                            <li onClick={() => handleSubOptionClick('basic_assembler')}>Basic Assembler</li>
-                        </ul>
-                    </div>
-                );
-            case 'Power Plant':
-                return (
-                    <div className="sub-menu">
-                        <ul>
-                            <li onClick={() => handleSubOptionClick('steam_boiler')}>Steam Boiler</li>
-                        </ul>
-                    </div>
-                );
-            default:
-                return null;
-        }
+        setMenuOpen(open => !open);
+        setPurposeChoice(null);
     };
 
     return (
         <div className="site-tile" onClick={toggleMenu}>
-            {finalOption ? (
-                <img
-                    src={getImage(finalOption)}
-                    alt={finalOption}
-                    className="site-image"
-                    style={{ width: '64px', height: '64px' }}
-                />
-            ) : (
-                <p>Site #{siteIndex + 1}</p>
-            )}
+            <p>Site #{site.id}</p>
 
             {menuOpen && (
                 <div className="menu-popup" onClick={(e) => e.stopPropagation()}>
-                    {!selectedOption ? (
+                    {!purpose ? (
                         <>
                             <p>Select Function:</p>
                             <ul>
-                                <li onClick={() => handleOptionClick('Furnace')}>Furnace</li>
-                                <li onClick={() => handleOptionClick('Assembler')}>Assembler</li>
-                                <li onClick={() => handleOptionClick('Power Plant')}>Power</li>
+                                <li onClick={() => setPurposeChoice('Furnace')}>Furnace</li>
+                                {/* No assembler or power machines exist in the data yet (Phases 8 and 9) */}
+                                <li className="menu-disabled">Assembler (later)</li>
+                                <li className="menu-disabled">Power (later)</li>
                             </ul>
                         </>
                     ) : (
                         <>
-                            <button onClick={() => setSelectedOption(null)}>← Back</button>
-                            {renderSubOptions()}
+                            <button onClick={() => setPurposeChoice(null)}>← Back</button>
+                            <div className="sub-menu">
+                                {unlockedFurnaces.length === 0 ? (
+                                    <p>No furnace unlocked yet.</p>
+                                ) : (
+                                    <ul>
+                                        {unlockedFurnaces.map(name => (
+                                            <li key={name} onClick={() => dispatch(chooseMachineType(site.id, name))}>{name}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
                         </>
                     )}
                 </div>
+            )}
+        </div>
+    );
+};
+
+// ---------------------------------------------------------------------
+// Active: a furnace site
+// ---------------------------------------------------------------------
+const FurnaceSite = ({ site }) => {
+    const dispatch = useDispatch();
+    const type = site.machineType;
+    const cap = useSelector(selectSiteMachineCap);
+    const idle = useSelector(state => state.ingredients[type]?.idleCount || 0);
+    const recipes = useSelector(state => availableRecipes(state, type), (a, b) => a.join() === b.join());
+    const unlockedFuels = useSelector(state => FUELS.filter(name => state.ores[name]?.unlocked ?? state.ingredients[name]?.unlocked),
+        (a, b) => a.join() === b.join());
+    const storage = useSelector(state => state.storage);
+    const glow = useSelector(state => siteStatus(state, site));
+
+    const limit = bufferLimit(site);
+    const input = site.recipeId ? recipeInput(site.recipeId) : null;
+    const progress = site.cycle ? Math.min(1, site.cycle.work / cycleWork(type, site.recipeId)) : 0;
+    // The site's bank: the current recipe's output, plus anything left from an earlier recipe.
+    const bankItems = [...new Set([site.recipeId, ...Object.keys(site.output)])]
+        .filter(name => name && (name === site.recipeId || site.output[name] > 0));
+
+    return (
+        <div className="site-tile site-active">
+            <p className="site-tile-title">Site #{site.id}: {type}</p>
+            {/* The old game's glow: green smelting, amber bank full, flashing red input or fuel needed */}
+            <div className={`machineOnSite ${glow}`}>
+                <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
+            </div>
+
+            <div className="site-row">
+                <button aria-label={`Remove ${type}`} onClick={() => dispatch(removeMachineFromSite(site.id))}>{'<'}</button>
+                <span>{site.machines} / {cap} placed ({idle} idle)</span>
+                <button aria-label={`Add ${type}`} onClick={() => dispatch(addMachineToSite(site.id))}>{'>'}</button>
+            </div>
+
+            <div className="site-row">
+                {recipes.length === 0 && <span>No recipe unlocked yet.</span>}
+                {recipes.map(name => (
+                    <button
+                        key={name}
+                        className={name === site.recipeId ? 'recipe-chosen' : undefined}
+                        aria-pressed={name === site.recipeId}
+                        onClick={() => dispatch(chooseRecipe(site.id, name))}
+                    >
+                        {name}
+                    </button>
+                ))}
+            </div>
+
+            {input && (
+                <div className="site-row">
+                    <span>{input.name}: {site.input} / {limit}</span>
+                    <button onClick={() => dispatch(loadSite(site.id, input.name))}>Add {input.name}</button>
+                </div>
+            )}
+            {isBurner(type) && unlockedFuels.map(fuelName => (
+                <div className="site-row" key={fuelName}>
+                    <span>{fuelName}: {site.fuel[fuelName] || 0} / {limit}</span>
+                    <button onClick={() => dispatch(loadSite(site.id, fuelName))}>Add {fuelName}</button>
+                </div>
+            ))}
+
+            {site.recipeId && (
+                <progress max={1} value={progress} aria-label={`Site ${site.id} progress`} />
+            )}
+
+            <div className="site-row">
+                {bankItems.map(name => (
+                    <div
+                        key={name}
+                        role="button"
+                        aria-label={`Bank ${name} from site ${site.id}`}
+                        className={`imgdiv ${(site.output[name] || 0) >= getStorageLimit(storage, name) ? 'red-background' : ''}`}
+                        onClick={() => dispatch(bankSiteOutput(site.id, name))}
+                    >
+                        <img src={getImage(name)} alt={name} />
+                        <span className="img-number">{site.output[name] || 0}</span>
+                    </div>
+                ))}
+            </div>
+
+            {site.machines === 0 && (
+                <button onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>
     );

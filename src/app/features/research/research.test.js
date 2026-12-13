@@ -4,7 +4,7 @@ import { RESEARCH_DEFS } from '../../../data/research';
 import { applyResearch, checkResearchVisibility, repairTool, cheatAdd } from './researchThunks';
 import { simulateTick, simulateTicks } from '../../engine/simulateTick';
 import { selectMineTime } from '../../selectors';
-import { startMining } from '../patches/patchesThunks';
+import { clearTrees } from '../sites/sitesThunks';
 import { queueCraft } from '../crafting/craftingThunks';
 import { setVisibility } from './researchSlice';
 import { incrementOreCount, incrementHarvested, decrementPatchSize } from '../ores/oresSlice';
@@ -120,15 +120,15 @@ test('Wooden Crates raise storage: Ores +20, Ingredients +50', () => {
   expect(store.getState().storage).toMatchObject({ Ores: 50, Ingredients: 100, Machines: 20 });
 });
 
-test('Long-Handled Axe: Wood mines in 0.25 s (5 ticks), stored as a modifier, not a data edit (N5.1)', () => {
+test('Long-Handled Axe: Wood takes 0.25 s (5 ticks), stored as a modifier, not a data edit (N5.1)', () => {
   const store = makeStore();
   give(store, { Wood: 5, 'Iron Plate': 4 });
   show(store, 'axe2');
   store.dispatch(applyResearch('axe2'));
   expect(selectMineTime(store.getState(), 'Wood')).toBe(0.25);
   expect(store.getState().modifiers.mineTime).toEqual({ Wood: 0.5 });
-  store.dispatch(startMining('Wood'));
-  expect(store.getState().patches.mining['Wood'].ticksNeeded).toBe(5);
+  store.dispatch(clearTrees(2));                                       // tree-clearing uses the Get Wood time (D6)
+  expect(store.getState().sites.clearing.ticksNeeded).toBe(5);
 });
 
 test('Better Pickaxe: Stone, Iron Ore, Coal and Copper Ore mine in 0.5 s', () => {

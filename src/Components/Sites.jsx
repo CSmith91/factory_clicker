@@ -1,11 +1,12 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 import './Sites.css';
 import Site from './Site';
 
+// The Sectors grid. Sites come from Redux (Phase 6); the starting layout is one row
+// of three (D6), set in src/data/sites.js.
 const Sites = () => {
-    const sitesOwned = 9; // Eventually from Redux
-    const columns = Math.ceil(Math.sqrt(sitesOwned));
-    const siteArray = Array.from({ length: sitesOwned }, (_, i) => i);
+    const siteIds = useSelector(state => state.sites.list.map(site => site.id), shallowArray);
 
     return (
         <div>
@@ -13,15 +14,18 @@ const Sites = () => {
             <div className="inventory-div">
                 <div
                     className="ingredient-grid"
-                    style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
+                    style={{ gridTemplateColumns: `repeat(${siteIds.length}, 1fr)` }}
                 >
-                    {siteArray.map((siteIndex) => (
-                        <Site key={siteIndex} siteIndex={siteIndex} />
+                    {siteIds.map((siteId) => (
+                        <Site key={siteId} siteId={siteId} />
                     ))}
                 </div>
             </div>
         </div>
     );
 };
+
+// Re-render only when the list of ids actually changes, not on every tick.
+const shallowArray = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 export default Sites;

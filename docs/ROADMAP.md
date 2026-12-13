@@ -160,8 +160,16 @@ Tasks:
 
 ---
 
-## Phase 6: Sites, the generic machine model, recipe choice, tree-clearing
-Gate: **Q6.1–Q6.4**.
+## Phase 6: Sites, the generic machine model, recipe choice, tree-clearing ✅ (2026-12-13; see the journal session log)
+Gate: **Q6.1–Q6.4** (answered: D18).
+
+> **As built:**
+> - Tree counts follow the user's formula (site 2 = 113, site 3 = 128), not a flat 100 (D18). All balance numbers are in `src/data/sites.js`.
+> - One tree-clearing click runs at a time across all sites, like the single old "Get Wood" button.
+> - A cycle's input and fuel are taken when it **starts** (the old code took them at payout), so that "removing a machine loses the smelt" (D18) means something.
+> - Recipes come from the old `getOutput` mapping (Brick, Iron Plate, Copper Plate, Steel). There is no recipe `category` field in the data yet; assemblers (Phase 8) will need one, via the D9 prompt.
+> - The Assembler and Power menu entries are shown greyed out until their machines exist.
+> - **Acceptance met.** Phase 5's leftover (Furnace Stack needs Bricks) can now be played without cheats.
 
 Tasks:
 1. **A `sitesSlice`** (the new meaning of "sites"). A list of sites, each with:
@@ -206,7 +214,7 @@ Tasks:
 Gate: **Q7.1–Q7.3**.
 
 Tasks:
-1. **Drills** on ore patches use `machineStep` with a **mining recipe**. They keep:
+1. **Drills** on ore patches use `machineStep` with a **mining recipe**, and the same glow as furnace sites (`siteStatus`: amber bank full, red input or fuel needed). They keep:
    - patch depletion;
    - writing output to the patch's **bank**;
    - the burner drill on coal feeding itself (from `MachineOnSite.payout`).

@@ -1,0 +1,36 @@
+// =====================================================================
+// SITE BALANCE DATA (Phase 6, decisions D6, D7 and D18)
+//
+// Every number the user chose for Sites lives here, in one place, so
+// rebalancing is a one-line change that never touches game logic.
+// What a site currently HOLDS (status, machines, buffers...) lives in
+// src/app/features/sites/sitesSlice.js.
+// =====================================================================
+
+// The starting layout (D6): one row of three sites. Site 1 is open; the others are blocked by trees.
+export const STARTING_SITES = [
+    { id: 1, blocked: false },
+    { id: 2, blocked: true },
+    { id: 3, blocked: true },
+];
+
+// How many tree-clearing clicks site n needs (D18, Q6.1). n counts from 1:
+// site 2 → 113, site 3 → 128. (Site 1 starts cleared, so its 100 is never used.)
+export const treesForSite = (n) => 100 + (n * n - 1) + 10 * n - 10;
+
+// Most machines one site can hold (D18, Q6.4). This WILL be upgradeable later:
+// always read it through selectSiteMachineCap (src/app/selectors.js), never directly.
+export const BASE_MACHINES_PER_SITE = 10;
+
+// A site holds this much of its recipe input, and of each fuel, per machine placed.
+// Copied from the old game (MachineOnSite.jsx: inputMax = machines × 10).
+export const BUFFER_PER_MACHINE = 10;
+
+// Once no site is blocked, the Wood patch returns as "Find Wood", taking this many
+// times as long as the old "Get Wood" (D7).
+export const FIND_WOOD_TIME_MULTIPLIER = 2;
+
+// What a furnace can make. Copied exactly from the old game's getOutput mapping
+// (pre-redux/Components/Furnaces.jsx). The input and its amount are the first entry
+// of the output's `cost` in items.js, and the time is its `craftTime`.
+export const FURNACE_RECIPES = ['Brick', 'Iron Plate', 'Copper Plate', 'Steel'];
