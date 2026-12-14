@@ -551,3 +551,10 @@ button:not(:disabled):hover {
 .imgdiv.bank-tile img {
   width: 28px;
 }
+
+/* Site pictures: a tree on a blocked site, landfill on a cleared site with no function yet
+   (32×32 sprites, shown at 2×). */
+.site-scenery {
+  width: 64px;
+  height: 64px;
+}

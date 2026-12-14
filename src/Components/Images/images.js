@@ -33,6 +33,9 @@ import chip2 from './red_chip.png'
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
 import beltLane3 from './express_underground_belt.png'
+// scenery (not items)
+import tree from './tree.png'
+import landfill from './landfill.png'
 // placeholder for anything without a sprite (decision D10)
 import placeholder from './placeholder.svg'
 // menu images
@@ -82,7 +85,10 @@ const images = {
     // Menu Items
     "Logistics": group1,
     "Production": group2,
-    "Intermediate Products": group3
+    "Intermediate Products": group3,
+    // Scenery
+    'Tree': tree,           // shown on sites that still have trees to clear
+    'Landfill': landfill,   // shown on cleared sites with no function chosen yet
   };
   
   // Use this instead of images[name]: it falls back to the placeholder when an item has no sprite yet.

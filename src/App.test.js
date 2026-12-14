@@ -11,6 +11,7 @@ import { incrementOreCount } from './app/features/ores/oresSlice';
 import { unlockItem } from './app/features/research/researchSlice';
 import { decrementDurability } from './app/features/tools/toolsSlice';
 import { fillFraction } from './Components/progress';
+import { chooseMachineType } from './app/features/sites/sitesThunks';
 
 beforeAll(() => {
   // jsdom can't play audio. A plain function is used, because CRA resets jest.fn stubs between tests.
@@ -52,6 +53,23 @@ test('clear trees on a blocked site: Wood goes straight into the inventory (D6)'
   expect(s.ores['Wood'].harvested).toBe(1);
   expect(s.tools.Axe.durability).toBe(99.5);  // Axe wears 0.5 per use
   expect(screen.getByText('Trees left: 112')).toBeInTheDocument();   // site 2 needs 113 (D18)
+});
+
+test('only sites with trees remaining show the tree picture', () => {
+  startGame();
+  // Start: site 1 is clear, sites 2 and 3 are blocked by trees (D6)
+  expect(screen.getAllByAltText('Trees')).toHaveLength(2);
+});
+
+test('a cleared site with no function chosen shows landfill; choosing a furnace removes it', () => {
+  const store = startGame();
+  // Start: site 1 is clear and has no function yet
+  expect(screen.getAllByAltText('Landfill')).toHaveLength(1);
+  act(() => {
+    store.dispatch(unlock({ itemName: 'Stone Furnace' }));
+    store.dispatch(chooseMachineType(1, 'Stone Furnace'));
+  });
+  expect(screen.queryByAltText('Landfill')).not.toBeInTheDocument();
 });
 
 test('mine stone by hand, then bank it into the inventory', () => {

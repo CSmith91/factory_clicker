@@ -13,9 +13,9 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 175 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 177 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | The alert cap, the D21 fix batch and the clock-wipe craft tiles (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Uncommitted work** | The alert cap, the D21 fix batch and the clock-wipe craft tiles, the tree and landfill pictures on sites (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
 | **Next action** | User reviews and commits the alert cap and D21, then play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
 
 ---
@@ -180,6 +180,24 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Landfill picture on unassigned sites
+**Intent.** The user added `landfill.png` (32×32, user-supplied, D10). Show it on cleared sites with no function chosen, styled like the tree. Display only.
+
+**Outcome.**
+- `images.js`: added a `'Landfill'` scenery key.
+- `Site.jsx` `EmptySite` shows it under the title. It disappears once a furnace is chosen, and comes back after repurposing, because it depends only on `status === 'empty'`.
+- The CSS class `.site-tree` was renamed to the shared `.site-scenery`, which the tree and landfill both use.
+- Verified: 1 App test (landfill on site 1 at the start, gone after choosing a Stone Furnace), 177/177 passing, ESLint clean, a clean dev compile.
+
+### 2026-12-14: Tree picture on blocked sites
+**Intent.** The user added `src/Components/Images/tree.png` (32×32, user-supplied, D10) and asked for it to be shown on sites with trees remaining. Display only.
+
+**Outcome.**
+- `images.js`: the sprite is imported under a new "Scenery" key, `'Tree'`.
+- `Site.jsx` `BlockedSite` shows it above "Trees left". Cleared sites never render `BlockedSite`, so the tree disappears once a site is cleared.
+- `App.css` `.site-tree`: 64×64 (2×).
+- Verified: 1 App test (2 trees at the start), 176/176 passing, ESLint clean, a clean dev compile.
 
 ### 2026-12-13: Craft queue clock wipe
 **Intent.** The user asked for the crafting tile to use a clockwise sweep, like Factorio, instead of a top-down wipe. This is display only: no mechanic or number changes.

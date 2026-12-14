@@ -41,6 +41,7 @@ const BlockedSite = ({ site }) => {
     return (
         <div className="site-tile">
             <p className="site-tile-title">Site #{site.id}</p>
+            <img className="site-scenery" src={getImage('Tree')} alt="Trees" />
             <p>Trees left: {treesLeft}</p>
             <button
                 className={`mine-button ${inert ? 'inert' : ''}`}
@@ -80,6 +81,7 @@ const EmptySite = ({ site }) => {
     return (
         <div className="site-tile" onClick={toggleMenu}>
             <p>Site #{site.id}</p>
+            <img className="site-scenery" src={getImage('Landfill')} alt="Landfill" />
 
             {menuOpen && (
                 <div className="menu-popup" onClick={(e) => e.stopPropagation()}>
