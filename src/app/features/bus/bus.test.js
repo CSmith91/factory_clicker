@@ -3,6 +3,7 @@ import { makeStore, rootReducer } from '../../store';
 import { simulateTick, simulateTicks } from '../../engine/simulateTick';
 import { changeInventory } from '../../inventory';
 import { serialize, mergeSaved } from '../../persistence';
+import { makeSite1Store } from '../../../testUtils';
 import { getStorageLimit } from '../../selectors';
 import { incrementBankCount } from '../patches/patchesSlice';
 import { unlock } from '../ingredients/ingredientsSlice';
@@ -18,7 +19,7 @@ const lastAlert = (store) => store.getState().notifications.messages.at(-1)?.tex
 
 // Lane 1 cleared, with a Belt Lane on it, taking from `origin`.
 const beltStore = (origin = 'patch:Stone') => {
-  const store = makeStore();
+  const store = makeSite1Store();
   give(store, { Stone: 20, 'Belt Lane': 1 });
   store.dispatch(clearLane(1));
   changeInventory(store.dispatch, 'Wood', -30);   // drop the clearing gain so counts start at 0

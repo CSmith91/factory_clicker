@@ -1,5 +1,6 @@
 // Inserters (Phase 7b). Rules: old InserterOnSite, D5, D19.
 import { makeStore } from '../../store';
+import { makeSite1Store } from '../../../testUtils';
 import { simulateTick, simulateTicks } from '../../engine/simulateTick';
 import { changeInventory } from '../../inventory';
 import { unlock } from '../ingredients/ingredientsSlice';
@@ -19,7 +20,7 @@ const ins = (store, loc = SITE, type = BI) => inserterGroup(store.getState(), lo
 
 // Site 1: n Stone Furnaces on Iron Plate, plus k inserters of a type.
 const fedSite = ({ furnaces = 1, inserters = 1, type = BI } = {}) => {
-  const store = makeStore();
+  const store = makeSite1Store();
   store.dispatch(unlock({ itemName: 'Stone Furnace' }));
   store.dispatch(unlock({ itemName: 'Iron Plate' }));
   give(store, { 'Stone Furnace': furnaces, [type]: inserters });

@@ -12,14 +12,16 @@ import { unlockItem } from './app/features/research/researchSlice';
 import { decrementDurability } from './app/features/tools/toolsSlice';
 import { fillFraction } from './Components/progress';
 import { chooseMachineType } from './app/features/sites/sitesThunks';
+import { site1ClearedState } from './testUtils';
 
 beforeAll(() => {
   // jsdom can't play audio. A plain function is used, because CRA resets jest.fn stubs between tests.
   window.HTMLMediaElement.prototype.play = () => Promise.resolve();
 });
 
-const startGame = () => {
-  const store = makeStore();
+// Pass a state to start from it (e.g. site1ClearedState()); default is a new game.
+const startGame = (state) => {
+  const store = makeStore(state);
   render(<Provider store={store}><App /></Provider>);
   return store;
 };
@@ -45,25 +47,26 @@ test('clear trees on a blocked site: Wood goes straight into the inventory (D6)'
   const store = startGame();
   expect(screen.queryByText('Get Wood')).not.toBeInTheDocument();   // D7: no Wood patch while trees remain
   expect(screen.queryByText('Find Wood')).not.toBeInTheDocument();
-  fireEvent.click(screen.getAllByRole('button', { name: 'Clear trees' })[0]);   // site 2
-  expect(store.getState().sites.clearing).toEqual({ siteId: 2, ticksDone: 0, ticksNeeded: 10 });   // 0.5 s, like Get Wood
+  fireEvent.click(screen.getAllByRole('button', { name: 'Clear trees' })[0]);   // site 1
+  expect(store.getState().sites.clearing).toEqual({ siteId: 1, ticksDone: 0, ticksNeeded: 10 });   // 0.5 s, like Get Wood
   act(() => { jest.advanceTimersByTime(600); });
   const s = store.getState();
   expect(s.ores['Wood'].count).toBe(1);
   expect(s.ores['Wood'].harvested).toBe(1);
   expect(s.tools.Axe.durability).toBe(99.5);  // Axe wears 0.5 per use
-  expect(screen.getByText('Trees left: 112')).toBeInTheDocument();   // site 2 needs 113 (D18)
+  expect(screen.getByText('Trees left: 4')).toBeInTheDocument();   // site 1 starts with 5
 });
 
 test('only sites with trees remaining show the tree picture', () => {
   startGame();
-  // Start: site 1 is clear, sites 2 and 3 are blocked by trees (D6)
-  expect(screen.getAllByAltText('Trees')).toHaveLength(2);
+  // Start: all three sites are blocked by trees (site 1 has only 5)
+  expect(screen.getAllByAltText('Trees')).toHaveLength(3);
+  expect(screen.queryByAltText('Landfill')).not.toBeInTheDocument();
 });
 
 test('a cleared site with no function chosen shows landfill; choosing a furnace removes it', () => {
-  const store = startGame();
-  // Start: site 1 is clear and has no function yet
+  const store = startGame(site1ClearedState());
+  // Site 1 cleared, no function chosen yet
   expect(screen.getAllByAltText('Landfill')).toHaveLength(1);
   act(() => {
     store.dispatch(unlock({ itemName: 'Stone Furnace' }));
@@ -163,9 +166,11 @@ test('the craft tile sweeps like a clock: --craft-progress rises from 0 as the c
   expect(progress()).toBeLessThan(1);
 });
 
-test('sites menu opens and shows only unlocked furnace types', () => {
-  const store = startGame();
+test('the Select function button opens the sites menu, which shows only unlocked furnace types', () => {
+  const store = startGame(site1ClearedState());
   fireEvent.click(screen.getByText('Site #1'));
+  expect(screen.queryByText('Select Function:')).not.toBeInTheDocument();   // the tile itself no longer opens the menu
+  fireEvent.click(screen.getByRole('button', { name: 'Select function' }));
   expect(screen.getByText('Select Function:')).toBeInTheDocument();
   fireEvent.click(screen.getByText('Furnace'));
   expect(screen.getByText('No furnace unlocked yet.')).toBeInTheDocument();
@@ -175,6 +180,7 @@ test('sites menu opens and shows only unlocked furnace types', () => {
   fireEvent.click(screen.getByText('Stone Furnace', { selector: 'li' }));
   expect(store.getState().sites.list[0]).toMatchObject({ status: 'active', purpose: 'furnace', machineType: 'Stone Furnace' });
   expect(screen.getByText('Site #1: Stone Furnace')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Select function' })).not.toBeInTheDocument();
 });
 
 test('research panel: the first research is shown, and researching it reveals the next', () => {

@@ -13,10 +13,10 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 177 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 178 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | The alert cap, the D21 fix batch and the clock-wipe craft tiles, the tree and landfill pictures on sites (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User reviews and commits the alert cap and D21, then play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
+| **Uncommitted work** | The alert cap, the D21 fix batch and the clock-wipe craft tiles, the tree and landfill pictures on sites, the Select function button, D22 site 1 trees and button alignment (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | Restyle (D23), step 1: colour tokens, palette and font. Before that, the user reviews and commits the alert cap and D21, then play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
 
 ---
 
@@ -164,6 +164,8 @@
 | D19 | 2026-12-13 | Phase 7 gate answers. **Q7.1:** inserters copy the old game. Each type swings every 1 ÷ machineSpeed s, N inserters are N× faster, and each swing carries maxCarry (1). They feed input first, then fuel. A Burner Inserter burns 7 ÷ (fuelValue × 100) per swing and refuels itself from the inventory when empty. Electric inserters run free until Phase 9. **Q7.2:** removing inserters refunds whole fuel items (as D18). **No cap** on inserters per site or patch. **Q7.3:** keep the old lanes, but as **one bus section beneath Sectors**. Each lane picks an **origin**: any patch bank or site output bank, and several lanes may share one. **8 lanes; 1–2 can be cleared at the start, 3–8 shown locked** (unlock rule open, OQ4). Clearing costs are copied exactly (Stone 20/25/30/35, Brick 20/25/30/35, +30 Wood each). A lane's origin can change at any time, and items already on the belt still deliver. Owned Belt Lanes are capped at **4 per tier**. The 'Belt Lane' items need the D9 prompt. **Q7.4:** drills per patch have **no fixed cap**, but at most **floor(patch remaining ÷ 1000)** (Stone: 120). Drills already placed stay if the patch falls below that, but none can be added above it. | User | Parity with the live game, one bus for every bank, and a drill cap that shrinks as the patch runs out. |
 | D20 | 2026-12-13 | **Phase order changed:** Phase 8 is now **power**, Phase 9 **labs and first science**, Phase 10 **assemblers**. Assemblers are unlocked by red science and need power to run; labs come after power and before assemblers. **Lab becomes a fourth site purpose:** Furnace, Power, Lab, Assembler (extends D4). Gate questions were renumbered and new ones added (section 4). Documentation only; no code changed. | User | The build order follows the game's own dependencies, so each phase can be played as soon as it is built. |
 | D21 | 2026-12-13 | **Fuel and inserter rules (replace parts of D19).** **(1) Single fuel slot** for furnaces and burner drills: once a fuel is in, no other fuel can be added until it burns out (like Factorio). **(2) Inserter priority:** first check whether the target, *including the inserter itself*, needs fuel. Pick the highest-fuelValue fuel in the inventory (Coal), and fall back to the next best only if it has none. If a fuel already occupies the slot, only that fuel is topped up. Input comes after fuel. **(3) Inserters fill only to 20%** of a machine's input and fuel limit (one setting, easy to tweak). Hand-loading can still fill to 100%. **(4) Bank caps unchanged:** they equal the item's inventory cap, as in the old game. The user had misread the Ingredients cap of 100. Furnace bank tiles get the same size as the patch banks. | User | Stops inserters hoarding Wood (an old bug, see commits 68780c8, 2975267, 1c45971 and da60d5d), so Wood stays free for repairs and crafting. |
+| D22 | 2026-12-14 | **Site 1 starts with 5 trees** (amends D6): all three starting sites are blocked; site 1 needs `FIRST_SITE_TREES` = 5 clicks, sites 2 and 3 keep the D18 formula. Existing saves are unaffected (their site 1 is already cleared). | User | The game opens with a quick, hands-on clear that teaches the mechanic before the long ones. |
+| D23 | 2026-12-14 | **Restyle before Phase 8.** Factorio-inspired palette (warm dark-grey panels, beige text, orange accent, green working, amber full, red problem); furnace sites become icon rows (−/+ stepper, recipe by item icon, input and fuel as icon + count + small +); Titillium Web bundled via npm (no external request); delivered tokens first (all colours to CSS variables), then one area per commit. Style only, no behaviour change. | User | One meaning per colour and familiar sprites make the UI readable at a glance; small steps keep each diff reviewable (D12). |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -180,6 +182,29 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Button alignment, 5 trees on site 1 (D22), restyle questions (D23)
+**Intent.**
+- Line up "Select function" with "Clear trees".
+- Site 1 starts with 5 trees.
+- Ask the restyle questions.
+
+**Outcome.**
+- `Sites.css`: `.site-tile > .mine-button { margin-top: auto }`. The grid makes tiles in a row equal height, so the action buttons sit at the bottom together.
+- `data/sites.js`: all `STARTING_SITES` are blocked. `FIRST_SITE_TREES = 5`, and `treesForSite(1)` returns it.
+- New `src/testUtils.js` (`site1ClearedState`, `makeSite1Store`) for tests that need a furnace site. The sites, inserters, bus and App tests now use it, and the App tests were updated for 3 trees at the start.
+- 1 new sites test (clearing the 5 trees opens site 1).
+- Restyle answers logged as D23.
+- Verified: 178/178 passing, ESLint clean, a clean dev compile.
+
+### 2026-12-14: "Select function" button on empty sites
+**Intent.** The user asked for a button on empty sites, in the same style as "Clear trees", that opens the existing function menu. UI only.
+
+**Outcome.**
+- `Site.jsx` `EmptySite`: the whole tile no longer opens the menu. A `mine-button` labelled "Select function" (with `aria-expanded`) toggles the same popup.
+- The title now uses `site-tile-title`, like the blocked tile.
+- The App test was updated: clicking the tile does nothing, the button opens the menu, and the button is gone once a furnace is chosen.
+- Verified: 177/177 passing, ESLint clean, a clean dev compile.
 
 ### 2026-12-14: Landfill picture on unassigned sites
 **Intent.** The user added `landfill.png` (32×32, user-supplied, D10). Show it on cleared sites with no function chosen, styled like the tree. Display only.

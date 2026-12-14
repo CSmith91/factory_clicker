@@ -20,3 +20,10 @@
   font-size: 14px;
   color: white;
 }
+
+/* A blocked or empty site's one action button sits at the bottom of its tile, so the
+   buttons line up across the row however much is above them. (The grid makes every
+   tile in a row the same height; margin-top: auto pushes the button down.) */
+.site-tile > .mine-button {
+  margin-top: auto;
+}

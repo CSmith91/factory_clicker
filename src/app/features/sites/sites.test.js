@@ -4,6 +4,7 @@ import { makeStore, rootReducer } from '../../store';
 import { simulateTick, simulateTicks } from '../../engine/simulateTick';
 import { changeInventory } from '../../inventory';
 import { serialize, mergeSaved } from '../../persistence';
+import { makeSite1Store } from '../../../testUtils';
 import { startMining } from '../patches/patchesThunks';
 import { unlock } from '../ingredients/ingredientsSlice';
 import { multiplyMineTime } from '../modifiers/modifiersSlice';
@@ -35,7 +36,7 @@ const clearedStore = () => {
 
 // Site 1 set up as an Iron Plate furnace site with n Stone Furnaces placed.
 const furnaceSite = (n = 1, recipe = 'Iron Plate') => {
-  const store = makeStore();
+  const store = makeSite1Store();
   store.dispatch(unlock({ itemName: 'Stone Furnace' }));
   store.dispatch(unlock({ itemName: recipe }));
   give(store, { 'Stone Furnace': n });
@@ -49,9 +50,17 @@ const load = (store, item, times) => {
 };
 
 describe('starting layout and tree-clearing (D6, D18)', () => {
-  test('one row of three sites: site 1 open, sites 2 and 3 blocked', () => {
+  test('one row of three sites, all blocked by trees', () => {
     const store = makeStore();
-    expect(store.getState().sites.list.map(s => s.status)).toEqual(['empty', 'blocked', 'blocked']);
+    expect(store.getState().sites.list.map(s => s.status)).toEqual(['blocked', 'blocked', 'blocked']);
+  });
+
+  test('site 1 has 5 trees; clearing them opens it', () => {
+    const store = makeStore();
+    expect(treesForSite(1)).toBe(5);
+    for (let i = 0; i < 5; i++) clearOnce(store, 1);
+    expect(site(store, 1).status).toBe('empty');
+    expect(store.getState().ores.Wood.count).toBe(5);
   });
 
   test('trees per site follow 100 + (n² − 1) + 10n − 10: site 2 = 113, site 3 = 128', () => {
@@ -137,7 +146,7 @@ describe('Find Wood (D7)', () => {
 
 describe('choosing a machine type and recipe', () => {
   test('only unlocked furnace types can be chosen', () => {
-    const store = makeStore();
+    const store = makeSite1Store();
     store.dispatch(chooseMachineType(1, 'Stone Furnace'));
     expect(site(store, 1).status).toBe('empty');
     store.dispatch(unlock({ itemName: 'Stone Furnace' }));

@@ -79,9 +79,13 @@ const EmptySite = ({ site }) => {
     };
 
     return (
-        <div className="site-tile" onClick={toggleMenu}>
-            <p>Site #{site.id}</p>
+        <div className="site-tile">
+            <p className="site-tile-title">Site #{site.id}</p>
             <img className="site-scenery" src={getImage('Landfill')} alt="Landfill" />
+            {/* Same style as "Clear trees": an empty site has one clear action, so it gets one button */}
+            <button className="mine-button" onClick={toggleMenu} aria-expanded={menuOpen}>
+                Select function
+            </button>
 
             {menuOpen && (
                 <div className="menu-popup" onClick={(e) => e.stopPropagation()}>

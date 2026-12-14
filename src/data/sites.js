@@ -7,16 +7,20 @@
 // src/app/features/sites/sitesSlice.js.
 // =====================================================================
 
-// The starting layout (D6): one row of three sites. Site 1 is open; the others are blocked by trees.
+// The starting layout (D6): one row of three sites, all blocked by trees.
+// Site 1 has only a few trees (FIRST_SITE_TREES), so the game opens with a quick clear.
 export const STARTING_SITES = [
-    { id: 1, blocked: false },
+    { id: 1, blocked: true },
     { id: 2, blocked: true },
     { id: 3, blocked: true },
 ];
 
+// Trees on site 1 at the start (user's choice, 2026-12-14).
+export const FIRST_SITE_TREES = 5;
+
 // How many tree-clearing clicks site n needs (D18, Q6.1). n counts from 1:
-// site 2 → 113, site 3 → 128. (Site 1 starts cleared, so its 100 is never used.)
-export const treesForSite = (n) => 100 + (n * n - 1) + 10 * n - 10;
+// site 1 → FIRST_SITE_TREES (5), site 2 → 113, site 3 → 128.
+export const treesForSite = (n) => (n === 1 ? FIRST_SITE_TREES : 100 + (n * n - 1) + 10 * n - 10);
 
 // Most machines one site can hold (D18, Q6.4). This WILL be upgradeable later:
 // always read it through selectSiteMachineCap (src/app/selectors.js), never directly.
