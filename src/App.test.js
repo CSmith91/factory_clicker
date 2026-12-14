@@ -1,7 +1,7 @@
 // Smoke test: the whole app renders and the core early-game loop works end to end.
 // (Replaces Create React App's starter "learn react" test.)
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { makeStore } from './app/store';
 import App from './App';
@@ -14,6 +14,7 @@ import { fillFraction } from './Components/progress';
 import { chooseMachineType } from './app/features/sites/sitesThunks';
 import { site1ClearedState } from './testUtils';
 import { changeInventory } from './app/inventory';
+import { incrementBankCount } from './app/features/patches/patchesSlice';
 
 beforeAll(() => {
   // jsdom can't play audio. A plain function is used, because CRA resets jest.fn stubs between tests.
@@ -95,6 +96,23 @@ test('furnace site controls: − / + stepper, recipe icons, and + on an input sl
   expect(store.getState().sites.list[0].input).toBe(1);
   fireEvent.click(screen.getByRole('button', { name: 'Remove Stone Furnace' }));
   expect(store.getState().sites.list[0].machines).toBe(0);
+});
+
+test('a patch collapses to a thumbnail that still banks, and stays collapsed after a reload', () => {
+  window.localStorage.removeItem('factory-clicker-ui');
+  const store = startGame();
+  act(() => { store.dispatch(incrementBankCount({ itemName: 'Stone', amount: 3 })); });
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse Stone' }));
+  expect(screen.queryByText('Get Stone')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Bank Stone' }));
+  expect(store.getState().ores.Stone.count).toBe(3);
+  // A fresh page load reads the remembered choice (stored apart from the game save)
+  cleanup();
+  startGame();
+  expect(screen.getByRole('button', { name: 'Expand Stone' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand Stone' }));
+  expect(screen.getByText('Get Stone')).toBeInTheDocument();
+  window.localStorage.removeItem('factory-clicker-ui');
 });
 
 test('mine stone by hand, then bank it into the inventory', () => {

@@ -13,10 +13,10 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 179 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 180 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Restyle step 2 (D23): machine panels as icon rows. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits restyle step 2. Then step 3: buttons and progress, page and heading type sizes, inventory, research and the bus, one area per commit. Then Phase 8, power (Q8.1–Q8.8).
+| **Uncommitted work** | Restyle 3a (D24): sunken bank slots, patch cards, collapsible patches. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 3a. Then 3b: a Research screen (button, T key, ready badge), Tools & Repairs under the Inventory, 3 columns. Then 3c (inventory split and have/need), 3d (type sizes, buttons, bus). Then Phase 8, power.
 
 ---
 
@@ -166,6 +166,7 @@
 | D21 | 2026-12-13 | **Fuel and inserter rules (replace parts of D19).** **(1) Single fuel slot** for furnaces and burner drills: once a fuel is in, no other fuel can be added until it burns out (like Factorio). **(2) Inserter priority:** first check whether the target, *including the inserter itself*, needs fuel. Pick the highest-fuelValue fuel in the inventory (Coal), and fall back to the next best only if it has none. If a fuel already occupies the slot, only that fuel is topped up. Input comes after fuel. **(3) Inserters fill only to 20%** of a machine's input and fuel limit (one setting, easy to tweak). Hand-loading can still fill to 100%. **(4) Bank caps unchanged:** they equal the item's inventory cap, as in the old game. The user had misread the Ingredients cap of 100. Furnace bank tiles get the same size as the patch banks. | User | Stops inserters hoarding Wood (an old bug, see commits 68780c8, 2975267, 1c45971 and da60d5d), so Wood stays free for repairs and crafting. |
 | D22 | 2026-12-14 | **Site 1 starts with 5 trees** (amends D6): all three starting sites are blocked; site 1 needs `FIRST_SITE_TREES` = 5 clicks, sites 2 and 3 keep the D18 formula. Existing saves are unaffected (their site 1 is already cleared). | User | The game opens with a quick, hands-on clear that teaches the mechanic before the long ones. |
 | D23 | 2026-12-14 | **Restyle before Phase 8.** Factorio-inspired palette (warm dark-grey panels, beige text, orange accent, green working, amber full, red problem); furnace sites become icon rows (−/+ stepper, recipe by item icon, input and fuel as icon + count + small +); Titillium Web bundled via npm (no external request); delivered tokens first (all colours to CSS variables), then one area per commit. Style only, no behaviour change. | User | One meaning per colour and familiar sprites make the UI readable at a glance; small steps keep each diff reviewable (D12). |
+| D24 | 2026-12-14 | **Restyle step 3, split into 3a–3d.** (3a) Bank tiles become sunken slots (dark inset, beige border, orange on hover, amber when full). Each resource patch becomes a card with a coloured left edge per ore (UI colours only) and a header (icon, name, amount left), collapsible to a thumbnail: icon and bank count, click to bank, a glow while drills work, state remembered outside the game save. (3b) Research moves to its own screen (button, T key, a "ready" badge); Tools & Repairs moves under the Inventory; the page becomes 3 columns. (3c) Inventory split into Stock (all owned items, counts) beside a collapsible Craft panel (recipes by tab), and each craft tile lists its cost as have/need (red when short); craftable items appear in both. (3d) Remaining type sizes, buttons, bus. | User | Factorio-style separation (research screen, inventory beside the crafting grid, have/need tooltips) answers "can I craft this?" without clicking around. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -182,6 +183,30 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Restyle 3a: bank slots, patch cards, collapsible patches (D24)
+**Intent.** The user asked for:
+- bank tiles that stand out from the site;
+- research behind its own screen;
+- clearly separated, collapsible patches;
+- a split inventory, which came up during the questions.
+
+Answers were logged as D24 (steps 3a–3d). This session does 3a.
+
+**Outcome.**
+- `App.css`: `.imgdiv.bank-tile` is a sunken slot: inset background, `--bank-border` beige edge, an orange edge on hover, amber when full. It applies to patch and site banks.
+- New tokens: `--bank-border` and `--ore-*` (Factorio-like map colours, UI only).
+- `Patches.jsx` rewritten as `PatchCard`s with a header (icon, name, "N left" or "N harvested", ▾), the mine button and bank, and drills.
+  - ▾ collapses a card to a thumbnail: the bank slot, which still banks, plus ▸ to expand.
+  - The card glows green while any drill on the patch is `active`.
+  - The coloured left edge comes from an `ore-<name>` class.
+- New `hooks/useUiPref.js`: a useState that is remembered in localStorage under `factory-clicker-ui`, separate from the save, so it survives Reset game.
+- Verified:
+  - 1 new App test (collapse, the thumbnail banks, the choice survives a remount);
+  - 180/180 passing;
+  - ESLint clean;
+  - headless Edge screenshots from a seeded save (temporary files deleted).
+- Note: the Patches column is narrow until 3b's 3-column layout.
 
 ### 2026-12-14: Restyle step 2: machine panels as icon rows (D23)
 **Intent.** Clean up the furnace site panel: replace the big < > buttons, the text recipe buttons and the "Add X" rows. Patch drills and inserters share the same pattern, so they change too. Style only.

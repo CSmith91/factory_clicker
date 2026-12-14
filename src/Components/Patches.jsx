@@ -1,62 +1,98 @@
 import { useSelector, useDispatch } from 'react-redux';
 
-// Import child components & images as usual
 import OreButton from './OreButton';
 import PatchDrills from './PatchDrills';
-// import Bus from '../../pre-redux/Components/Bus';
-// import Machines from '../../pre-redux/Components/Machines';
 import { getImage } from './Images/images';
+import { useUiPref } from '../hooks/useUiPref';
 
-
-// Import selectors and thunks
 import { selectOres, selectStorage, selectBanks, getStorageLimit, selectAnySiteBlocked } from '../app/selectors';
 import { bankItem } from '../app/features/patches/patchesThunks';
+import { DRILL_TYPES, drillStatus } from '../app/features/drills/drillsThunks';
 
+// Resource patches (restyle 3a, D24). Each patch is a card with a coloured edge for its
+// ore, and can be collapsed to a thumbnail that still banks with one click.
 const Patches = () => {
-
-    // Select ores and unlockables from Redux store
-    const dispatch = useDispatch();
     const ores = useSelector(selectOres);
-    const banks = useSelector(selectBanks);
-    const storage = useSelector(selectStorage);
     const treesRemain = useSelector(selectAnySiteBlocked);   // D7: the Wood patch is hidden until every site is cleared
-    const isStorageFull = (itemName) => (banks[itemName] || 0) >= getStorageLimit(storage, itemName);
 
-
-    return(
+    return (
         <div>
             <h2>Resource Patches</h2>
-            {Object.entries(ores)
-            .filter(([oreName, oreData]) => oreData.unlocked && !(oreName === 'Wood' && treesRemain))
-            .map(([oreName, oreData]) => (
-            <div key={oreName + 'HarvestDiv'}>
-                <h3>{oreName}</h3>
-                <div key={oreName + 'Div'} className={'oreDiv'}>
-                    {oreData.canHandMine ? (
-                        <div style={{ marginTop: '-3px' }}>
-                            <OreButton oreName={oreName} />
-                        </div>
-                    ) : (<></>)}
-                    <div 
-                        key={oreName+"ImgDiv"} 
-                        className={`imgdiv bank-tile ${isStorageFull(oreName) ? 'red-background' : ''}`} 
-                        onClick={() => dispatch(bankItem(oreName))} 
-                    >
-                        <img src={getImage(oreName)} alt={`${oreName} Img`} />
-                        <span className="img-number">{banks[oreName] || 0}</span>
-                    </div>   
-                </div>
-                {oreData.patch !== undefined ? (
-                    <p>{oreName} patch remaining: {oreData.patch.size}</p> 
-                ) : (
-                    <p>{oreName} harvested: {oreData.harvested}</p> 
-                )}
-                {/* DRILLS */}
-                {oreData.canDrill && <PatchDrills ore={oreName} />}
+            <div className="patch-list">
+                {Object.entries(ores)
+                    .filter(([oreName, oreData]) => oreData.unlocked && !(oreName === 'Wood' && treesRemain))
+                    .map(([oreName]) => <PatchCard key={oreName} ore={oreName} />)}
             </div>
-            ))}
         </div>
-    )
-}
+    );
+};
 
-export default Patches
+// CSS class for the ore's colour edge, e.g. "Iron Ore" → "ore-iron-ore" (colours in App.css)
+const oreClass = (ore) => `ore-${ore.toLowerCase().replace(/\s+/g, '-')}`;
+
+const PatchCard = ({ ore }) => {
+    const dispatch = useDispatch();
+    const oreData = useSelector(state => selectOres(state)[ore]);
+    const bank = useSelector(state => selectBanks(state)[ore] || 0);
+    const full = useSelector(state => (selectBanks(state)[ore] || 0) >= getStorageLimit(selectStorage(state), ore));
+    const drillsWorking = useSelector(state => DRILL_TYPES.some(t => drillStatus(state, ore, t) === 'active'));
+    const [collapsed, setCollapsed] = useUiPref(`patch-collapsed:${ore}`, false);
+
+    // The same bank slot is used expanded and collapsed: click to move the bank into the inventory.
+    const bankTile = (
+        <div
+            role="button"
+            aria-label={`Bank ${ore}`}
+            className={`imgdiv bank-tile ${full ? 'red-background' : ''}`}
+            onClick={() => dispatch(bankItem(ore))}
+        >
+            <img src={getImage(ore)} alt={`${ore} Img`} />
+            <span className="img-number">{bank}</span>
+        </div>
+    );
+
+    if (collapsed) {
+        return (
+            <div className={`patch-card collapsed ${oreClass(ore)} ${drillsWorking ? 'drills-working' : ''}`} title={ore}>
+                {bankTile}
+                <button
+                    className="collapse-toggle"
+                    aria-label={`Expand ${ore}`}
+                    aria-expanded="false"
+                    onClick={() => setCollapsed(false)}
+                >
+                    ▸
+                </button>
+            </div>
+        );
+    }
+
+    const remaining = oreData.patch !== undefined
+        ? `${oreData.patch.size.toLocaleString()} left`
+        : `${oreData.harvested} harvested`;
+
+    return (
+        <div className={`patch-card ${oreClass(ore)} ${drillsWorking ? 'drills-working' : ''}`}>
+            <div className="patch-header">
+                <img className="patch-icon" src={getImage(ore)} alt="" />
+                <span className="patch-name">{ore}</span>
+                <span className="patch-remaining muted">{remaining}</span>
+                <button
+                    className="collapse-toggle"
+                    aria-label={`Collapse ${ore}`}
+                    aria-expanded="true"
+                    onClick={() => setCollapsed(true)}
+                >
+                    ▾
+                </button>
+            </div>
+            <div className="oreDiv">
+                {oreData.canHandMine && <OreButton oreName={ore} />}
+                {bankTile}
+            </div>
+            {oreData.canDrill && <PatchDrills ore={ore} />}
+        </div>
+    );
+};
+
+export default Patches;

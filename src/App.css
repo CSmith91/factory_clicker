@@ -30,6 +30,19 @@
   --problem: #d9381e;       /* needs input or fuel */
   --info: #57a9d6;          /* neutral highlight (inserter refuelling itself, debug) */
 
+  --bank-border: rgba(255, 230, 192, 0.35); /* thin beige edge on bank slots */
+
+  /* Ore colours: the coloured edge on each resource patch card (UI only, D24).
+     Roughly Factorio's map colours for each resource. */
+  --ore-wood: #5a8f3c;
+  --ore-stone: #b0956b;
+  --ore-iron-ore: #6f8fa6;
+  --ore-copper-ore: #cf7040;
+  --ore-coal: #101010;
+  --ore-uranium-ore: #5fd43c;
+  --ore-crude-oil: #9a5fc2;
+  --ore-water: #3f7fbf;
+
   /* Overlays and depth */
   --overlay: rgba(0, 0, 0, 0.75);
   --shadow: rgba(0, 0, 0, 0.4);
@@ -575,9 +588,31 @@ button:not(:disabled):hover {
 
 /* Bank tiles (patch banks and site output banks) share one fixed size (D21).
    .imgdiv's padding is a % of its container, which made site banks tiny inside the
-   narrow site tiles. Tweak these two numbers to resize every bank at once. */
+   narrow site tiles. Tweak these two numbers to resize every bank at once.
+   They are sunken slots (D24), like Factorio's output slots: darker than the panel
+   they sit on, with a thin beige edge that turns orange under the mouse. */
 .imgdiv.bank-tile {
   padding: 14px;
+  margin-bottom: 0;
+  background-color: var(--inset);
+  border: 1px solid var(--bank-border);
+  box-shadow: inset 0 2px 5px var(--shadow-strong);
+}
+
+.imgdiv.bank-tile:hover {
+  filter: none;
+  background-color: var(--inset);
+  border-color: var(--accent);
+}
+
+.imgdiv.bank-tile:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 3px 6px var(--shadow-strong);
+}
+
+.imgdiv.bank-tile.red-background,
+.imgdiv.bank-tile.red-background:hover {
+  background-color: var(--full);
 }
 
 .imgdiv.bank-tile img {
@@ -610,3 +645,96 @@ button:not(:disabled):hover {
   border-left: 4px solid var(--problem);
   cursor: not-allowed;
 }
+
+/* ===================================================================
+   Resource patch cards (restyle 3a, D24)
+   =================================================================== */
+.patch-list {
+  display: flex;
+  flex-wrap: wrap;          /* collapsed thumbnails sit side by side */
+  gap: 10px;
+  font-size: 14px;
+}
+
+.patch-card {
+  --ore-colour: var(--border);
+  flex: 1 1 100%;
+  padding: 8px 10px;
+  border-left: 5px solid var(--ore-colour);
+  border-radius: 8px;
+  background-color: var(--slot);
+  box-shadow: 0 4px 8px var(--shadow);
+  transition: box-shadow 0.3s ease;
+}
+
+/* A soft green glow while any drill on the patch is working */
+.patch-card.drills-working {
+  box-shadow: 0 0 10px rgba(94, 196, 74, 0.55);
+}
+
+.patch-card.collapsed {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+}
+
+.patch-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.patch-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.patch-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.patch-remaining {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.patch-card .mine-button {
+  white-space: nowrap;
+}
+
+.patch-card .oreDiv {
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.patch-card .oreDiv > div {
+  margin: 0;               /* OreButton's wrapper brings its own outer margin */
+}
+
+/* Small ▾ / ▸ arrow to collapse or expand a card */
+.collapse-toggle {
+  padding: 2px 6px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text);
+  background: none;
+}
+
+.collapse-toggle:not(:disabled):hover {
+  color: var(--accent);
+  background: none;
+}
+
+.ore-wood { --ore-colour: var(--ore-wood); }
+.ore-stone { --ore-colour: var(--ore-stone); }
+.ore-iron-ore { --ore-colour: var(--ore-iron-ore); }
+.ore-copper-ore { --ore-colour: var(--ore-copper-ore); }
+.ore-coal { --ore-colour: var(--ore-coal); }
+.ore-uranium-ore { --ore-colour: var(--ore-uranium-ore); }
+.ore-crude-oil { --ore-colour: var(--ore-crude-oil); }
+.ore-water { --ore-colour: var(--ore-water); }
