@@ -15,8 +15,8 @@
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
 | **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 178 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | The alert cap, the D21 fix batch and the clock-wipe craft tiles, the tree and landfill pictures on sites, the Select function button, D22 site 1 trees and button alignment (see the session log). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | Restyle (D23), step 1: colour tokens, palette and font. Before that, the user reviews and commits the alert cap and D21, then play-tests parity with the live site. Then decide on the merge to `main` (and OQ1, the baseline tag). Then Phase 8, power: ask Q8.1–Q8.8 in a pop-up. |
+| **Uncommitted work** | Restyle step 1 (D23): colour tokens, Factorio palette, Titillium Web. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits restyle step 1. Then restyle step 2: the furnace site panel as icon rows (D23). Then buttons and progress, inventory, research and the bus, one area per commit. Then Phase 8, power (Q8.1–Q8.8).
 
 ---
 
@@ -182,6 +182,24 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Restyle step 1: colour tokens, palette, font (D23)
+**Intent.** Move every colour into named CSS variables and switch to the Factorio-inspired palette and font. No layout or behaviour changes.
+
+**Outcome.**
+- `App.css` `:root` now holds the design tokens:
+  - surfaces: `--bg`, `--inset`, `--slot`, `--slot-hover`, `--border`;
+  - text: `--text`, `--text-muted`, `--text-on-light`;
+  - actions: `--button`, `--accent`, `--accent-hover`;
+  - status: `--working`, `--full`, `--full-hover`, `--problem`, `--info`;
+  - overlays: `--overlay`, `--shadow`, `--shadow-strong`;
+  - font: `--font`.
+- Every literal colour in `App.css`, `Site.css`, `Sites.css` and `index.css` now uses a token. The old variables (`--main-button`, `--button-grey` and the rest) are gone. The only literal left is the black outline on queue counts.
+- Buttons: light grey with dark text, orange on hover. Mine-button progress fills orange.
+- Research cards had colours set inline (`lightgreen` / `lightcoral`); they now use the `.research-card` classes: green when affordable, a greyed slot with a red edge when not.
+- Font: `@fontsource/titillium-web` (OFL-1.1, npm) is imported in `index.js` at weights 400, 600 and 700, so it ships with the game with no external request.
+- Verified: 178/178 passing, ESLint clean, a clean dev compile, and a headless Edge screenshot of the start screen checked by eye.
+- Known for later steps: heading and "Trees left" font sizes, plus spacing.
 
 ### 2026-12-14: Button alignment, 5 trees on site 1 (D22), restyle questions (D23)
 **Intent.**

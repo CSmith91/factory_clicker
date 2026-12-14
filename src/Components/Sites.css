@@ -6,19 +6,19 @@
   align-items: center;
   padding: 10px;
   border-radius: 10px;
-  background-color: var(--button-grey);
+  background-color: var(--slot);
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 8px var(--shadow);
   transition: background-color 0.2s ease;
 }
 
 .site-tile:hover {
-  background-color: var(--hover-grey);
+  background-color: var(--slot-hover);
 }
 
 .site-tile-title {
   font-size: 14px;
-  color: white;
+  color: var(--text);
 }
 
 /* A blocked or empty site's one action button sits at the bottom of its tile, so the

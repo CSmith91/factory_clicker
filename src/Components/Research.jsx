@@ -27,7 +27,8 @@ const Research = () => {
                         <button
                             onClick={() => dispatch(applyResearch(key))}
                             disabled={!affordable}
-                            style={{ padding: '10px', borderRadius: '10px', margin: '5px', backgroundColor: affordable ? 'lightgreen' : 'lightcoral' }}>
+                            // Colours live in App.css (.research-card): green = affordable, greyed with a red edge = not yet
+                            className={`research-card ${affordable ? 'affordable' : 'unaffordable'}`}>
                             <b>{r.title}</b>
                             <br />
                             {r.desc}

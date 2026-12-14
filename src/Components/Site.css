@@ -9,8 +9,8 @@
     top: 100%;
     left: 0;
     z-index: 10;
-    background-color: #222;
-    border: 1px solid #888;
+    background-color: var(--inset);
+    border: 1px solid var(--border);
     padding: 10px;
     margin-top: 5px;
     width: 150px;
@@ -26,15 +26,15 @@
 .menu-popup li {
     padding: 5px;
     cursor: pointer;
-    color: white;
+    color: var(--text);
 }
 
 .menu-popup li:hover {
-    background-color: #444;
+    background-color: var(--slot-hover);
 }
 
 .sub-menu {
-    color: white;
+    color: var(--text);
     padding-top: 5px;
 }
 
@@ -53,10 +53,10 @@
 }
 
 .recipe-chosen {
-    outline: 2px solid aquamarine;
+    outline: 2px solid var(--accent);
 }
 
 .menu-popup li.menu-disabled {
-    color: #888;
+    color: var(--text-muted);
     cursor: default;
 }

@@ -1,41 +1,72 @@
 :root {
-  --factorio: #282c34;
-  --main-button: aquamarine;
-  --main-active: orangered;
-  --dark-grey: #1d2025;
-  --button-grey: #3a3f4a;
-  --hover-grey: #808aa0;
-  --full: #ffcc00;
-  --hover-full: #ff6347;
-  --itemReq: #b22222;
+  /* ===================================================================
+     Design tokens (D23): every colour in the game is named here, once.
+     Factorio-inspired: warm dark greys, beige text, one orange accent,
+     and three status colours that each mean exactly one thing.
+     Change a value here and every part of the UI follows.
+     =================================================================== */
+
+  /* Surfaces, darkest to lightest */
+  --bg: #282728;            /* the page */
+  --inset: #1e1d1e;         /* sunken panels: inventory, bus, inserters */
+  --slot: #403e3f;          /* item slots, tiles */
+  --slot-hover: #5b5859;    /* a slot under the mouse */
+  --border: #4d4a4b;        /* panel outlines */
+
+  /* Text */
+  --text: #ffe6c0;          /* Factorio's beige */
+  --text-muted: #a89f92;    /* secondary labels, costs */
+  --text-on-light: #1c1b1b; /* text on light buttons */
+
+  /* Actions */
+  --button: #9a9690;        /* a normal button */
+  --accent: #ff9900;        /* Factorio orange: hover, selection, progress */
+  --accent-hover: #ffb033;
+
+  /* Status: one meaning each */
+  --working: #5ec44a;       /* a machine is running */
+  --full: #e0a000;          /* a bank or buffer is full; sub-crafts in the queue */
+  --full-hover: #f2b829;
+  --problem: #d9381e;       /* needs input or fuel */
+  --info: #57a9d6;          /* neutral highlight (inserter refuelling itself, debug) */
+
+  /* Overlays and depth */
+  --overlay: rgba(0, 0, 0, 0.75);
+  --shadow: rgba(0, 0, 0, 0.4);
+  --shadow-strong: var(--overlay);
+
+  --font: 'Titillium Web', 'Segoe UI', Roboto, sans-serif;
 }
 
 .App {
-  background-color: #282c34;
+  background-color: var(--bg);
   min-height: 95.8vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-size: calc(2px + 2vmin);
-  color: white;
+  color: var(--text);
   text-align: center;
 }
 
 button {
   padding: 10px; 
   font-size: 16px;
-  background-color: aquamarine;
+  font-family: inherit;
+  color: var(--text-on-light);
+  background-color: var(--button);
+  border: none;
   border-radius: 5px;
   cursor: pointer;
 }
 
 button:not(:disabled):hover {
-  background-color: orangered;
+  background-color: var(--accent);
 }
 
 .section {
-  border: 1px solid #ccc;
+  border: 1px solid var(--border);
   padding: 20px;
   border-radius: 10px;
   max-width: 100%;
@@ -49,9 +80,9 @@ button:not(:disabled):hover {
   right: 0;        /* Align to the right */
   margin: 10px;    /* Optional: add some margin for spacing from edges */
   padding: 10px;   /* Optional: add padding for internal spacing */
-  background: rgba(0, 0, 0, 0.7); /* Optional: add a background with transparency */
+  background: var(--overlay); /* Optional: add a background with transparency */
   border-radius: 8px; /* Optional: rounded corners for aesthetics */
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); /* Optional: add shadow for depth */
+  box-shadow: 0 0 10px var(--shadow-strong); /* Optional: add shadow for depth */
   z-index: 1000;   /* Ensure it is on top of other content */
 }
 
@@ -116,8 +147,8 @@ button:not(:disabled):hover {
   transition: filter 0.1s ease-in-out;
   cursor: pointer; 
   padding: 4%;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); /* Adding shadow */
-  background-color: var(--button-grey);
+  box-shadow: 0 4px 8px var(--shadow); /* Adding shadow */
+  background-color: var(--slot);
   margin-bottom: 20px;
 }
 
@@ -128,21 +159,21 @@ button:not(:disabled):hover {
 
 .imgdiv:hover {
   filter: brightness(1.2); /* Lighten the image */
-  background-color: var(--hover-grey); /* Lightbox overlay color */
+  background-color: var(--slot-hover); /* Lightbox overlay color */
 }
 
 /* Additional styles for red background */
 .imgdiv.red-background {
-  background-color: var(--full); /* Dark red */
+  background-color: var(--full);
 }
 
 .imgdiv.red-background:hover {
-  background-color: var(--hover-full); /* Lighter red (Tomato) */
+  background-color: var(--full-hover);
 }
 
 .imgdiv:active {
   transform: translateY(2px) translateX(2px); /* Moves the div down */
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); /* Reduces the shadow to make it appear sunk */
+  box-shadow: 0 2px 4px var(--shadow); /* Reduces the shadow to make it appear sunk */
 }
 
 /* Number overlay */
@@ -150,8 +181,8 @@ button:not(:disabled):hover {
   position: absolute;
   bottom: 2px;
   right: 2px;
-  background-color: rgba(0, 0, 0, 0.6); /* Semi-transparent background */
-  color: white;
+  background-color: var(--overlay); /* Semi-transparent background */
+  color: var(--text);
   padding: 2px 4px;
   font-size: 12px;
   border-radius: 3px;
@@ -163,8 +194,8 @@ button:not(:disabled):hover {
   position: absolute;
   bottom: 2px;
   left: 2px;
-  background-color: rgba(73, 69, 131, 0.753); /* Semi-transparent background */
-  color: white;
+  background-color: var(--info); /* Semi-transparent background */
+  color: var(--text);
   padding: 2px 4px;
   font-size: 12px;
   border-radius: 3px;
@@ -176,14 +207,14 @@ button:not(:disabled):hover {
   position: relative;
   overflow: hidden;
   z-index: 1;
-  background: linear-gradient(to bottom, orangered 50%, aquamarine 50%);
+  background: linear-gradient(to bottom, var(--accent) 50%, var(--button) 50%);
   background-size: 100% 200%; /* Make background twice as tall */
-  background-position: top; /* Start with burnt orange fully covering */
+  background-position: top; /* Start fully orange; the normal colour returns as it fills */
   transition: background-position var(--craft-time) linear;
 }
 
 .mine-button.animating {
-  background-position: bottom; /* Move to reveal aquamarine */
+  background-position: bottom; /* Move to reveal the normal button colour */
 }
 
 /* Craft section */
@@ -193,9 +224,9 @@ button:not(:disabled):hover {
   left: 0;        /* Align to the left */
   margin: 10px;    /* Optional: add some margin for spacing from edges */
   padding: 10px;   /* Optional: add padding for internal spacing */
-  background: rgba(0, 0, 0, 0.7); /* Optional: add a background with transparency */
+  background: var(--overlay); /* Optional: add a background with transparency */
   border-radius: 8px; /* Optional: rounded corners for aesthetics */
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); /* Optional: add shadow for depth */
+  box-shadow: 0 0 10px var(--shadow-strong); /* Optional: add shadow for depth */
   z-index: 1000;   /* Ensure it is on top of other content */
 }
 
@@ -218,16 +249,16 @@ button:not(:disabled):hover {
 }
 
 .craftItem {
-  --craft-fill: orangered;
+  --craft-fill: var(--accent);
   margin: 0px 6px;  /* Space between images */
   padding: 5px;
   border-radius: 4px; /* Optional: rounded corners for images */
-  box-shadow: 0 4px 8px rgba(136, 136, 136, 0.3); /* Adding shadow */
+  box-shadow: 0 4px 8px var(--shadow); /* Adding shadow */
   position: relative;
   overflow: hidden;
   z-index: 1;
   background: conic-gradient(
-    var(--button-grey) calc(var(--craft-progress) * 1turn),
+    var(--slot) calc(var(--craft-progress) * 1turn),
     var(--craft-fill) 0
   );
   transition: --craft-progress 50ms linear;
@@ -245,17 +276,17 @@ button:not(:disabled):hover {
   position: absolute;
   bottom: -2px;
   right: -3px;
-  color: white;
+  color: var(--text);
   border-radius: 50%;
   padding: 0 5px;
   font-size: 14px;
   font-weight: 700;
   /* Add black outline */
   text-shadow: 
-  -1px -1px 0 #000,  
-  1px -1px 0 #000,
-  -1px 1px 0 #000,
-  1px 1px 0 #000;
+  -1px -1px 0 black,
+  1px -1px 0 black,
+  -1px 1px 0 black,
+  1px 1px 0 black;
 }
 
 /* Animation for MachinesOnSite */
@@ -278,22 +309,22 @@ button:not(:disabled):hover {
 
 /* Active State Animation: Radial Green Gradient */
 .machineOnSite.active, .inserterOnSite.active {
-  background: radial-gradient(circle, #32cd32, #3a3f4a); /* Light green to dark green */
+  background: radial-gradient(circle, var(--working), var(--slot));
 }
 
 .inserterOnSite.self {
-  background: radial-gradient(circle, var(--main-button), #3a3f4a);
+  background: radial-gradient(circle, var(--info), var(--slot));
 }
 
 /* No Input / No Fuel State Animation: Flashing Radial Red Gradient */
 .machineOnSite.inputReq, .machineOnSite.fuelReq, .inserterOnSite.fuelReq {
-  background: radial-gradient(circle, var(--itemReq), #3a3f4a);
+  background: radial-gradient(circle, var(--problem), var(--slot));
   animation: noInputNoFuelAnimation 1s infinite;
 }
 
 @keyframes noInputNoFuelAnimation {
   from {
-    background: radial-gradient(circle, var(--itemReq), #3a3f4a);
+    background: radial-gradient(circle, var(--problem), var(--slot));
   }
   to {
     background: none
@@ -302,11 +333,11 @@ button:not(:disabled):hover {
 
 /* Output Full State Animation: Radial Amber Gradient */
 .machineOnSite.outputFull {
-  background: radial-gradient(circle, var(--full), #3a3f4a); /* Light amber to dark amber */
+  background: radial-gradient(circle, var(--full), var(--slot)); 
 }
 
 .bus-div {
-  background-color: var(--dark-grey);
+  background-color: var(--inset);
   padding: 5px;
   border-radius: 10px;
   display: flex;
@@ -317,7 +348,7 @@ button:not(:disabled):hover {
 }
 
 .inserters-div {
-  background-color: var(--dark-grey);
+  background-color: var(--inset);
   padding: 5px 20px;
   border-radius: 10px;
   display: flex;
@@ -360,8 +391,8 @@ button:not(:disabled):hover {
   position: absolute;
   bottom: 30px; 
   left: 20px; /* Positioning slightly away from the right edge */
-  background-color: var(--hover-grey);
-  color: white;
+  background-color: var(--slot-hover);
+  color: var(--text);
   padding: 2px 5px; /* Add some padding for better appearance */
   border-radius: 3px; /* Rounded corners for the count box */
   font-size: 12px; /* Adjust font size as necessary */
@@ -369,8 +400,8 @@ button:not(:disabled):hover {
 }
 
 .inserters-lane button {
-  color: white;
-  background-color: #3a3f4a;
+  color: var(--text);
+  background-color: var(--slot);
   height: 20px; 
   width: 20px;
   padding: 0;
@@ -388,7 +419,7 @@ button:not(:disabled):hover {
 
 .fuel-status {
   font-size: 14px; /* Adjust as necessary */
-  color: #fff;
+  color: var(--text);
 }
 
 .bus-lane, .inserters-lane {
@@ -408,14 +439,14 @@ button:not(:disabled):hover {
 }
 
 .add-lane button {
-  background-color: #3a3f4a;
+  background-color: var(--slot);
   border: none; 
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); /* Adding shadow */
+  box-shadow: 0 4px 8px var(--shadow); /* Adding shadow */
 }
 
 .belt-change button, .inserters-lane button {
-  color: white;
-  background-color: #3a3f4a;
+  color: var(--text);
+  background-color: var(--slot);
   height: 20px; 
   width: 20px;
   padding: 0%;
@@ -426,7 +457,7 @@ button:not(:disabled):hover {
 }
 
 .belt-change button:hover {
-  background-color:#808aa0;
+  background-color: var(--slot-hover);
 }
 
 /* Basic flashing animation */
@@ -457,7 +488,7 @@ button:not(:disabled):hover {
 /* Inventory section */
 
 .inventory-div {
-  background-color: var(--dark-grey);
+  background-color: var(--inset);
   padding: 10px;
   border-radius: 10px;
 }
@@ -472,13 +503,14 @@ button:not(:disabled):hover {
   padding: 10px;
   cursor: pointer;
   border: none;
-  background-color: var(--factorio);
+  color: var(--text-muted);
+  background-color: var(--bg);
   border-radius: 10px 10px 0 0;
 }
 
 .section-navigation button.active {
-  background-color: var(--dark-grey);
-  color: white;
+  background-color: var(--inset);
+  color: var(--text);
   cursor: default;
 }
 
@@ -495,18 +527,18 @@ button:not(:disabled):hover {
   align-items: center;
   padding: 10px;
   border-radius: 10px;
-  background-color: var(--button-grey);
+  background-color: var(--slot);
   cursor: pointer;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); /* Adding shadow */
+  box-shadow: 0 4px 8px var(--shadow); /* Adding shadow */
 }
 
 .ingredient-item:hover {
-  background-color: var(--hover-grey);
+  background-color: var(--slot-hover);
 }
 
 .ingredient-item.uncraftable {
   cursor: default;
-  background-color: var(--factorio);
+  background-color: var(--bg);
 }
 
 .ingredient-image {
@@ -522,7 +554,7 @@ button:not(:disabled):hover {
 
 .cost-item {
   font-size: 0.9em;
-  color: #666;
+  color: var(--text-muted);
 }
 
 /* Debug */
@@ -536,7 +568,7 @@ button:not(:disabled):hover {
    looks like a normal button but doesn't press, change colour or show a wipe. */
 .mine-button.inert,
 .mine-button.inert:disabled {
-  background: aquamarine;
+  background: var(--button);
   cursor: not-allowed;
   transition: none;
 }
@@ -557,4 +589,24 @@ button:not(:disabled):hover {
 .site-scenery {
   width: 64px;
   height: 64px;
+}
+
+/* Research cards. Affordable: green with dark text, the one "go" colour on the page.
+   Not yet affordable: a greyed slot with a red edge, like Factorio's locked research. */
+.research-card {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 10px;
+}
+
+.research-card.affordable {
+  background-color: var(--working);
+  color: var(--text-on-light);
+}
+
+.research-card.unaffordable {
+  background-color: var(--slot);
+  color: var(--text-muted);
+  border-left: 4px solid var(--problem);
+  cursor: not-allowed;
 }
