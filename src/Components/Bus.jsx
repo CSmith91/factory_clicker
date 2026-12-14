@@ -37,18 +37,19 @@ const Lane = ({ no }) => {
     const placeable = useSelector(state => BELT_TYPES.filter(b => (state.ingredients[b]?.idleCount || 0) > 0), sameList);
 
     if (!lane.unlocked) {
-        return <div className="site-tile"><p>Lane {no}</p><p>Locked</p></div>;
+        return <div className="site-tile lane-locked"><p className="site-tile-title">Lane {no}</p><p className="muted">Locked</p></div>;
     }
     if (!lane.clear) {
         return (
             <div className="site-tile">
-                <p>Lane {no}</p>
+                <p className="site-tile-title">Lane {no}</p>
                 {isNext ? (
-                    // Same look as the old Expansion button: green if affordable, coral if not
+                    // Like the old Expansion button, coloured like a research card:
+                    // green if affordable, greyed with a red edge if not (App.css .research-card)
                     <button
                         onClick={() => dispatch(clearLane(no))}
                         disabled={!canAfford}
-                        style={{ borderRadius: '10px', backgroundColor: canAfford ? 'lightgreen' : 'lightcoral' }}
+                        className={`research-card ${canAfford ? 'affordable' : 'unaffordable'}`}
                     >
                         Clear lane {no}
                         <br />
@@ -57,7 +58,7 @@ const Lane = ({ no }) => {
                         Gain: {listOf(def.gain)}
                     </button>
                 ) : (
-                    <p>Clear lane {no - 1} first</p>
+                    <p className="muted">Clear lane {no - 1} first</p>
                 )}
             </div>
         );
@@ -73,20 +74,20 @@ const Lane = ({ no }) => {
             {lane.belt ? (
                 <div className="site-row">
                     <div className={lane.trip ? speedClass : ''}>
-                        <img src={getImage(lane.belt)} alt={lane.belt} style={{ width: '32px', height: '32px' }} />
+                        <img src={getImage(lane.belt)} alt={lane.belt} className="row-icon" />
                     </div>
                     <span>{laneSpeed(lane.belt)}/s</span>
-                    <button onClick={() => dispatch(removeBelt(no))}>Remove</button>
+                    <button className="link-button" onClick={() => dispatch(removeBelt(no))}>Remove</button>
                 </div>
             ) : (
                 <div className="site-row">
-                    {placeable.length === 0 && <span>No idle Belt Lanes</span>}
+                    {placeable.length === 0 && <span className="muted">No idle Belt Lanes</span>}
                     {placeable.map(b => (
-                        <button key={b} onClick={() => dispatch(placeBelt(no, b))}>Place {b}</button>
+                        <button key={b} className="small-button" onClick={() => dispatch(placeBelt(no, b))}>Place {b}</button>
                     ))}
                 </div>
             )}
-            <label>
+            <label className="lane-origin">
                 From:{' '}
                 <select
                     aria-label={`Lane ${no} origin`}
@@ -102,7 +103,7 @@ const Lane = ({ no }) => {
                 </select>
             </label>
             {lane.trip && (
-                <progress max={1} value={Math.min(1, lane.trip.progress)} aria-label={`Lane ${no} carrying ${lane.trip.item}`} />
+                <progress className="machine-progress" max={1} value={Math.min(1, lane.trip.progress)} aria-label={`Lane ${no} carrying ${lane.trip.item}`} />
             )}
         </div>
     );

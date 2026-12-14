@@ -15,8 +15,8 @@
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
 | **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 183 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Restyle 3c (D24): the Stock / Craft inventory split with have/need costs. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 3c. Then 3d: remaining type sizes (headings, Tools & Repairs), buttons, the bus. Then Phase 8, power (Q8.1–Q8.8).
+| **Uncommitted work** | Restyle 3d (D24): larger tab icons, type scale, buttons, Tools & Repairs, bus. The D23/D24 restyle is complete. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 3d and plays the restyled game. Then Phase 8, power: fix the F13 stale phase comments, then ask Q8.1–Q8.8 in a pop-up (plus the D9 prompt for the power items).
 
 ---
 
@@ -183,6 +183,26 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Restyle 3d: tab icons, type scale, buttons, tools, bus (D24)
+**Intent.**
+- The user asked for the inventory tab icons to be much larger, as before 3c, when they showed at their natural 64px.
+- Then 3d: remaining type sizes, buttons, the bus.
+
+**Outcome.**
+- **Tab icons:** up to 64px. The tabs share the Craft panel's width (`flex: 1`, `max-width: 64px`), so they shrink rather than overflow a narrow panel.
+- **Type scale:** `.App` is a fixed 15px (it was `calc(2px + 2vmin)`), `.App h2` is 22px, and the page is top-aligned.
+- **Buttons:**
+  - 14px semibold, with a raised bevel (light top inset, dark bottom edge) and a 1px press;
+  - text and icon buttons opt out of the bevel;
+  - new `.small-button`;
+  - `select` is styled dark.
+- **`RepairTools.jsx`:** one `.tool-card` per tool, keeping the exact "X Condition: N%" text and the button names. The condition bar is green above 50, amber above 20, otherwise red (display only).
+- **`Bus.jsx`:** the inline `lightgreen` / `lightcoral` on "Clear lane" became the `.research-card` classes. Also:
+  - locked lanes are dimmed;
+  - Remove is a link-button and Place is a small-button;
+  - the trip uses `.machine-progress` and the belt icon `.row-icon`.
+- Verified: 183/183 passing, ESLint clean, headless Edge screenshot with the bus and worn tools (seed files deleted).
 
 ### 2026-12-14: Restyle 3c: inventory split into Stock and Craft, with have/need costs (D24)
 **Intent.** Answer "can I craft this?" without clicking around: Stock (what you have) beside a collapsible Craft panel, each recipe showing its cost as have/need.
