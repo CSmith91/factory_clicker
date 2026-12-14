@@ -115,6 +115,52 @@ test('a patch collapses to a thumbnail that still banks, and stays collapsed aft
   window.localStorage.removeItem('factory-clicker-ui');
 });
 
+test('craft tiles show each cost as have/need: red when short, amber when the rest will be crafted', () => {
+  window.localStorage.removeItem('factory-clicker-ui');
+  const store = startGame();
+  act(() => {
+    store.dispatch(unlockItem('hammer1'));
+    store.dispatch(unlockItem('inserters1'));
+    store.dispatch(unlock({ itemName: 'Gear' }));
+    store.dispatch(unlock({ itemName: 'Burner Inserter' }));
+    store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 1 }));
+  });
+  // Gear needs 2 Iron Plate; with 1 the line is red and the tile is blocked, with the reason as a tooltip
+  const gear = screen.getByRole('button', { name: 'Craft Gear' });
+  expect(gear).toHaveClass('blocked');
+  expect(gear).toHaveAttribute('title', 'Not enough resources to craft Gear.');
+  const plateLine = screen.getByTitle('Iron Plate: have 1, need 2 (not enough)');
+  expect(plateLine).toHaveClass('short');
+  expect(plateLine).toHaveTextContent('1/2');
+
+  act(() => { store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 2 })); });   // 3 plates
+  expect(screen.getByRole('button', { name: 'Craft Gear' })).not.toHaveClass('blocked');
+
+  // Burner Inserter needs 1 Gear + 1 Iron Plate: no Gear, but 3 plates make one, so Gear is amber
+  fireEvent.click(screen.getByAltText('Logistics'));
+  const inserter = screen.getByRole('button', { name: 'Craft Burner Inserter' });
+  expect(inserter).not.toHaveClass('blocked');
+  const gearLine = screen.getByTitle('Gear: have 0, need 1 (the rest will be crafted)');
+  expect(gearLine).toHaveClass('will-craft');
+});
+
+test('the Craft panel hides and comes back; Stock always shows what you own', () => {
+  window.localStorage.removeItem('factory-clicker-ui');
+  const store = startGame();
+  act(() => {
+    store.dispatch(unlockItem('hammer1'));
+    store.dispatch(unlock({ itemName: 'Gear' }));
+  });
+  expect(screen.getByRole('button', { name: 'Craft Gear' })).toBeInTheDocument();
+  expect(screen.getByAltText('Gear')).toBeInTheDocument();                      // the Stock tile
+  fireEvent.click(screen.getByRole('button', { name: 'Hide crafting' }));
+  expect(screen.queryByRole('button', { name: 'Craft Gear' })).not.toBeInTheDocument();
+  expect(screen.getByAltText('Gear')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Show crafting' }));
+  expect(screen.getByRole('button', { name: 'Craft Gear' })).toBeInTheDocument();
+  window.localStorage.removeItem('factory-clicker-ui');
+});
+
 test('mine stone by hand, then bank it into the inventory', () => {
   const store = startGame();
   fireEvent.click(screen.getByText('Get Stone'));
@@ -182,7 +228,7 @@ test('clicking an item twice quickly while crafting queues both (the grid is not
     store.dispatch(unlock({ itemName: 'Gear' }));
     store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 10 }));
   });
-  const gear = screen.getByAltText('Gear');
+  const gear = screen.getByRole('button', { name: 'Craft Gear' });
   fireEvent.click(gear);
   act(() => { jest.advanceTimersByTime(100); });           // two ticks of crafting re-render the panel
   expect(gear).toBeInTheDocument();                        // the same DOM node survived: before the fix it was replaced
@@ -197,8 +243,8 @@ test('the craft tile sweeps like a clock: --craft-progress rises from 0 as the c
     store.dispatch(unlock({ itemName: 'Gear' }));
     store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 10 }));
   });
-  fireEvent.click(screen.getByAltText('Gear'));
-  const tile = () => screen.getByRole('button', { name: /Gear$/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Craft Gear' }));
+  const tile = () => screen.getByRole('button', { name: /^\d+ Gear$/ });
   const progress = () => Number(tile().style.getPropertyValue('--craft-progress'));
   expect(progress()).toBeLessThan(0.2);
   act(() => { jest.advanceTimersByTime(250); });
@@ -283,20 +329,20 @@ test('craft a Gear by clicking it, see it in the queue, then cancel one; logs no
     store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 4 }));
   });
 
-  fireEvent.click(screen.getByAltText('Gear'));
+  fireEvent.click(screen.getByRole('button', { name: 'Craft Gear' }));
   expect(store.getState().ingredients['Iron Plate'].count).toBe(2);
   expect(screen.getByAltText('Crafting Gear')).toBeInTheDocument();
   act(() => { jest.advanceTimersByTime(550); });                 // a Gear takes 0.5 s
   expect(store.getState().ingredients['Gear'].count).toBe(1);
   expect(screen.queryByAltText('Crafting Gear')).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByAltText('Gear'));                  // queue another, then cancel it
+  fireEvent.click(screen.getByRole('button', { name: 'Craft Gear' }));                  // queue another, then cancel it
   fireEvent.click(screen.getByAltText('Crafting Gear'));
   expect(store.getState().ingredients['Iron Plate'].count).toBe(2);
   expect(store.getState().craftQueue.jobs).toEqual([]);
 
-  fireEvent.click(screen.getByAltText('Gear'));
-  fireEvent.click(screen.getByAltText('Gear'));                  // no Iron Plate left
+  fireEvent.click(screen.getByRole('button', { name: 'Craft Gear' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Craft Gear' }));                  // no Iron Plate left
   expect(screen.getByText('Not enough resources to craft Gear.')).toBeInTheDocument();
   expect(gameErrors(errorSpy)).toEqual([]);
   errorSpy.mockRestore();

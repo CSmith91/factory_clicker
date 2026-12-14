@@ -19,7 +19,8 @@ import { secondsToTicks } from '../../engine/constants';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { changeInventory, changeAll } from '../../inventory';   // refunds are never capped (D15)
 
-const FAIL_MESSAGES = {
+// Exported so the Craft panel can show the same reason as a tooltip before you click (3c).
+export const FAIL_MESSAGES = {
     storage:   (p) => `Storage is full. You cannot craft ${p}.`,
     broken:    (p) => `Your Hammer is broken. You cannot craft ${p}.`,
     resources: (p) => `Not enough resources to craft ${p}.`,

@@ -1,217 +1,215 @@
 import React, { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 
-
 import CraftQueue from './CraftQueue';
 import { getImage } from './Images/images';
+import { useUiPref } from '../hooks/useUiPref';
 
 import { selectOres, selectIngredients, selectResearch, selectStorage, selectIncoming, getStorageLimit } from '../app/selectors';
-import { queueCraft } from '../app/features/crafting/craftingThunks';
+import { queueCraft, FAIL_MESSAGES } from '../app/features/crafting/craftingThunks';
+import { planCraft, usableCount } from '../app/features/crafting/planner';
+
+// =====================================================================
+// INVENTORY (restyle 3c, D24): two panels side by side, like Factorio.
+//   Stock: everything you have, with counts. Nothing to click.
+//   Craft: the recipes, by tab. Each lists its cost as have/need, so you can see
+//          at a glance whether you can make it. Collapsible.
+// Items you can both own and craft (Gear, Stone Furnace...) appear in both.
+//
+// The tiles and grids MUST be defined here, outside Inventory: a component defined
+// inside another component's render is a new component type on every render, so React
+// rebuilds its DOM, and Inventory re-renders up to 20× a second while crafting. A click
+// whose press and release land on different (rebuilt) nodes is dropped by the browser:
+// that was the "second click is ignored" bug (D21).
+// =====================================================================
+
+// Inventory tabs and the item groups (data/items.js `group`) each one holds.
+const TABS = [
+    { name: 'Intermediate Products', groups: ['i3', 'i5'] },
+    { name: 'Production', groups: ['p3', 'p4'] },
+    { name: 'Logistics', groups: ['l2', 'l3'] },
+];
+const ALL_GROUPS = TABS.flatMap(t => t.groups);
+
+// Which groups the player can see yet (the same research gates as before 3c).
+const visibleGroups = (research) => ({
+    i3: true,
+    i5: true,
+    p3: research.furnace1.unlocked,
+    p4: research.furnace1.unlocked,
+    l2: research.belts1.unlocked,
+    l3: research.inserters1.unlocked,
+});
+
+const NO_INCOMING = {};
 
 // ---------------------------------------------------------------------
-// The item grids. These MUST be defined here, outside Inventory: a component defined
-// inside another component's render is a brand-new component type on every render, so
-// React throws its DOM away and rebuilds it. Inventory re-renders up to 20× a second
-// while crafting, and a click whose press and release land on different (rebuilt) DOM
-// nodes is dropped by the browser: that was the "second click is ignored" bug.
+// Stock: one tile per item you have unlocked
 // ---------------------------------------------------------------------
-const ItemTile = ({ name, data, craftable, incoming, debug, limit, onCraft, onBulk }) => (
-    <div
-        className={`ingredient-item ${craftable ? 'craftable' : 'uncraftable'}`}
-        onClick={() => craftable && onCraft(name)}
-        // right click for crafting x5
-        onContextMenu={(e) => {
-            e.preventDefault(); // Prevent the default right-click menu
-            if (craftable && onBulk) onBulk(name);
-        }}
-    >
-        <img src={`${getImage(name)}`} alt={name} className="ingredient-image" />
+const StockTile = ({ name, data, limit, incoming, debug }) => (
+    <div className="stock-item" title={name}>
+        <img src={getImage(name)} alt={name} className="ingredient-image" />
         <div className="ingredient-count">
             {Math.max(0, data.count)} / {limit} {debug && incoming !== 0 && `(${incoming})`}
-            {data.idleCount !== undefined && (
-                <>
-                    <br />
-                    {data.idleCount > 0 && (`Available: ${data.idleCount}`)}
-                    {data.idleCount === 0 && data.count > 0 && (`All in use`)}
-                </>
-            )}
         </div>
-        {data.cost && (
-            <div className="ingredient-cost">
-                {Object.entries(data.cost).map(([costName, costAmount]) => (
-                    <div key={`cost-${costName}`} className="cost-item">
-                        {costAmount} {costName}
-                    </div>
-                ))}
+        {data.idleCount !== undefined && (
+            <div className="stock-idle muted">
+                {data.idleCount > 0 && `${data.idleCount} idle`}
+                {data.idleCount === 0 && data.count > 0 && 'all in use'}
             </div>
         )}
     </div>
 );
 
-const IngredientList = ({ groupKey, unlockCondition, groupedIngredients, hammer, incoming, debug, storage, onCraft, onBulk }) => {
-    if (!unlockCondition) return null;
+// ---------------------------------------------------------------------
+// Craft: one button per recipe, with have/need for each ingredient
+// ---------------------------------------------------------------------
+// Why a craft would fail right now ('storage', 'broken', 'resources', 'hammer'), or null if it would work.
+// Uses the same planner as the craft itself, so the tile and the click always agree.
+const selectCraftBlock = (name) => (state) => {
+    const incoming = selectIncoming(state)[name] || 0;
+    const plan = planCraft(state, name, 1, incoming);
+    return plan.units > 0 ? null : plan.reason;
+};
+
+const CostLine = ({ item, need, tileCanCraft }) => {
+    const have = useSelector(state => usableCount(state, item));
+    // Enough: normal. Short, but the planner will hand-craft the rest: amber. Short and stuck: red.
+    const status = have >= need ? '' : (tileCanCraft ? 'will-craft' : 'short');
+    const hint = have >= need ? '' : (tileCanCraft ? ' (the rest will be crafted)' : ' (not enough)');
     return (
-        <div className="ingredient-grid">
-            {groupedIngredients[groupKey]?.map(([name, data]) => (
-                <ItemTile
-                    key={`div-${name}`} name={name} data={data}
-                    craftable={data.isCraftable && hammer}
-                    incoming={incoming[name] || 0} debug={debug}
-                    limit={getStorageLimit(storage, name)}
-                    onCraft={onCraft} onBulk={onBulk}
-                />
-            ))}
+        <div className={`cost-line ${status}`} title={`${item}: have ${have}, need ${need}${hint}`}>
+            <img src={getImage(item)} alt={item} />
+            <span>{Math.max(0, have)}/{need}</span>
         </div>
     );
 };
 
-const OreList = ({ ores, hammer, incoming, debug, storage, onCraft }) => (
-    <div className="ingredient-grid">
-        {Object.entries(ores)
-            .filter(([_, data]) => data.unlocked)
-            .map(([name, data]) => (
-                <ItemTile
-                    key={`div-${name}`} name={name} data={data}
-                    craftable={data.isCraftable && hammer}
-                    incoming={incoming[name] || 0} debug={debug}
-                    limit={getStorageLimit(storage, name)}
-                    onCraft={onCraft}
-                />
-            ))}
-    </div>
-);
+const CraftTile = ({ name, data, onCraft, onBulk }) => {
+    const block = useSelector(selectCraftBlock(name));
+    const canCraft = block === null;
+    return (
+        <button
+            className={`craft-item ${canCraft ? '' : 'blocked'}`}
+            aria-label={`Craft ${name}`}
+            title={canCraft ? `${name}: click to craft 1, right-click for 5` : FAIL_MESSAGES[block](name)}
+            onClick={() => onCraft(name)}
+            // right click crafts a batch of up to 5 (D15)
+            onContextMenu={(e) => {
+                e.preventDefault();
+                onBulk(name);
+            }}
+        >
+            <span className="craft-owned">{Math.max(0, data.count)}</span>
+            <img src={getImage(name)} alt="" className="ingredient-image" />
+            <span className="craft-costs">
+                {Object.entries(data.cost || {}).map(([item, need]) => (
+                    <CostLine key={item} item={item} need={need} tileCanCraft={canCraft} />
+                ))}
+            </span>
+        </button>
+    );
+};
 
-const NO_INCOMING = {};
-
+// ---------------------------------------------------------------------
+// The two panels
+// ---------------------------------------------------------------------
 const Inventory = () => {
-
     const dispatch = useDispatch();
     const ores = useSelector(selectOres);
     const ingredients = useSelector(selectIngredients);
-    const unlockables = useSelector(selectResearch);
+    const research = useSelector(selectResearch);
     // Only "is anything queued?", not the jobs themselves (they change every tick while crafting).
     const hasJobs = useSelector((state) => state.craftQueue.jobs.length > 0);
     const debug = useSelector(state => state.debug.debug);
     // What the craft queue will still deliver: only needed for the debug view.
     const incoming = useSelector(state => (debug ? selectIncoming(state) : NO_INCOMING));
     const storage = useSelector(selectStorage);
+    const [activeTab, setActiveTab] = useState('Intermediate Products');
+    const [craftCollapsed, setCraftCollapsed] = useUiPref('craft-collapsed', false);
 
-    // Left-click crafts 1, right-click crafts a batch of up to 5 (decision D15).
+    // Left-click crafts 1, right-click crafts a batch of up to 5 (D15).
     // The checks and alerts live in the queueCraft thunk, not here, so the UI stays simple.
-    const checkCraft = (itemName) => dispatch(queueCraft(itemName, 1));
-    const bulkCheck = (itemName) => dispatch(queueCraft(itemName, 5));
-    const hammer = unlockables.hammer1.unlocked;
+    const craftOne = (itemName) => dispatch(queueCraft(itemName, 1));
+    const craftFive = (itemName) => dispatch(queueCraft(itemName, 5));
+    const hammer = research.hammer1.unlocked;
 
-    // Determine which menu is visible to the player
-    const [activeSection, setActiveSection] = useState('Intermediate Products');
+    const groupOk = visibleGroups(research);
+    const unlockedIn = (group) => Object.entries(ingredients)
+        .filter(([, data]) => data.unlocked && data.group === group);
 
-    // Group ingredients by their group property
-    const groupedIngredients = Object.entries(ingredients)
-    .filter(([_, ingredientData]) => ingredientData.unlocked) // Check only unlocked
-    .reduce((groups, [ingredientName, ingredientData]) => {
-        // Initialize the group if not already created
-        if (!groups[ingredientData.group]) {
-            groups[ingredientData.group] = [];
-        }
-        // Append the ingredient to the correct group
-        groups[ingredientData.group].push([ingredientName, ingredientData]);
-        return groups;
-    }, {});
+    // Stock: ores first, then every visible group in tab order
+    const stock = [
+        ...Object.entries(ores).filter(([, data]) => data.unlocked),
+        ...ALL_GROUPS.filter(g => groupOk[g]).flatMap(unlockedIn),
+    ];
+
+    // Craft: the tabs with at least one visible group; the chosen tab's craftable recipes
+    const tabs = TABS.filter(t => t.groups.some(g => groupOk[g]));
+    const tab = tabs.find(t => t.name === activeTab) || tabs[0];
+    const recipes = tab.groups.filter(g => groupOk[g]).flatMap(unlockedIn).filter(([, data]) => data.isCraftable);
 
     return (
         <div>
             <h2>Inventory</h2>
-            <div className="inventory-div">
-                <div className="section-navigation">
-                    {(unlockables.belts1.unlocked || unlockables.inserters1.unlocked) && (
-                        <button onClick={() => setActiveSection('Logistics')} className={activeSection === 'Logistics' ? 'active' : ''}>
-                            <img src={`${getImage('Logistics')}`} alt={'Logistics'} className="menu-image" />
-                        </button>
-                    )}
-                    {unlockables.furnace1.unlocked && (
-                    <>                        
-                        <button onClick={() => setActiveSection('Production')} className={activeSection === 'Production' ? 'active' : ''}>
-                            <img src={`${getImage('Production')}`} alt={'Production'} className="menu-image" />
-                        </button>
-                        <button onClick={() => setActiveSection('Intermediate Products')} className={activeSection === 'Intermediate Products' ? 'active' : ''}>
-                            <img src={`${getImage('Intermediate Products')}`} alt={'Intermediate Products'} className="menu-image" />
-                        </button>
-                    </>
-                    )}
+            <div className="inventory-div inventory-split">
+                <div className="stock-panel">
+                    <p className="panel-label">Stock</p>
+                    <div className="stock-grid">
+                        {stock.map(([name, data]) => (
+                            <StockTile key={name} name={name} data={data}
+                                limit={getStorageLimit(storage, name)}
+                                incoming={incoming[name] || 0} debug={debug} />
+                        ))}
+                    </div>
                 </div>
-        
-                <div className='craftList'>
-                    {hasJobs && (
-                        <CraftQueue />
-                    )}
-                </div>
-        
-                {activeSection === 'Logistics' && (
-                    <>
-                        <IngredientList 
-                            groupKey="l2" 
-                            unlockCondition={unlockables.belts1.unlocked}
-                            groupedIngredients={groupedIngredients}
-                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
-                            onCraft={checkCraft} onBulk={bulkCheck}
-                        />
-        
-                        <IngredientList 
-                            groupKey="l3" 
-                            unlockCondition={unlockables.inserters1.unlocked}
-                            groupedIngredients={groupedIngredients}
-                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
-                            onCraft={checkCraft} onBulk={bulkCheck}
-                        />
-                    </>
-                )}
-        
-                {activeSection === 'Production' && (
-                    <>
-                        <IngredientList 
-                            groupKey="p3" 
-                            unlockCondition={unlockables.furnace1.unlocked}
-                            groupedIngredients={groupedIngredients}
-                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
-                            onCraft={checkCraft} onBulk={bulkCheck}
-                        />
-        
-                        <IngredientList 
-                            groupKey="p4"
-                            unlockCondition={unlockables.furnace1.unlocked}
-                            groupedIngredients={groupedIngredients}
-                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
-                            onCraft={checkCraft} onBulk={bulkCheck}
-                        />
-                    </>
-                )}
-        
-                {activeSection === 'Intermediate Products' && (
-                    <>
 
-                        <OreList ores={ores} hammer={hammer} incoming={incoming} debug={debug} storage={storage} onCraft={checkCraft} />
+                {craftCollapsed ? (
+                    <button className="craft-expand" aria-label="Show crafting" aria-expanded="false"
+                        title="Show crafting" onClick={() => setCraftCollapsed(false)}>
+                        ◂ Craft
+                    </button>
+                ) : (
+                    <div className="craft-panel">
+                        <div className="panel-head">
+                            <p className="panel-label">Craft</p>
+                            <button className="collapse-toggle" aria-label="Hide crafting" aria-expanded="true"
+                                title="Hide crafting" onClick={() => setCraftCollapsed(true)}>
+                                ▸
+                            </button>
+                        </div>
 
-                        <IngredientList 
-                            groupKey="i3"
-                            unlockCondition={true}  
-                            groupedIngredients={groupedIngredients}
-                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
-                            onCraft={checkCraft} onBulk={bulkCheck}
-                        />
-        
-                        <IngredientList 
-                            groupKey="i5"
-                            unlockCondition={true}  
-                            groupedIngredients={groupedIngredients}
-                            hammer={hammer} incoming={incoming} debug={debug} storage={storage}
-                            onCraft={checkCraft} onBulk={bulkCheck}
-                        />
-                    </>
+                        {tabs.length > 1 && (
+                            <div className="section-navigation">
+                                {tabs.map(t => (
+                                    <button key={t.name} onClick={() => setActiveTab(t.name)}
+                                        className={t === tab ? 'active' : ''} title={t.name}>
+                                        <img src={getImage(t.name)} alt={t.name} className="menu-image" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {!hammer ? (
+                            <p className="muted">Research the Hammer to craft by hand.</p>
+                        ) : recipes.length === 0 ? (
+                            <p className="muted">Nothing to craft here yet.</p>
+                        ) : (
+                            <div className="craft-grid">
+                                {recipes.map(([name, data]) => (
+                                    <CraftTile key={name} name={name} data={data} onCraft={craftOne} onBulk={craftFive} />
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 )}
+            </div>
+
+            <div className='craftList'>
+                {hasJobs && <CraftQueue />}
             </div>
         </div>
     );
-    
 };
 
 export default Inventory;

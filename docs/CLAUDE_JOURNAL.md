@@ -13,10 +13,10 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 181 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 183 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Restyle 3b (D24): the Research screen and the 3-column layout. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 3b. Then 3c: the inventory split (Stock beside a collapsible Craft panel) and have/need costs on craft tiles. Then 3d (type sizes, buttons, bus). Then Phase 8, power.
+| **Uncommitted work** | Restyle 3c (D24): the Stock / Craft inventory split with have/need costs. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 3c. Then 3d: remaining type sizes (headings, Tools & Repairs), buttons, the bus. Then Phase 8, power (Q8.1–Q8.8).
 
 ---
 
@@ -183,6 +183,27 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Restyle 3c: inventory split into Stock and Craft, with have/need costs (D24)
+**Intent.** Answer "can I craft this?" without clicking around: Stock (what you have) beside a collapsible Craft panel, each recipe showing its cost as have/need.
+
+**Outcome.**
+- `Inventory.jsx` rewritten. All components are at module level, as D21 requires.
+  - **Stock:** unlocked ores, then the visible groups in tab order. Count / limit, the idle line for machines, debug incoming. Nothing to click.
+  - **Craft:** tabs (Intermediate, Production, Logistics, with the same research gates as before). Shows craftable recipes only. Empty states: "Research the Hammer to craft by hand." and "Nothing to craft here yet."
+  - **Collapsible:** ▸ hides the Craft panel and the "◂ Craft" strip brings it back (`useUiPref('craft-collapsed')`).
+- `CraftTile` is a button (`aria-label` "Craft X"; left click crafts 1, right click 5):
+  - the owned count sits in the corner;
+  - each cost line shows icon + have/need, using `usableCount` (idle machines only, like the planner);
+  - lines are normal when enough, amber (`will-craft`) when short but the tile can still be crafted (the planner hand-crafts intermediates), and red (`short`) when short and stuck;
+  - the tile is dimmed (`blocked`) when `planCraft(state, item, 1, incoming)` fails, with the queueCraft failure message as its tooltip.
+- `craftingThunks.js`: `FAIL_MESSAGES` is now exported, so the tooltips and alerts use one source.
+- CSS for `.inventory-split`, the stock and craft grids and items, `.cost-line` states, `.craft-expand`, and tab icon sizing (`.menu-image` was never sized). The open tab gets an orange underline.
+- Tests:
+  - crafting tests click "Craft Gear" instead of the image;
+  - the queue-tile regex was narrowed;
+  - 2 new tests: have/need red, amber and blocked states; the Craft panel hides and shows;
+  - 183/183 passing, ESLint clean, headless Edge screenshot checked (seed files deleted).
 
 ### 2026-12-14: Restyle 3b: Research screen, 3-column layout (D24)
 **Intent.** Move Research to its own screen, move Tools & Repairs under the Inventory, and make the page three columns.

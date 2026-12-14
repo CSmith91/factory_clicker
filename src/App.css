@@ -845,3 +845,145 @@ button:not(:disabled):hover {
 .completed-list p {
   margin: 4px 0;
 }
+
+/* ===================================================================
+   Inventory: Stock beside Craft (restyle 3c, D24)
+   =================================================================== */
+.inventory-split {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.stock-panel { flex: 1 1 0; min-width: 0; }
+.craft-panel { flex: 1.25 1 0; min-width: 0; }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inventory-split .panel-label {
+  margin: 0 0 6px;
+  text-align: left;
+}
+
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+}
+
+.stock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 6px;
+  background-color: var(--slot);
+}
+
+.stock-item .ingredient-count { margin-top: 3px; font-size: 12px; }
+.stock-idle { font-size: 11px; }
+
+.craft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 6px;
+}
+
+/* A recipe: icon, how many you own (corner), then each ingredient as have/need */
+.craft-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px 6px;
+  font-size: 12px;
+  color: var(--text);
+  background-color: var(--slot);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.craft-item:not(:disabled):hover {
+  background-color: var(--slot-hover);
+  border-color: var(--accent);
+}
+
+/* The planner says this can't be crafted right now (tooltip says why) */
+.craft-item.blocked {
+  opacity: 0.55;
+}
+
+.craft-owned {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.craft-costs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.cost-line {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cost-line img {
+  width: 16px;
+  height: 16px;
+}
+
+/* Short, but the rest will be hand-crafted from what you have */
+.cost-line.will-craft { color: var(--full); }
+
+/* Short, and it can't be made from what you have */
+.cost-line.short { color: var(--problem); font-weight: 600; }
+
+.inventory-split .section-navigation {
+  margin-bottom: 8px;
+}
+
+/* The Craft panel, hidden: a slim strip to bring it back */
+.craft-expand {
+  align-self: stretch;
+  padding: 8px 4px;
+  font-size: 12px;
+  writing-mode: vertical-rl;
+  color: var(--text);
+  background-color: var(--slot);
+}
+
+.craft-expand:not(:disabled):hover {
+  color: var(--text-on-light);
+}
+
+/* Inventory tab icons (Intermediate Products / Production / Logistics) */
+.section-navigation .menu-image {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.inventory-split .section-navigation {
+  gap: 4px;
+}
+
+.inventory-split .section-navigation button {
+  padding: 6px 8px;
+}
+
+.inventory-split .section-navigation button.active {
+  box-shadow: inset 0 -2px 0 var(--accent);   /* the open tab */
+}
