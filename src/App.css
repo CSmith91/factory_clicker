@@ -738,3 +738,110 @@ button:not(:disabled):hover {
 .ore-uranium-ore { --ore-colour: var(--ore-uranium-ore); }
 .ore-crude-oil { --ore-colour: var(--ore-crude-oil); }
 .ore-water { --ore-colour: var(--ore-water); }
+
+/* ===================================================================
+   Page layout and the Research screen (restyle 3b, D24)
+   =================================================================== */
+.top-bar {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+/* Three columns: patches | sites and bus | inventory with tools */
+.columns {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.section-patches { flex: 1 1 0; min-width: 220px; }
+.section-sectors { flex: 1.6 1 0; min-width: 0; }
+.section-inventory { flex: 1.4 1 0; min-width: 0; }
+
+.research-open {
+  font-weight: 600;
+}
+
+/* "1 ready": green, the same "you can do this" colour as an affordable research card */
+.badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  border-radius: 10px;
+  color: var(--text-on-light);
+  background-color: var(--working);
+}
+
+/* A full-page screen over the factory. Below alerts and the craft queue (z-index 1000),
+   so both stay visible while it is open, as in Factorio. The game keeps running. */
+.screen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--overlay);
+}
+
+.screen {
+  width: min(900px, 92vw);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 16px 20px;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--bg);
+  box-shadow: 0 10px 30px var(--shadow-strong);
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.screen-header h2 {
+  margin: 0;
+}
+
+.screen-close {
+  padding: 2px 8px;
+  font-size: 18px;
+  color: var(--text);
+  background: none;
+}
+
+.screen-close:not(:disabled):hover {
+  color: var(--accent);
+  background: none;
+}
+
+.screen-body {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+
+.screen-column h3 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.screen .research-card {
+  width: 100%;
+}
+
+.completed-list p {
+  margin: 4px 0;
+}

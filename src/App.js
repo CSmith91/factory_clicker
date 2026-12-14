@@ -12,20 +12,18 @@ import { useAlerts } from './hooks/useAlerts';
 import Patches from './Components/Patches';
 // import ResourceSection from './Components/ResourceSection';
 import Inventory from './Components/Inventory';
-import Research from './Components/Research';
-import Cheats from './Components/Cheats';
+import ResearchScreen from './Components/ResearchScreen';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
 // import FactorySection from './Components/FactorySection';
 import RepairTools from './Components/RepairTools';
-import CompletedResearch from './Components/CompletedResearch';
 import Debug from './Components/Debug';
 import Sites from './Components/Sites'
 import Bus from './Components/Bus'
 import ResetGameButton from './Components/ResetGameButton'
 
 // Extras imported
-import { testMode, speedMode } from './config'
+import { testMode } from './config'
 
 function App() {
 
@@ -58,25 +56,25 @@ function App() {
                     )}
                     </div>
 
-                    {/* Factory Section */} 
-                    <div className='section'>
+                </div>
+
+                {/* Top bar: Research opens its own screen (3b, D24). Cheats live inside it in test/speed mode. */}
+                <div className="top-bar">
+                    <ResearchScreen />
+                </div>
+
+                {/* Three columns: patches | sites and bus | inventory with tools (3b, D24) */}
+                <div className="columns">
+                    <div className='section section-patches'>
                         <Patches />
                     </div>
-                    <div className='section'>
+                    <div className='section section-sectors'>
                         <Sites />
                         <Bus />
                     </div>
-                    <div className='section'>
+                    <div className='section section-inventory'>
                         <Inventory />
-                    </div>
-
-                    {/* Research, repairs and cheats (Phase 5). Same layout as the old game:
-                        testMode shows the cheat grid instead of Research; speedMode adds it below. */}
-                    <div className='section'>
-                        {testMode ? <Cheats /> : <Research />}
                         <RepairTools />
-                        <CompletedResearch />
-                        {speedMode && <Cheats />}
                     </div>
                 </div>
             </div>

@@ -223,9 +223,11 @@ test('the Select function button opens the sites menu, which shows only unlocked
   expect(screen.queryByRole('button', { name: 'Select function' })).not.toBeInTheDocument();
 });
 
-test('research panel: the first research is shown, and researching it reveals the next', () => {
+test('research screen: opens from the top bar; researching the first reveals the next', () => {
   const store = startGame();
-  expect(screen.getByText('Research')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Research' })).not.toBeInTheDocument();   // hidden until opened
+  fireEvent.click(screen.getByRole('button', { name: 'Research' }));
+  expect(screen.getByRole('dialog', { name: 'Research' })).toBeInTheDocument();
   const furnace = screen.getByRole('button', { name: /Stone Furnace/ });
   expect(furnace).toBeDisabled();                                        // needs 5 Wood
 
@@ -234,6 +236,19 @@ test('research panel: the first research is shown, and researching it reveals th
   expect(store.getState().unlockables.furnace1.unlocked).toBe(true);
   expect(screen.getByRole('button', { name: /Hammer/ })).toBeInTheDocument();
   expect(screen.getByText('Stone Furnace', { selector: 'p' })).toBeInTheDocument();   // listed under Completed Research
+  fireEvent.click(screen.getByRole('button', { name: 'Close research' }));
+  expect(screen.queryByRole('dialog', { name: 'Research' })).not.toBeInTheDocument();
+});
+
+test('the Research button shows a "ready" badge when research is affordable; T and Esc open and close it', () => {
+  const store = startGame();
+  expect(screen.getByRole('button', { name: 'Research' })).toBeInTheDocument();
+  act(() => { store.dispatch(incrementOreCount({ itemName: 'Wood', amount: 5 })); });   // Stone Furnace costs 5 Wood
+  expect(screen.getByRole('button', { name: 'Research (1 ready)' })).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: 't' });
+  expect(screen.getByRole('dialog', { name: 'Research' })).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('dialog', { name: 'Research' })).not.toBeInTheDocument();
 });
 
 test('alerts appear and expire after 4 seconds, each on its own clock', () => {

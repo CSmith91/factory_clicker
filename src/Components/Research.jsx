@@ -3,8 +3,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { selectResearch } from '../app/selectors';
 import { applyResearch, canAfford } from '../app/features/research/researchThunks';
 
-// The Research panel (ported from pre-redux/Components/Research.jsx in Phase 5).
-// Shows research that is visible and not yet done. Green = affordable.
+// The list of available research (ported from pre-redux/Components/Research.jsx in Phase 5).
+// Shown inside ResearchScreen (3b). Lists research that is visible and not yet done. Green = affordable.
 // What a research does when clicked is data (src/data/research.js), applied by applyResearch.
 const Research = () => {
     const dispatch = useDispatch();
@@ -13,13 +13,12 @@ const Research = () => {
     const affordState = useSelector(state => ({ ores: state.ores, ingredients: state.ingredients }), shallowPair);
 
     const available = Object.entries(research).filter(([_, r]) => r.isVisible && !r.unlocked);
-    if (available.length === 0) return null;   // old shouldShowResearch
+    if (available.length === 0) return <p className="muted">Nothing to research right now.</p>;
 
     const costText = (cost) => Object.entries(cost).map(([item, quantity]) => `${quantity} ${item}`).join(', ');
 
     return (
         <>
-            <h2>Research</h2>
             {available.map(([key, r]) => {
                 const affordable = canAfford(affordState, r.cost);
                 return (

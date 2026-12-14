@@ -13,10 +13,10 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 180 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 181 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Restyle 3a (D24): sunken bank slots, patch cards, collapsible patches. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 3a. Then 3b: a Research screen (button, T key, ready badge), Tools & Repairs under the Inventory, 3 columns. Then 3c (inventory split and have/need), 3d (type sizes, buttons, bus). Then Phase 8, power.
+| **Uncommitted work** | Restyle 3b (D24): the Research screen and the 3-column layout. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 3b. Then 3c: the inventory split (Stock beside a collapsible Craft panel) and have/need costs on craft tiles. Then 3d (type sizes, buttons, bus). Then Phase 8, power.
 
 ---
 
@@ -183,6 +183,25 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Restyle 3b: Research screen, 3-column layout (D24)
+**Intent.** Move Research to its own screen, move Tools & Repairs under the Inventory, and make the page three columns.
+
+**Outcome.**
+- New `Components/ResearchScreen.jsx`:
+  - a top-bar "Research" button with a green "N ready" badge (`aria-label` "Research (N ready)") opens a modal dialog;
+  - inside are Available (`Research`) and Completed (`CompletedResearch`) columns;
+  - T toggles it, and Esc, ✕ or a backdrop click closes it;
+  - focus moves to ✕ on open and back to the button on close;
+  - testMode / speedMode cheats now live inside the screen (the old column behaviour);
+  - the game keeps running underneath, and the backdrop (z 900) sits below alerts and the craft queue (z 1000).
+- `Research.jsx` and `CompletedResearch.jsx` drop their own headings. An empty Available list says "Nothing to research right now."
+- `App.js`: a top bar, then `.columns` with `.section-patches` (flex 1), `.section-sectors` (1.6) and `.section-inventory` (1.4, Inventory plus RepairTools).
+- Verified:
+  - the research test now opens the screen and closes it with ✕;
+  - a new test covers the ready badge, T and Esc;
+  - 181/181 passing, ESLint clean;
+  - headless Edge screenshots of the page and of the open screen (the temporary `useState(true)` edit was reverted, and the seed files deleted).
 
 ### 2026-12-14: Restyle 3a: bank slots, patch cards, collapsible patches (D24)
 **Intent.** The user asked for:
