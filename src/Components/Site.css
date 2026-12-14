@@ -52,11 +52,188 @@
     gap: 4px;
 }
 
-.recipe-chosen {
-    outline: 2px solid var(--accent);
-}
 
 .menu-popup li.menu-disabled {
     color: var(--text-muted);
     cursor: default;
+}
+
+/* ===================================================================
+   Machine panels (restyle step 2, D23): furnace sites, patch drills, inserters.
+   Compact, icon-led rows like Factorio's machine windows. Controls come from
+   MachineControls.jsx.
+   =================================================================== */
+
+/* Site tiles use a fixed text size; the page's viewport-based size was too big here */
+.site-tile {
+    font-size: 14px;
+}
+
+.site-tile p {
+    margin: 4px 0;
+}
+
+.muted {
+    color: var(--text-muted);
+}
+
+/* A sunken box grouping related controls (recipe; input and fuel; inserters; drills) */
+.panel-section {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 6px 0;
+    padding: 6px;
+    border-radius: 6px;
+    background-color: var(--inset);
+    font-size: 14px;   /* also used on patches, outside .site-tile */
+}
+
+.panel-label {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* Small square − / + buttons */
+.icon-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    border-radius: 4px;
+}
+
+.icon-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stepper-value {
+    min-width: 3em;
+    text-align: center;
+    white-space: nowrap;   /* keep "3 / 10 (2 idle)" on one line */
+}
+
+.stepper-value .muted {
+    font-size: 12px;
+}
+
+/* [icon] amount / limit [+] */
+.slot-row,
+.control-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* Narrow tiles: an inserter's fuel note drops to its own line rather than squashing the stepper */
+.control-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+.control-row > .muted {
+    font-size: 12px;
+}
+
+.slot-amount {
+    min-width: 4.5em;
+    text-align: center;
+}
+
+.slot-icon,
+.row-icon {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+/* Recipe picker: one icon per recipe, the chosen one outlined in orange */
+.icon-picker {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+}
+
+.icon-choice {
+    padding: 3px;
+    line-height: 0;
+    background-color: var(--slot);
+    border: 2px solid transparent;
+    border-radius: 4px;
+}
+
+.icon-choice img {
+    width: 24px;
+    height: 24px;
+}
+
+.icon-choice:not(:disabled):hover {
+    background-color: var(--slot-hover);
+}
+
+.icon-choice.chosen {
+    border-color: var(--accent);
+}
+
+/* The machine's progress bar, in the accent colour */
+.machine-progress {
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    margin: 6px 0;
+    border: none;
+    border-radius: 4px;
+    overflow: hidden;
+    background-color: var(--inset);
+}
+
+.machine-progress::-webkit-progress-bar {
+    background-color: var(--inset);
+}
+
+.machine-progress::-webkit-progress-value {
+    background-color: var(--accent);
+}
+
+.machine-progress::-moz-progress-bar {
+    background-color: var(--accent);
+}
+
+.bank-row {
+    margin-top: 4px;
+}
+
+/* Rare, one-off actions (Repurpose site) are quiet text links, not big buttons */
+.link-button {
+    padding: 2px 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: none;
+    text-decoration: underline;
+}
+
+.link-button:not(:disabled):hover {
+    color: var(--accent);
+    background: none;
+}
+
+.machineOnSite.small {
+    padding: 4px;
 }

@@ -5,6 +5,7 @@ import {
     INSERTER_TYPES, inserterGroup, inserterStatus, addInserter, removeInserter,
 } from '../app/features/inserters/insertersThunks';
 import { showAmount } from '../app/features/machines/common';
+import { Stepper } from './MachineControls';
 
 const sameList = (a, b) => a.join() === b.join();
 
@@ -15,7 +16,7 @@ const Inserters = ({ loc }) => {
     const unlocked = useSelector(state => INSERTER_TYPES.filter(t => state.ingredients[t]?.unlocked), sameList);
     if (unlocked.length === 0) return null;
     return (
-        <div className="machine-inserters">
+        <div className="panel-section">
             {unlocked.map(type => <InserterRow key={type} loc={loc} type={type} />)}
         </div>
     );
@@ -29,14 +30,19 @@ const InserterRow = ({ loc, type }) => {
     const fuels = Object.entries(g.fuel).filter(([, n]) => n > 0);
 
     return (
-        <div className="site-row">
+        <div className="control-row">
             <div className={`inserterOnSite ${status}`}>
-                <img src={getImage(type)} alt={type} style={{ width: '24px', height: '24px' }} />
+                <img src={getImage(type)} alt={type} title={type} className="row-icon" />
             </div>
-            <button aria-label={`Remove ${type} from ${loc}`} onClick={() => dispatch(removeInserter(loc, type))}>{'<'}</button>
-            <span>{g.count} ({idle} idle)</span>
-            <button aria-label={`Add ${type} to ${loc}`} onClick={() => dispatch(addInserter(loc, type))}>{'>'}</button>
-            {fuels.map(([name, n]) => <span key={name}>{name}: {showAmount(n)}</span>)}
+            <Stepper
+                minusLabel={`Remove ${type} from ${loc}`}
+                plusLabel={`Add ${type} to ${loc}`}
+                onMinus={() => dispatch(removeInserter(loc, type))}
+                onPlus={() => dispatch(addInserter(loc, type))}
+            >
+                {g.count} <span className="muted">({idle} idle)</span>
+            </Stepper>
+            {fuels.map(([name, n]) => <span key={name} className="muted">{name}: {showAmount(n)}</span>)}
         </div>
     );
 };

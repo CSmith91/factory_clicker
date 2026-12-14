@@ -13,6 +13,7 @@ import { decrementDurability } from './app/features/tools/toolsSlice';
 import { fillFraction } from './Components/progress';
 import { chooseMachineType } from './app/features/sites/sitesThunks';
 import { site1ClearedState } from './testUtils';
+import { changeInventory } from './app/inventory';
 
 beforeAll(() => {
   // jsdom can't play audio. A plain function is used, because CRA resets jest.fn stubs between tests.
@@ -73,6 +74,27 @@ test('a cleared site with no function chosen shows landfill; choosing a furnace 
     store.dispatch(chooseMachineType(1, 'Stone Furnace'));
   });
   expect(screen.queryByAltText('Landfill')).not.toBeInTheDocument();
+});
+
+test('furnace site controls: − / + stepper, recipe icons, and + on an input slot', () => {
+  const store = startGame(site1ClearedState());
+  act(() => {
+    store.dispatch(unlock({ itemName: 'Stone Furnace' }));
+    store.dispatch(unlock({ itemName: 'Iron Plate' }));
+    changeInventory(store.dispatch, 'Stone Furnace', 1);   // also updates the idle pool
+    changeInventory(store.dispatch, 'Iron Ore', 3);
+    store.dispatch(chooseMachineType(1, 'Stone Furnace'));
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Add Stone Furnace' }));
+  expect(store.getState().sites.list[0].machines).toBe(1);
+  const recipe = screen.getByRole('button', { name: 'Iron Plate' });
+  expect(recipe).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(recipe);
+  expect(screen.getByRole('button', { name: 'Iron Plate' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Add Iron Ore' }));
+  expect(store.getState().sites.list[0].input).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Stone Furnace' }));
+  expect(store.getState().sites.list[0].machines).toBe(0);
 });
 
 test('mine stone by hand, then bank it into the inventory', () => {

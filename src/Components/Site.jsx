@@ -9,7 +9,8 @@ import { treesForSite } from '../data/sites';
 import { fillFraction } from './progress';
 import Inserters from './Inserters';
 import { siteKey } from '../app/features/inserters/locations';
-import { showAmount, loadedFuel } from '../app/features/machines/common';
+import { showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
+import { Stepper, SlotRow, IconPicker } from './MachineControls';
 import {
     clearTrees, chooseMachineType, chooseRecipe, repurposeSite,
     addMachineToSite, removeMachineFromSite, loadSite, bankSiteOutput,
@@ -151,52 +152,48 @@ const FurnaceSite = ({ site }) => {
                 <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
             </div>
 
-            <div className="site-row">
-                <button aria-label={`Remove ${type}`} onClick={() => dispatch(removeMachineFromSite(site.id))}>{'<'}</button>
-                <span>{site.machines} / {cap} placed ({idle} idle)</span>
-                <button aria-label={`Add ${type}`} onClick={() => dispatch(addMachineToSite(site.id))}>{'>'}</button>
+            <Stepper
+                minusLabel={`Remove ${type}`}
+                plusLabel={`Add ${type}`}
+                onMinus={() => dispatch(removeMachineFromSite(site.id))}
+                onPlus={() => dispatch(addMachineToSite(site.id))}
+            >
+                {site.machines} / {cap} <span className="muted">({idle} idle)</span>
+            </Stepper>
+
+            <div className="panel-section">
+                <p className="panel-label">Recipe</p>
+                {recipes.length === 0
+                    ? <p className="muted">No recipe unlocked yet.</p>
+                    : <IconPicker items={recipes} chosen={site.recipeId} onPick={name => dispatch(chooseRecipe(site.id, name))} />}
             </div>
 
-            <div className="site-row">
-                {recipes.length === 0 && <span>No recipe unlocked yet.</span>}
-                {recipes.map(name => (
-                    <button
-                        key={name}
-                        className={name === site.recipeId ? 'recipe-chosen' : undefined}
-                        aria-pressed={name === site.recipeId}
-                        onClick={() => dispatch(chooseRecipe(site.id, name))}
-                    >
-                        {name}
-                    </button>
-                ))}
-            </div>
-
-            {input && (
-                <div className="site-row">
-                    <span>{input.name}: {site.input} / {limit}</span>
-                    <button onClick={() => dispatch(loadSite(site.id, input.name))}>Add {input.name}</button>
+            {(input || isBurner(type)) && (
+                <div className="panel-section">
+                    {input && (
+                        <SlotRow item={input.name} amount={site.input} limit={limit}
+                            onAdd={() => dispatch(loadSite(site.id, input.name))} />
+                    )}
+                    {isBurner(type) && unlockedFuels.map(fuelName => {
+                        const occupant = loadedFuel(site.fuel);
+                        return (
+                            <SlotRow key={fuelName} item={fuelName} amount={showAmount(site.fuel[fuelName])} limit={limit}
+                                onAdd={() => dispatch(loadSite(site.id, fuelName))}
+                                // single fuel slot (D21): another fuel waits until this one burns out
+                                disabled={Boolean(occupant) && occupant !== fuelName}
+                                disabledTitle={occupant ? slotTakenAlert(occupant) : undefined} />
+                        );
+                    })}
                 </div>
             )}
-            {isBurner(type) && unlockedFuels.map(fuelName => (
-                <div className="site-row" key={fuelName}>
-                    <span>{fuelName}: {showAmount(site.fuel[fuelName])} / {limit}</span>
-                    <button
-                        onClick={() => dispatch(loadSite(site.id, fuelName))}
-                        // single fuel slot (D21): another fuel waits until this one burns out
-                        disabled={Boolean(loadedFuel(site.fuel)) && loadedFuel(site.fuel) !== fuelName}
-                    >
-                        Add {fuelName}
-                    </button>
-                </div>
-            ))}
 
             <Inserters loc={siteKey(site.id)} />
 
             {site.recipeId && (
-                <progress max={1} value={progress} aria-label={`Site ${site.id} progress`} />
+                <progress className="machine-progress" max={1} value={progress} aria-label={`Site ${site.id} progress`} />
             )}
 
-            <div className="site-row">
+            <div className="site-row bank-row">
                 {bankItems.map(name => (
                     <div
                         key={name}
@@ -212,7 +209,7 @@ const FurnaceSite = ({ site }) => {
             </div>
 
             {site.machines === 0 && !hasInserters && (
-                <button onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
+                <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>
     );

@@ -13,10 +13,10 @@
 | **Last updated** | 2026-12-13 |
 | **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 178 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 179 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Restyle step 1 (D23): colour tokens, Factorio palette, Titillium Web. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits restyle step 1. Then restyle step 2: the furnace site panel as icon rows (D23). Then buttons and progress, inventory, research and the bus, one area per commit. Then Phase 8, power (Q8.1–Q8.8).
+| **Uncommitted work** | Restyle step 2 (D23): machine panels as icon rows. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits restyle step 2. Then step 3: buttons and progress, page and heading type sizes, inventory, research and the bus, one area per commit. Then Phase 8, power (Q8.1–Q8.8).
 
 ---
 
@@ -182,6 +182,34 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-14: Restyle step 2: machine panels as icon rows (D23)
+**Intent.** Clean up the furnace site panel: replace the big < > buttons, the text recipe buttons and the "Add X" rows. Patch drills and inserters share the same pattern, so they change too. Style only.
+
+**Outcome.**
+- New `Components/MachineControls.jsx`, with three controls:
+  - `Stepper`: − value +;
+  - `SlotRow`: icon, amount / limit, +;
+  - `IconPicker`: recipe icons, the chosen one outlined in orange, with `aria-pressed`.
+  Each keeps the old accessible names ("Add Stone Furnace", "Add Iron Ore", "Remove … from …"), so screen readers and tests are unchanged.
+- `Site.jsx` furnace panel:
+  - a stepper;
+  - a "Recipe" icon picker;
+  - an input and fuel box (a disabled fuel's tooltip gives the D21 reason);
+  - an orange progress bar;
+  - "Repurpose site" as a quiet text link.
+- `Inserters.jsx` and `PatchDrills.jsx` use the stepper and slot rows. The drill count heading is a small panel label.
+- `Site.css`:
+  - `.panel-section` (sunken group, fixed 14px text);
+  - `.icon-button`, `.stepper`, `.slot-row` and `.control-row` (wraps in narrow tiles);
+  - `.icon-picker` / `.icon-choice`, `.machine-progress` and `.link-button`;
+  - the site tiles' text is fixed at 14px, so "Trees left" is no longer oversized;
+  - the unused `.recipe-chosen` was removed.
+- Verified:
+  - 1 new App test (stepper, recipe icon `aria-pressed`, input +, remove);
+  - 179/179 passing;
+  - ESLint clean;
+  - headless Edge screenshots of a seeded save. The seed came from a throwaway test plus `public/zz_seed.html`, both deleted afterwards. Tip: the dev server serves under `/factory_clicker/`.
 
 ### 2026-12-14: Restyle step 1: colour tokens, palette, font (D23)
 **Intent.** Move every colour into named CSS variables and switch to the Factorio-inspired palette and font. No layout or behaviour changes.

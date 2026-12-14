@@ -7,8 +7,9 @@ import {
     addDrill, removeDrill, loadDrill,
 } from '../app/features/drills/drillsThunks';
 import { patchKey } from '../app/features/inserters/locations';
-import { FUELS, showAmount, loadedFuel } from '../app/features/machines/common';
+import { FUELS, showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
 import { BUFFER_PER_MACHINE } from '../data/sites';
+import { Stepper, SlotRow } from './MachineControls';
 
 const sameList = (a, b) => a.join() === b.join();
 
@@ -20,8 +21,8 @@ const PatchDrills = ({ ore }) => {
     if (unlocked.length === 0) return null;
 
     return (
-        <div>
-            <p>Drills: {total} / {cap} (1 per 1,000 ore left)</p>
+        <div className="panel-section">
+            <p className="panel-label">Drills: {total} / {cap} <span className="muted">(1 per 1,000 ore left)</span></p>
             {unlocked.map(type => <DrillRow key={type} ore={ore} type={type} />)}
             <Inserters loc={patchKey(ore)} />
         </div>
@@ -38,27 +39,30 @@ const DrillRow = ({ ore, type }) => {
 
     return (
         <div>
-            <div className="site-row">
+            <div className="control-row">
                 {/* The old game's glow: green mining, amber bank full, flashing red fuel needed or patch empty */}
-                <div className={`machineOnSite ${glow}`}>
-                    <img src={getImage(type)} alt={type} style={{ width: '32px', height: '32px' }} />
+                <div className={`machineOnSite small ${glow}`}>
+                    <img src={getImage(type)} alt={type} title={type} className="row-icon" />
                 </div>
-                <button aria-label={`Remove ${type} from ${ore}`} onClick={() => dispatch(removeDrill(ore, type))}>{'<'}</button>
-                <span>{g.machines} ({idle} idle)</span>
-                <button aria-label={`Add ${type} to ${ore}`} onClick={() => dispatch(addDrill(ore, type))}>{'>'}</button>
+                <Stepper
+                    minusLabel={`Remove ${type} from ${ore}`}
+                    plusLabel={`Add ${type} to ${ore}`}
+                    onMinus={() => dispatch(removeDrill(ore, type))}
+                    onPlus={() => dispatch(addDrill(ore, type))}
+                >
+                    {g.machines} <span className="muted">({idle} idle)</span>
+                </Stepper>
             </div>
-            {isBurnerDrill(type) && g.machines > 0 && fuels.map(fuelName => (
-                <div className="site-row" key={fuelName}>
-                    <span>{fuelName}: {showAmount(g.fuel[fuelName])} / {limit}</span>
-                    <button
-                        onClick={() => dispatch(loadDrill(ore, type, fuelName))}
+            {isBurnerDrill(type) && g.machines > 0 && fuels.map(fuelName => {
+                const occupant = loadedFuel(g.fuel);
+                return (
+                    <SlotRow key={fuelName} item={fuelName} amount={showAmount(g.fuel[fuelName])} limit={limit}
+                        onAdd={() => dispatch(loadDrill(ore, type, fuelName))}
                         // single fuel slot (D21): another fuel waits until this one burns out
-                        disabled={Boolean(loadedFuel(g.fuel)) && loadedFuel(g.fuel) !== fuelName}
-                    >
-                        Add {fuelName}
-                    </button>
-                </div>
-            ))}
+                        disabled={Boolean(occupant) && occupant !== fuelName}
+                        disabledTitle={occupant ? slotTakenAlert(occupant) : undefined} />
+                );
+            })}
         </div>
     );
 };
