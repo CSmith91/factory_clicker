@@ -48,7 +48,10 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   inserters1: [{ unlock: 'Burner Inserter' }],
   wire1:      [{ unlock: 'Wire' }],
   chip1:      [{ unlock: 'Electronic Circuit' }],
-  boiler: [], drill2: [], water: [], inserters2: [], redPack: [],   // gaps, ported as-is (D17)
+  drill2: [], inserters2: [], redPack: [],   // gaps, ported as-is (D17)
+  // Deliberate departures from the old game, accepted by the user (D25 proposal 7, Q8.9):
+  boiler:     [{ unlock: 'Pipe' }, { unlock: 'Boiler' }, { unlock: 'Steam Engine' }, { reveal: 'water' }],
+  water:      [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }],
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {
@@ -102,6 +105,26 @@ test('hidden or already-done research cannot be researched', () => {
   store.dispatch(applyResearch('furnace1'));
   expect(store.dispatch(applyResearch('furnace1'))).toBe(false);  // already done
   expect(store.getState().ores['Wood'].count).toBe(5);
+});
+
+test('Boilers research (F15): no crash; unlocks Pipe, Boiler, Steam Engine and reveals Pump water', () => {
+  const store = makeStore();
+  give(store, { 'Iron Plate': 30 });
+  show(store, 'boiler');
+  expect(store.dispatch(applyResearch('boiler'))).toBe(true);
+  const ing = store.getState().ingredients;
+  expect([ing['Pipe'].unlocked, ing['Boiler'].unlocked, ing['Steam Engine'].unlocked]).toEqual([true, true, true]);
+  expect(ing['Offshore Pump'].unlocked).toBe(false);
+  expect(research(store, 'water').isVisible).toBe(true);
+});
+
+test('Pump water research unlocks Water and the Offshore Pump', () => {
+  const store = makeStore();
+  give(store, { Stone: 40 });
+  show(store, 'water');
+  expect(store.dispatch(applyResearch('water'))).toBe(true);
+  expect(store.getState().ores['Water'].unlocked).toBe(true);
+  expect(store.getState().ingredients['Offshore Pump'].unlocked).toBe(true);
 });
 
 test('Hammer research unlocks the Hammer tool', () => {

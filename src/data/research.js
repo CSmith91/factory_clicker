@@ -67,15 +67,15 @@ export const RESEARCH_DEFS = {
                effects: [{ unlock: 'Electronic Circuit' }],
                visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
     boiler: { cost: { "Iron Plate": 30 }, title: 'Boilers, Pipes and Steam Engines', desc: 'Big machines are coming - are you ready?',
-               effects: [{ unlock: 'Water'}, {unlock: 'Pipe'}, {unlock: 'Boiler'}, {unlock: 'Steam Engine'}, {unlock: 'Offshore Pump'}],
+               effects: [{ unlock: 'Pipe' }, { unlock: 'Boiler' }, { unlock: 'Steam Engine' }, { reveal: 'water' }],
                visibleWhen: [{ patchSizeAtMost: ['Coal', 344940] }] },
     drill2: { cost: { "Electronic Circuit": 5 }, title: 'Electric Drills', desc: 'Faster than burner drills and don\'t require fuel.',
-               effects: [],   // gap (D17): no effect yet (Electric Drill, Phase 9)
+               effects: [],   // gap (D17): no effect yet (Electric Drill, Phase 8 stage 8.7)
                visibleWhen: [{ patchSizeAtMost: ['Coal', 344850] }] },
     water: { cost: { Stone: 40 }, title: 'Pump water', desc: 'We need water for our boilers...',
-               effects: [] },   // gap (D17): no effect, and never revealed (old comment: 'visible when boiler is unlocked')
+               effects: [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }] },   // revealed by 'boiler' (Q8.9, 2026-12-15)
     inserters2: { cost: { "Copper Ore": 30 }, title: 'Electric Inserters', desc: 'The standard inserter. You will grow to love them.',
                effects: [] },   // gap (D17): no effect, and never revealed
     redPack: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
-               effects: [] }   // gap (D17): visible from the start, but 'Red Science' doesn't exist yet (Phase 10)
+               effects: [] }   // gap (D17): visible from the start, but 'Red Science' doesn't exist yet (Phase 9)
 };

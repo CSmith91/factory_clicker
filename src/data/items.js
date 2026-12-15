@@ -25,8 +25,19 @@ export const ORE_DEFS = {
     "Uranium Ore": { canHandMine: false, canDrill: true, canBus: true, needsAcid: true, craftTime: 2 }
 };
 
+// Fluids that are made, not mined: they flow between machines within
+// a tick and are never stored in the inventory (D26).
+// energyPerUnit is in kJ.
+export const FLUID_DEFS = {
+    "Steam": { isFluid: true, energyPerUnit: 30 },
+};
+
 // Everything that is crafted, smelted or built.
 // group: inventory tab and row (l = Logistics, p = Production, i = Intermediate Products)
+// Units (D26): energy, energyUse, powerOut in kW;
+//   fuelValue (ORE_DEFS) in MJ; fluidIn / fluidOut in
+//   units per second at full load. Machine ports:
+//   fluidIn / fluidOut / powerOut (see docs/ARCHITECTURE.md).
 export const INGREDIENT_DEFS = {
     "Transport Belt":         { group: 'l2', cost: { "Gear": 1, "Iron Plate": 1 },                                           multiplier: 2, isCraftable: true,  craftTime: 0.5, beltSpeed: 1.875 },
     "Fast Transport Belt":    { group: 'l2', cost: { "Gear": 5, "Transport Belt": 1 },                                                      isCraftable: true,  craftTime: 0.5, beltSpeed: 3.75 },
@@ -37,11 +48,11 @@ export const INGREDIENT_DEFS = {
     "Fast Inserter":          { group: 'l3', cost: { "Electronic Circuit": 2, "Inserter": 1, "Iron Plate": 2 },                             isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                                      maxCarry: 1, machineSpeed: 2.31, energy: { "idle": 0.5, "active": 46 } },
     "Stack Inserter":         { group: 'l3', cost: { "Advanced Circuit": 1, "Electronic Circuit": 15, "Fast Inserter": 1, "Gear": 15 },    isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                                       maxCarry: 2, machineSpeed: 2.31, energy: { "idle": 1,   "active": 132 } },
     "Pipe":                   { group: 'l4', cost: { "Iron Plate": 1},                                                                      isCraftable: true, craftTime: 0.5 },
-    "Boiler":                 { group: 'p2', cost: { "Pipe": 4, "Stone Furnace": 1},                                                        isCraftable: true, craftTime: 0.5, isMachine: true,                     isBurner: true, takesFluid: true, input: "Water", consumption: 200},
-    "Steam Engine":           { group: 'p2', cost: { "Gear": 8, "Iron Plate": 10, "Pipe": 5},                                               isCraftable: true, craftTime: 0.5, isMachine:true, takesFluid: true , input: {steamTemp: 165, consumption: 30}, output: {power: 0.9} },
+    "Boiler":                 { group: 'p2', cost: { "Pipe": 4, "Stone Furnace": 1},                                                        isCraftable: true, craftTime: 0.5, isMachine: true,                     isBurner: true, energyUse: 1800, fluidIn: { "Water": 60 }, fluidOut: { "Steam": 60 } },
+    "Steam Engine":           { group: 'p2', cost: { "Gear": 8, "Iron Plate": 10, "Pipe": 5},                                               isCraftable: true, craftTime: 0.5, isMachine: true, fluidIn: { "Steam": 30 }, powerOut: 900 },
     "Burner Drill":           { group: 'p3', cost: { "Iron Plate": 3, "Gear": 3, "Stone Furnace": 1 },                                      isCraftable: true,  craftTime: 2,   isMachine: true, isDrill: true,   isBurner: true,                       machineSpeed: 0.25 },
     "Electric Drill":         { group: 'p3', cost: { "Electronic Circuit": 3, "Gear": 5, "Iron Plate": 10 },                                isCraftable: true,  craftTime: 2,   isMachine: true, isDrill: true,                                         machineSpeed: 0.5, energy: { "idle": 0, "active": 90 } },
-    "Offshore Pump":          { group: 'p3', cost: { "Gear": 2, "Pipe": 3},                                                                 isCraftable:true, craftTime: 0.5,                   takesFluid: true, output: {"Water": 1200}},
+    "Offshore Pump":          { group: 'p3', cost: { "Gear": 2, "Pipe": 3},                                                                 isCraftable: true, craftTime: 0.5, isMachine: true, fluidOut: { "Water": 1200 } },
     "Stone Furnace":          { group: 'p4', cost: { "Stone": 5 },                                                                           isCraftable: true,  craftTime: 0.5, isMachine: true, isFurnace: true, isBurner: true,                      machineSpeed: 1 },
     "Steel Furnace":          { group: 'p4', cost: { "Steel": 6, "Brick": 10 },                                                              isCraftable: true,  craftTime: 3,   isMachine: true, isFurnace: true, isBurner: true,                      machineSpeed: 2 },
     "Electric Furnace":       { group: 'p4', cost: { "Advanced Circuit": 5, "Steel": 10, "Brick": 10 },                                     isCraftable: true,  craftTime: 5,   isMachine: true, isFurnace: true, isBurner: false,                      machineSpeed: 2, energy: { "idle": 6, "active": 180 } },

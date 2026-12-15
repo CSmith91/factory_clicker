@@ -272,7 +272,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance:** a new game's menu lists Furnace only. After the `boiler` research, Power appears.
 
-### 8.2 Data review (D25 proposals, one at a time)
+### 8.2 Data review (D25 proposals, one at a time) ✅ (2026-12-15)
+> All 8 proposals accepted (log in the journal). Q8.9: two steps. The comments moved from 8.1 were proposal 8.
 1. Slice entries for Pipe, Boiler, Steam Engine and Offshore Pump. **This fixes the F15 crash.**
 2. A Steam fluid definition (F20).
 3. The **ports schema** (F16–F19, F22):

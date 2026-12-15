@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 8 (D26): **8.0 and 8.1 done.** Next: 8.2 data proposals (D25), which fix the F15 crash and the failing research.js test. |
+| **Last updated** | 2026-12-15 |
+| **Current phase** | Phase 8 (D26): **8.0, 8.1 and 8.2 done.** Next: 8.3 water patch and offshore pumps (gate question Q8.10). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: 184 tests, **183 pass**. 1 fails: `research.js matches the old game exactly`, because of the user's committed Boilers research edit. It gets updated in 8.2 once the effects are confirmed. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **186/186 pass**. The dev server compiles. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Stage 8.1 (comments, the site menu, Inventory groups). **Waiting for the user to review and commit (D12).** ⚠ F15: don't research Boilers until 8.2. Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.1. Then 8.2: data proposals one pop-up at a time (slice entries first, which fixes F15; then Steam, the ports schema, units, the `water` research Q8.9, and the `research.js` comments).
+| **Uncommitted work** | Stage 8.2 (D25 data proposals 1–8, plus the research test). **Waiting for the user to review and commit (D12).** F15 is fixed. Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.2. Then 8.3: ask Q8.10 (do pumps need power or fuel?), then the Water card with a pump stepper and a spare-water tile.
 
 ---
 
@@ -117,7 +117,7 @@ Answered by D26:
 Still open, each asked at its stage:
 | Stage | Question |
 |---|---|
-| 8.2 | **Q8.9** What becomes of the `water` research ("Pump water", 40 Stone), now that `boiler` unlocks Water? Remove it, or repurpose it (e.g. it unlocks the Offshore Pump)? |
+| 8.2 | ✅ **Q8.9** *(answered 2026-12-15: two steps. `boiler` reveals `water`; `water` unlocks Water + Offshore Pump.)* What becomes of the `water` research ("Pump water", 40 Stone), now that `boiler` unlocks Water? Remove it, or repurpose it (e.g. it unlocks the Offshore Pump)? |
 | 8.3 | **Q8.10** Do offshore pumps need power or fuel? (Factorio: neither.) |
 | 8.4 | **Q8.11** Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
 | 8.5 | **Q8.12** How many Pipes connect the Water patch to a site? |
@@ -184,15 +184,15 @@ Still open, each asked at its stage:
 
 ## 6. Open questions *(not tied to a phase)*
 
-**Data review, 2026-12-15 (D26).** These are the user's uncommitted `items.js` and `research.js` edits. They are fixed only through D25 proposals in stage 8.2:
-- **F15 (crash).** The `boiler` research unlocks Pipe, Boiler, Steam Engine and Offshore Pump, but `ingredientsSlice` has no entries for them. `unlock` runs `state[itemName].unlocked = true`, which throws. **Don't research Boilers until stage 8.2 adds them.**
-- **F16.** `takesFluid` is ambiguous (the pump *produces* fluid). Replace it with `fluidIn` / `fluidOut` maps.
-- **F17.** The input shapes differ: Boiler `input: "Water"` versus Steam Engine `input: {…}`. Use one schema.
-- **F18.** Boiler `consumption: 200` doesn't match D26 (1.8 MW of fuel, 60 water/s).
-- **F19.** Steam Engine `output.power: 0.9` is in MW, while every other `energy` value is in kW. Use 900.
-- **F20.** Steam has no definition.
-- **F21.** The new groups `l4` (Pipe) and `p2` (Boiler, Steam Engine) aren't in the Inventory tabs (code, stage 8.1).
-- **F22.** Offshore Pump has no `isMachine`, which it needs so it can be placed from the idle pool onto the Water patch.
+**Data review, 2026-12-15 (D26).** ✅ **All resolved in stage 8.2** (F21 in 8.1). These were the user's uncommitted `items.js` and `research.js` edits. They are fixed only through D25 proposals in stage 8.2:
+- ✅ **F15 (crash).** The `boiler` research unlocks Pipe, Boiler, Steam Engine and Offshore Pump, but `ingredientsSlice` has no entries for them. `unlock` runs `state[itemName].unlocked = true`, which throws. **Don't research Boilers until stage 8.2 adds them.**
+- ✅ **F16.** `takesFluid` is ambiguous (the pump *produces* fluid). Replace it with `fluidIn` / `fluidOut` maps.
+- ✅ **F17.** The input shapes differ: Boiler `input: "Water"` versus Steam Engine `input: {…}`. Use one schema.
+- ✅ **F18.** Boiler `consumption: 200` doesn't match D26 (1.8 MW of fuel, 60 water/s).
+- ✅ **F19.** Steam Engine `output.power: 0.9` is in MW, while every other `energy` value is in kW. Use 900.
+- ✅ **F20.** Steam has no definition.
+- ✅ **F21.** The new groups `l4` (Pipe) and `p2` (Boiler, Steam Engine) aren't in the Inventory tabs (code, stage 8.1).
+- ✅ **F22.** Offshore Pump has no `isMachine`, which it needs so it can be placed from the idle pool onto the Water patch.
 
 - **OQ1** Should `main` be tagged `v1-live-baseline` before any merges? (Waiting for the user's approval.)
 - **OQ2** Data errors found (reported per D9, not fixed by Claude):
@@ -204,6 +204,26 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-15: Stage 8.2 data review (D25 proposals)
+**Intent.** Fix F15–F22 and Q8.9 through D25 proposals: one pop-up each, with a before/after preview, applied only on Accept.
+
+**Outcome.** D25 proposal log:
+
+| # | Change | File | Answer |
+|---|---|---|---|
+| 1 | Slice entries: Pipe, Boiler, Steam Engine (after Stack Inserter), Offshore Pump (after Electric Drill); machines get `idleCount: 0` (fixes F15) | `ingredientsSlice.js` | Accept |
+| 2 | `FLUID_DEFS` with `Steam: { isFluid, energyPerUnit: 30 }` (kJ) (F20) | `items.js` | Accept |
+| 3 | Boiler: `isMachine, isBurner, energyUse: 1800, fluidIn {Water:60}, fluidOut {Steam:60}`; replaces `takesFluid` / `input` / `consumption` (F16–F18) | `items.js` | Accept |
+| 4 | Steam Engine: `isMachine, fluidIn {Steam:30}, powerOut: 900` (F17, F19) | `items.js` | Accept |
+| 5 | Offshore Pump: `isMachine, fluidOut {Water:1200}` (F22) | `items.js` | Accept |
+| 6 | Units comment above `INGREDIENT_DEFS` (kW / MJ / units per second, ports) | `items.js` | Accept |
+| 7 | Q8.9 "two steps": `boiler` unlocks Pipe, Boiler, Steam Engine and reveals `water`; `water` unlocks Water + Offshore Pump | `research.js` | Accept ("Two steps") |
+| 8 | Stale comments: Electric Drill → stage 8.7; Red Science → Phase 9 | `research.js` | Accept |
+
+- Before the edits, checked that no code reads the removed fields (`takesFluid`, `consumption`, `steamTemp`, `output.power`), and that `water` exists in `researchSlice`, so the `reveal` works.
+- Test (code, following proposal 7): the golden table in `research.test.js` now lists `boiler` / `water` as deliberate departures from the old game. Added 2 tests: Boilers research doesn't crash and unlocks its three items and reveals Pump water; Pump water unlocks Water and the Offshore Pump.
+- Verified: **186/186 tests**, ESLint clean, and the dev server compiles (started on 3917, stopped by PID).
 
 ### 2026-12-15: Stage 8.1 housekeeping
 **Intent.** Fix the F13 stale phase comments; the site menu shows only revealed purposes; add the `l4` / `p2` Inventory groups (F21).
