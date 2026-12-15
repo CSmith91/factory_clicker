@@ -1,9 +1,10 @@
-// all ores
+// all patches
 import wood from './wood.png'
 import ironOre from './iron_ore.png'
 import copperOre from './copper_ore.png'
 import stone from './stone.png'
 import coal from './coal.png'
+import water from './water.png'
 import uraniumOre from './uranium_ore.png'
 import crudeOil from './crude_oil.png'
 // all ingredients
@@ -29,6 +30,11 @@ import expressBelt from './express_belt.png'
 import wire from './wire.png'
 import chip1 from './green_chip.png'
 import chip2 from './red_chip.png'
+import boiler from './boiler.png'
+import steamEngine from './steam_engine.png'
+import pipe from './pipe.png'
+import offshorePump from './offshore_pump.png'
+import steam from './steam.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
@@ -50,6 +56,7 @@ const images = {
     'Iron Ore': ironOre,
     'Coal': coal,
     'Copper Ore': copperOre,
+    'Water': water,
     'Crude Oil': crudeOil,
     'Uranium Ore': uraniumOre,
   
@@ -62,20 +69,25 @@ const images = {
     "Long Inserter": longInserter,
     "Fast Inserter": fastInserter, 
     "Stack Inserter": stackInserter,
+    'Offshore Pump': offshorePump,
     'Burner Drill': burnerDrill,
     'Electric Drill': electricDrill,
     'Stone Furnace': stoneFurnace,
     'Steel Furnace': steelFurnace,
     'Electric Furnace': electricFurnace,
+    'Boiler': boiler,
+    'Steam Engine': steamEngine,
     'Brick': brick,
     'Iron Plate': ironPlate,
     'Copper Plate': copperPlate,
     'Steel': steel,
     'Plastic': plastic,
     'Gear': gear,
+    'Pipe': pipe,
     'Wire': wire,
     "Electronic Circuit": chip1,
     "Advanced Circuit": chip2,
+    'Steam': steam,
 
     // Networks
     "Belt Lane": beltLane1,

@@ -143,7 +143,8 @@ const Inventory = () => {
 
     // Stock: ores first, then every visible group in tab order
     const stock = [
-        ...Object.entries(ores).filter(([, data]) => data.unlocked),
+        // fluids (Water) are never stored: they flow from pumps to machines (D26)
+        ...Object.entries(ores).filter(([, data]) => data.unlocked && !data.isFluid),
         ...ALL_GROUPS.filter(g => groupOk[g]).flatMap(unlockedIn),
     ];
 

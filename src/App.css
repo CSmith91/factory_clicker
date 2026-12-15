@@ -659,6 +659,27 @@ button:not(:disabled):hover {
   width: 28px;
 }
 
+/* A fluid patch's slot is a gauge, not a button (stage 8.3): no hover edge, no press. */
+.imgdiv.bank-tile.rate-tile,
+.imgdiv.bank-tile.rate-tile .img-number {
+  cursor: default;
+}
+
+.imgdiv.bank-tile.rate-tile,
+.imgdiv.bank-tile.rate-tile:hover {
+  border-color: var(--bank-border);
+  /* Blue from the bottom up, to the share of pump capacity that is spare (--fill, 0–1) */
+  background: linear-gradient(to top,
+    var(--ore-water) calc(var(--fill, 0) * 100%),
+    var(--inset) calc(var(--fill, 0) * 100%));
+  transition: background 0.3s ease;
+}
+
+.imgdiv.bank-tile.rate-tile:active {
+  transform: none;
+  box-shadow: inset 0 2px 5px var(--shadow-strong);
+}
+
 /* Site pictures: a tree on a blocked site, landfill on a cleared site with no function yet
    (32×32 sprites, shown at 2×). */
 .site-scenery {

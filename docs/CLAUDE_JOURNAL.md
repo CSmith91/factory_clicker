@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-15 |
-| **Current phase** | Phase 8 (D26): **8.0, 8.1 and 8.2 done.** Next: 8.3 water patch and offshore pumps (gate question Q8.10). |
+| **Current phase** | Phase 8 (D26): **8.0–8.3 done.** Next: 8.4 power site (gate question Q8.11). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **186/186 pass**. The dev server compiles. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **194/194 pass**. The dev server compiles. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Stage 8.2 (D25 data proposals 1–8, plus the research test). **Waiting for the user to review and commit (D12).** F15 is fixed. Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.2. Then 8.3: ask Q8.10 (do pumps need power or fuel?), then the Water card with a pump stepper and a spare-water tile.
+| **Uncommitted work** | Stage 8.3 (pumps slice, the Water card gauge, pump stepper). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.3 (and may add `water.png` / `offshore_pump.png` sprites, D10). Then 8.4: ask Q8.11, then the Power site with Boilers and Steam Engines.
 
 ---
 
@@ -118,7 +118,7 @@ Still open, each asked at its stage:
 | Stage | Question |
 |---|---|
 | 8.2 | ✅ **Q8.9** *(answered 2026-12-15: two steps. `boiler` reveals `water`; `water` unlocks Water + Offshore Pump.)* What becomes of the `water` research ("Pump water", 40 Stone), now that `boiler` unlocks Water? Remove it, or repurpose it (e.g. it unlocks the Offshore Pump)? |
-| 8.3 | **Q8.10** Do offshore pumps need power or fuel? (Factorio: neither.) |
+| 8.3 | ✅ **Q8.10** *(answered 2026-12-15: neither; and no pump cap)* Do offshore pumps need power or fuel? (Factorio: neither.) |
 | 8.4 | **Q8.11** Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
 | 8.5 | **Q8.12** How many Pipes connect the Water patch to a site? |
 | 8.6 | **Q8.2** With too little power, do machines slow in proportion (Factorio) or stop? |
@@ -204,6 +204,43 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-15: Water gauge fills blue (8.3 follow-up)
+**Intent.** The user asked for the Water tile to fill with blue in proportion to the water situation. They chose (pop-up) **fill = spare ÷ pump capacity**: full = all capacity spare, half = half spare, empty = no pumps, or every litre in use.
+
+**Outcome.**
+- Code:
+  - `pumpsThunks.js`: `gaugeFraction(spare, supply)`, a pure function clamped to 0–1, and `spareFraction(state, fluid)`;
+  - `Patches.jsx` sets `--fill` (and `data-fill` for tests) on the tile;
+  - `App.css`: `.rate-tile` gets a bottom-up `linear-gradient` in `--ore-water`, with a 0.3 s transition.
+- Until boilers draw water (8.5/8.6), the tile is either empty (no pumps) or full.
+- The user has added the Water and Offshore Pump sprites (D10).
+- Verified: 194/194 tests (a new gauge test covers 0 / 1 / ½ / ¼ / over-drawn), ESLint clean, and a headless screenshot (server stopped by PID, temp files deleted).
+
+### 2026-12-15: Stage 8.3 water patch and offshore pumps
+**Intent.** Make the Water patch card work: an Offshore Pump stepper (placed from the idle pool, like drills) and a **non-clickable** tile showing spare water per second (1200 × pumps − draw). The draw stays 0 until boilers are connected in 8.5/8.6.
+- Answers: **Q8.10 = neither** (pumps need no power or fuel, as in Factorio); **no pump cap**.
+- No data change. Which fluid a pump makes comes from its `fluidOut` key (`Water`).
+- Files:
+  - new `features/pumps/` (slice and thunks; saved);
+  - `store.js`, `persistence.js` (SAVED_SLICES);
+  - `Patches.jsx` and a new `PatchPumps.jsx`;
+  - `Inventory.jsx` (fluids are never in Stock, D26);
+  - `App.css`;
+  - tests.
+- Why this is good practice: a pump is a *rate* (units per second), not a stock, so it's shown as a gauge, not a bank you click. Keeping supply (the pumps) apart from draw (a placeholder until boilers exist) means stage 8.6 only has to fill in the draw.
+
+**Outcome.**
+- New `features/pumps/`:
+  - `pumpsSlice` (`state[fluid][type] = count`; saved). An old save without it loads with `{}`, so no migration is needed;
+  - `pumpsThunks`: `PUMP_TYPES` (machines with `fluidOut` and no `fluidIn`, i.e. just the Offshore Pump), `addPump` / `removePump` (idle pool; alert "No idle Offshore Pumps"), `fluidSupply`, `spareFluid`, and `fluidDraw` (returns 0 until 8.5/8.6).
+- `Patches.jsx`: a fluid card says "infinite". Its slot is a `role="status"` gauge, "1,200/s", that can't be clicked, styled `.rate-tile` in `App.css`. The card glows while it pumps. New `PatchPumps.jsx`: an Offshore Pump stepper, shown once the pump is unlocked.
+- `Inventory.jsx`: fluids are left out of Stock.
+- Sprites: Water and Offshore Pump use the placeholder icon (D10). The user wires them in.
+- Verified:
+  - 7 new tests, including the 8.3 acceptance (1 pump = 1200, 0 after removal), no cap, saves, and the UI;
+  - **193/193**, ESLint clean;
+  - the dev server compiles. Headless screenshot of a seeded save, after which the temp files were deleted and the server stopped by PID.
 
 ### 2026-12-15: Stage 8.2 data review (D25 proposals)
 **Intent.** Fix F15–F22 and Q8.9 through D25 proposals: one pop-up each, with a before/after preview, applied only on Accept.

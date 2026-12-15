@@ -285,7 +285,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance:** researching Boilers unlocks every item without errors. Every value was accepted by the user.
 
-### 8.3 Water patch and offshore pumps
+### 8.3 Water patch and offshore pumps ✅ (2026-12-15)
+> Q8.10: pumps need no power or fuel; no pump cap. Draw stays 0 until boilers connect (8.5/8.6).
 - The Water card: a pump stepper (like drills) and a **non-clickable** tile showing spare water /s = 1200 × pumps − current draw.
 - No hand-mining; the source never runs out (Q8.10).
 
