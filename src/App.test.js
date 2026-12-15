@@ -259,8 +259,10 @@ test('the function menu lists only revealed purposes: Furnace at the start, Powe
   expect(screen.queryByText(/Power/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Assembler/)).not.toBeInTheDocument();
   act(() => { store.dispatch(unlockItem('boiler')); });
-  fireEvent.click(screen.getByText('Power'));
-  expect(screen.getByText('Power sites arrive in a coming update.')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Power'));   // one layout, so chosen straight away (8.4)
+  expect(screen.getByText('Site #1: Power')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add Boiler' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add Steam Engine' })).toBeInTheDocument();
 });
 
 test('the Select function button opens the sites menu, which shows only unlocked furnace types', () => {

@@ -292,7 +292,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance:** placing 1 pump shows 1200; removing it shows 0.
 
-### 8.4 Power site
+### 8.4 Power site ✅ (2026-12-15)
+> Q8.11: 10 Boilers and 10 Steam Engines per site; boiler fuel 10 per boiler. Nothing burns until 8.5/8.6.
 - The "Power" purpose holds Boiler **and** Steam Engine counts, an exception to D18's one type per site (Q8.11).
 - Boilers use the single fuel slot (D21); inserters feed it; glow states as for furnaces.
 

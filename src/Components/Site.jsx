@@ -14,15 +14,17 @@ import { Stepper, SlotRow, IconPicker } from './MachineControls';
 import {
     clearTrees, chooseMachineType, chooseRecipe, repurposeSite,
     addMachineToSite, removeMachineFromSite, loadSite, bankSiteOutput,
+    choosePower, addEngineToSite, removeEngineFromSite, isPowerSite, POWER_BOILER, POWER_ENGINE,
     FUELS, recipeInput, cycleWork, bufferLimit, isBurner, availableRecipes, siteStatus,
 } from '../app/features/sites/sitesThunks';
 
 // One site in the Sectors grid. What it shows depends on its status:
-// blocked (trees to clear) → empty (choose what to build) → active (a furnace site).
+// blocked (trees to clear) → empty (choose what to build) → active (a furnace or power site).
 const Site = ({ siteId }) => {
     const site = useSelector(state => state.sites.list.find(s => s.id === siteId));
     if (site.status === 'blocked') return <BlockedSite site={site} />;
     if (site.status === 'empty') return <EmptySite site={site} />;
+    if (isPowerSite(site)) return <PowerSite site={site} />;
     return <FurnaceSite site={site} />;
 };
 
@@ -106,7 +108,10 @@ const EmptySite = ({ site }) => {
                             <p>Select Function:</p>
                             <ul>
                                 {purposes.map(name => (
-                                    <li key={name} onClick={() => setPurposeChoice(name)}>{name}</li>
+                                    // Power has one layout (Boilers + Steam Engines), so it is chosen straight away
+                                    <li key={name} onClick={() => (name === 'Power'
+                                        ? dispatch(choosePower(site.id))
+                                        : setPurposeChoice(name))}>{name}</li>
                                 ))}
                             </ul>
                         </>
@@ -114,10 +119,7 @@ const EmptySite = ({ site }) => {
                         <>
                             <button onClick={() => setPurposeChoice(null)}>← Back</button>
                             <div className="sub-menu">
-                                {purpose === 'Power' ? (
-                                    // Power sites are built in stage 8.4; until then the choice explains itself
-                                    <p className="muted">Power sites arrive in a coming update.</p>
-                                ) : unlockedFurnaces.length === 0 ? (
+                                {unlockedFurnaces.length === 0 ? (
                                     <p>No furnace unlocked yet.</p>
                                 ) : (
                                     <ul>
@@ -222,6 +224,78 @@ const FurnaceSite = ({ site }) => {
             </div>
 
             {site.machines === 0 && !hasInserters && (
+                <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
+            )}
+        </div>
+    );
+};
+
+// ---------------------------------------------------------------------
+// Active: a power site (stage 8.4). Boilers (fuelled like furnaces) and Steam Engines,
+// each capped at the site cap (Q8.11). Nothing burns until water (8.5) and demand (8.6).
+// ---------------------------------------------------------------------
+const PowerSite = ({ site }) => {
+    const dispatch = useDispatch();
+    const cap = useSelector(selectSiteMachineCap);
+    const idleBoilers = useSelector(state => state.ingredients[POWER_BOILER]?.idleCount || 0);
+    const idleEngines = useSelector(state => state.ingredients[POWER_ENGINE]?.idleCount || 0);
+    const unlockedFuels = useSelector(state => FUELS.filter(name => state.ores[name]?.unlocked ?? state.ingredients[name]?.unlocked),
+        (a, b) => a.join() === b.join());
+    const glow = useSelector(state => siteStatus(state, site));
+    const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
+    const engines = site.engines || 0;
+    const limit = bufferLimit(site);
+    const occupant = loadedFuel(site.fuel);
+    const boilerTitle = { fuelReq: 'Boilers need fuel', inputReq: 'No water: pipes from the Water patch arrive in a coming update' }[glow];
+
+    return (
+        <div className="site-tile site-active">
+            <p className="site-tile-title">Site #{site.id}: Power</p>
+
+            <div className="control-row">
+                {/* Boiler glow: flashing red for no fuel, then for no water */}
+                <div className={`machineOnSite small ${glow}`} title={boilerTitle}>
+                    <img src={getImage(POWER_BOILER)} alt={POWER_BOILER} className="row-icon" />
+                </div>
+                <Stepper
+                    minusLabel={`Remove ${POWER_BOILER}`}
+                    plusLabel={`Add ${POWER_BOILER}`}
+                    onMinus={() => dispatch(removeMachineFromSite(site.id))}
+                    onPlus={() => dispatch(addMachineToSite(site.id))}
+                >
+                    {site.machines} / {cap} <span className="muted">({idleBoilers} idle)</span>
+                </Stepper>
+            </div>
+            <div className="control-row">
+                <div className="machineOnSite small" title={engines > 0 ? 'No steam yet' : undefined}>
+                    <img src={getImage(POWER_ENGINE)} alt={POWER_ENGINE} className="row-icon" />
+                </div>
+                <Stepper
+                    minusLabel={`Remove ${POWER_ENGINE}`}
+                    plusLabel={`Add ${POWER_ENGINE}`}
+                    onMinus={() => dispatch(removeEngineFromSite(site.id))}
+                    onPlus={() => dispatch(addEngineToSite(site.id))}
+                >
+                    {engines} / {cap} <span className="muted">({idleEngines} idle)</span>
+                </Stepper>
+            </div>
+
+            <div className="panel-section">
+                <p className="panel-label">Boiler fuel</p>
+                {unlockedFuels.map(fuelName => (
+                    <SlotRow key={fuelName} item={fuelName} amount={showAmount(site.fuel[fuelName])} limit={limit}
+                        onAdd={() => dispatch(loadSite(site.id, fuelName))}
+                        // single fuel slot (D21): another fuel waits until this one burns out
+                        disabled={Boolean(occupant) && occupant !== fuelName}
+                        disabledTitle={occupant ? slotTakenAlert(occupant) : undefined} />
+                ))}
+            </div>
+
+            <Inserters loc={siteKey(site.id)} />
+
+            {site.machines > 0 && <p className="muted">No water yet: pipes arrive in a coming update.</p>}
+
+            {site.machines === 0 && engines === 0 && !hasInserters && (
                 <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>

@@ -19,7 +19,7 @@ import { decrementDurability } from '../tools/toolsSlice';
 import {
     startClearing, advanceClearing, countClearingClick, stopClearing,
     setPurpose, setRecipe, clearPurpose,
-    placeMachine, takeMachine,
+    placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeFuel, changeOutput,
     startCycle, advanceCycle, endCycle,
 } from './sitesSlice';
@@ -121,6 +121,20 @@ export const chooseMachineType = (siteId, machineType) => (dispatch, getState) =
     dispatch(setPurpose({ siteId, purpose: 'furnace', machineType }));
 };
 
+// A Power site (stage 8.4): Boilers are its machineType, Steam Engines its second count.
+// Offered once the "Boilers, Pipes and Steam Engines" research is done.
+export const POWER_BOILER = 'Boiler';
+export const POWER_ENGINE = 'Steam Engine';
+export const isPowerSite = (site) => site?.purpose === 'power';
+
+export const choosePower = (siteId) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'empty') return;
+    if (!state.unlockables.boiler?.unlocked) return;
+    dispatch(setPurpose({ siteId, purpose: 'power', machineType: POWER_BOILER }));
+};
+
 // The recipe can only change while nothing of the old recipe is loaded or smelting.
 export const chooseRecipe = (siteId, recipeId) => (dispatch, getState) => {
     const state = getState();
@@ -139,7 +153,7 @@ export const repurposeSite = (siteId) => (dispatch, getState) => {
     const site = siteOf(getState(), siteId);
     if (!site || site.status !== 'active') return;
     const inserters = getState().inserters[`site:${siteId}`] || {};
-    if (site.machines > 0 || Object.values(inserters).some(group => group.count > 0)) {
+    if (site.machines > 0 || (site.engines || 0) > 0 || Object.values(inserters).some(group => group.count > 0)) {
         dispatch(addAlert('Remove every machine and inserter from this site first.'));
         return;
     }
@@ -172,6 +186,32 @@ export const addMachineToSite = (siteId) => (dispatch, getState) => {
     dispatch(placeMachine(siteId));
 };
 
+// Steam Engines (stage 8.4): from the idle pool, capped separately from Boilers (Q8.11).
+export const addEngineToSite = (siteId) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!isPowerSite(site) || site.status !== 'active') return;
+    if ((state.ingredients[POWER_ENGINE]?.idleCount || 0) < 1) {
+        dispatch(addAlert(`No idle ${POWER_ENGINE}s`));
+        return;
+    }
+    const cap = selectSiteMachineCap(state);
+    if ((site.engines || 0) >= cap) {
+        dispatch(addAlert(`This site is full (${cap} ${POWER_ENGINE}s).`));
+        return;
+    }
+    dispatch(decrementIngredientIdleCount({ itemName: POWER_ENGINE, amount: 1 }));
+    dispatch(placeEngine(siteId));
+};
+
+// Engines hold nothing, so removing one refunds nothing but the engine.
+export const removeEngineFromSite = (siteId) => (dispatch, getState) => {
+    const site = siteOf(getState(), siteId);
+    if (!isPowerSite(site) || (site.engines || 0) < 1) return;
+    dispatch(takeEngine(siteId));
+    dispatch(incrementIngredientIdleCount({ itemName: POWER_ENGINE, amount: 1 }));
+};
+
 // Removing a machine (D18): the cycle in progress is lost, and anything over the
 // new limit (10 per machine) goes back to the inventory, whole items only.
 export const removeMachineFromSite = (siteId) => (dispatch, getState) => {
@@ -182,7 +222,7 @@ export const removeMachineFromSite = (siteId) => (dispatch, getState) => {
     dispatch(incrementIngredientIdleCount({ itemName: site.machineType, amount: 1 }));
 
     const limit = (site.machines - 1) * BUFFER_PER_MACHINE;
-    if (site.input > limit) {
+    if (site.input > limit && site.recipeId) {
         const excess = site.input - limit;
         changeInventory(dispatch, recipeInput(site.recipeId).name, Math.floor(excess));
         dispatch(changeInput({ siteId, amount: -excess }));
@@ -274,6 +314,7 @@ const canStart = (state, site) => {
 //   'fuelReq'    flashing red: no fuel
 //   ''           no machines placed: no glow
 export const siteStatus = (state, site) => {
+    if (isPowerSite(site)) return boilerStatus(site);
     if (site.machines < 1) return '';
     if (site.cycle) return 'active';
     // Same order as the old checkProduction: output room, then input, then fuel.
@@ -283,9 +324,20 @@ export const siteStatus = (state, site) => {
     return 'active';
 };
 
+// A power site's Boiler glow (stage 8.4). Boilers never burn yet: they need water, which
+// pipes bring in stage 8.5, and demand, which the power balance adds in stage 8.6.
+//   'fuelReq'  flashing red: no fuel
+//   'inputReq' flashing red: fuelled, but no water
+export const boilerStatus = (site) => {
+    if (site.machines < 1) return '';
+    if (!fuelToBurn(site)) return 'fuelReq';
+    return 'inputReq';
+};
+
 export const machineStep = (siteId) => (dispatch, getState) => {
     let site = siteOf(getState(), siteId);
     if (site.status !== 'active') return;
+    if (isPowerSite(site)) return;   // power sites run in the power balance (tick step 3, stage 8.6)
 
     if (site.cycle) {
         dispatch(advanceCycle(siteId));

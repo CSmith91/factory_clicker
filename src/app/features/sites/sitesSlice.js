@@ -9,9 +9,11 @@ import { STARTING_SITES } from '../../../data/sites';
 // A site:
 //   status:        'blocked' (trees) → 'empty' (cleared, no purpose) → 'active' (has a purpose)
 //   clearProgress: tree-clearing clicks made so far (kept if clearing stops, D18)
-//   purpose:       'furnace' (assembler and power come in later phases)
-//   machineType:   e.g. 'Stone Furnace'; one type per site (D18)
-//   machines:      how many are placed on the site
+//   purpose:       'furnace' or 'power' (stage 8.4); assembler comes in Phase 10
+//   machineType:   e.g. 'Stone Furnace'; one type per site (D18). A power site's is 'Boiler'.
+//   machines:      how many are placed on the site (a power site: its Boilers)
+//   engines:       a power site's Steam Engines, its second machine type (Q8.11: capped
+//                  separately, 10 each). Missing in older saves, so read it as `engines || 0`.
 //   recipeId:      the item the site makes, e.g. 'Iron Plate'; one recipe per site (D18)
 //   (inserters live in insertersSlice under the key 'site:<id>', Phase 7)
 //   input:         how much of the recipe's input is loaded
@@ -29,6 +31,7 @@ export const newSite = ({ id, blocked }) => ({
     purpose: null,
     machineType: null,
     machines: 0,
+    engines: 0,
     recipeId: null,
     input: 0,
     fuel: {},
@@ -100,6 +103,16 @@ const sitesSlice = createSlice({
             site.cycle = null;
         },
 
+        // Steam Engines on a power site (stage 8.4). They hold no fuel and run no cycle.
+        placeEngine: (state, action) => {
+            const site = findSite(state, action.payload);
+            site.engines = (site.engines || 0) + 1;
+        },
+        takeEngine: (state, action) => {
+            const site = findSite(state, action.payload);
+            site.engines = Math.max(0, (site.engines || 0) - 1);
+        },
+
         // --- Buffers ---
         changeInput: (state, action) => {
             const { siteId, amount } = action.payload;
@@ -133,7 +146,7 @@ const sitesSlice = createSlice({
 export const {
     startClearing, advanceClearing, countClearingClick, stopClearing,
     setPurpose, setRecipe, clearPurpose,
-    placeMachine, takeMachine,
+    placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeFuel, changeOutput,
     startCycle, advanceCycle, endCycle,
 } = sitesSlice.actions;

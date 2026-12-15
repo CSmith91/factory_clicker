@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-15 |
-| **Current phase** | Phase 8 (D26): **8.0–8.3 done.** Next: 8.4 power site (gate question Q8.11). |
+| **Current phase** | Phase 8 (D26): **8.0–8.4 done.** Next: 8.5 pipes (gate question Q8.12). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **194/194 pass**. The dev server compiles. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **203/203 pass**. The dev server compiles. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Stage 8.3 (pumps slice, the Water card gauge, pump stepper). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.3 (and may add `water.png` / `offshore_pump.png` sprites, D10). Then 8.4: ask Q8.11, then the Power site with Boilers and Steam Engines.
+| **Uncommitted work** | Stage 8.4 (Power site: Boilers + Steam Engines, boiler fuel). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.4. Then 8.5: ask Q8.12 (Pipes per connection), then pipes as the first attachment, so a power site's boilers can draw water.
 
 ---
 
@@ -119,7 +119,7 @@ Still open, each asked at its stage:
 |---|---|
 | 8.2 | ✅ **Q8.9** *(answered 2026-12-15: two steps. `boiler` reveals `water`; `water` unlocks Water + Offshore Pump.)* What becomes of the `water` research ("Pump water", 40 Stone), now that `boiler` unlocks Water? Remove it, or repurpose it (e.g. it unlocks the Offshore Pump)? |
 | 8.3 | ✅ **Q8.10** *(answered 2026-12-15: neither; and no pump cap)* Do offshore pumps need power or fuel? (Factorio: neither.) |
-| 8.4 | **Q8.11** Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
+| 8.4 | ✅ **Q8.11** *(answered 2026-12-15: 10 of each type; boiler fuel 10 per boiler)* Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
 | 8.5 | **Q8.12** How many Pipes connect the Water patch to a site? |
 | 8.6 | **Q8.2** With too little power, do machines slow in proportion (Factorio) or stop? |
 | 8.7 | **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection (~20?). **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
@@ -204,6 +204,31 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-15: Stage 8.4 power site
+**Intent.** Make the "Power" purpose real: a site holding Boilers (`machines`, `machineType: 'Boiler'`) **and** Steam Engines (a new `engines` count).
+- Answers (pop-up): **Q8.11 = 10 of each type** (cap read through `selectSiteMachineCap`); **boiler fuel = 10 per boiler**, like furnaces (inserters fill to 20%, D21). No data change.
+- Boilers take fuel by hand or inserter through the existing fuel paths (single slot, D21). Nothing burns yet: there is no water until pipes (8.5) and no demand until the power balance (8.6). So the boiler glow is "fuel needed" until fuelled, then "no water".
+- Files:
+  - `sitesSlice.js` (an `engines` field, place/take engine);
+  - `sitesThunks.js` (`choosePower`, `addEngineToSite` / `removeEngineFromSite`, power status, repurpose check, `machineStep` skips power sites);
+  - `Site.jsx` (the Power choice and a `PowerSite` panel);
+  - tests.
+- Why this is good practice: the power site reuses the fuel slot, inserters and refund rules that furnaces already use. That leaves one way fuel works everywhere, and the new code is only what's new (a second machine count). Burning waits for 8.6, so this stage can't burn fuel by mistake.
+
+**Outcome.**
+- `sitesSlice`: `engines: 0` on new sites; `placeEngine` / `takeEngine` (`engines || 0` for older saves, never below 0).
+- `sitesThunks`:
+  - `choosePower` (needs the `boiler` research and an empty site);
+  - `addEngineToSite` / `removeEngineFromSite` (idle pool; cap via `selectSiteMachineCap`; alerts "No idle Steam Engines" and "This site is full (10 Steam Engines).");
+  - `boilerStatus` ('' / `fuelReq` / `inputReq` = no water), used by `siteStatus`;
+  - `repurposeSite` also requires engines removed; `machineStep` skips power sites; the input refund is guarded for recipe-less sites.
+- `Site.jsx`: "Power" in the menu picks the power layout straight away (the placeholder text is gone). The `PowerSite` panel has Boiler and Steam Engine steppers (x / 10, idle), a Boiler fuel slot (single slot), inserters, a "No water yet" note and Repurpose.
+- Inserters needed no change: a power site is a fuel-only feed target, like a burner drill.
+- Verified:
+  - new `powerSite.test.js` (9 tests: acceptance, Q8.11 caps, hand and inserter fuelling, no burning, glow, refunds and repurpose, old saves), and the App menu test updated;
+  - **203/203**, ESLint clean;
+  - headless screenshot of a seeded power site (server stopped by PID, temp files deleted).
 
 ### 2026-12-15: Water gauge fills blue (8.3 follow-up)
 **Intent.** The user asked for the Water tile to fill with blue in proportion to the water situation. They chose (pop-up) **fill = spare ÷ pump capacity**: full = all capacity spare, half = half spare, empty = no pumps, or every litre in use.
