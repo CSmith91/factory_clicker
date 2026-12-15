@@ -96,7 +96,7 @@ state.inserters['patch:Stone']['Burner Inserter'] = { count: 1, fuel: { Wood: 0.
 - `state.inserters[location][type] = { count, fuel, swing }`, where location is `site:<id>` or `patch:<ore>`.
 - `features/inserters/locations.js` is the only code that knows what a location holds (`feedTarget`) and how to fill it (`deliver`). A new kind of location (a lab in Phase 9, an assembler in Phase 10) is one more branch there.
 
-### Belt bus (Phase 7c, built)
+### Belt bus (Phase 7c, built; to be replaced by belt attachments in stage 8.8)
 ```js
 state.bus.lanes[0] = { no: 1, unlocked: true, clear: true, belt: 'Belt Lane',
                        origin: 'patch:Stone',            // or 'site:2'
@@ -151,12 +151,53 @@ axe2: { cost: { Wood: 5, 'Iron Plate': 4 }, title, desc,
 - A new *type* is a few lines in `researchThunks.js`. A new *research* is only a data entry.
 - An effective value is the base value from `src/data` multiplied by the modifier, worked out by a selector (`selectMineTime`).
 
-### Power (Phase 8, D20)
+### Machine ports (Phase 8, D26; proposed, applied via D25)
+A machine says what it takes and gives in data, not in code:
+```js
+"Boiler":        { isMachine: true, isBurner: true, energyUse: 1800,          // kW of fuel at full load
+                   fluidIn: { Water: 60 }, fluidOut: { Steam: 60 } },        // units per second
+"Steam Engine":  { isMachine: true, fluidIn: { Steam: 30 }, powerOut: 900 },  // kW
+"Offshore Pump": { isMachine: true, fluidOut: { Water: 1200 } },              // infinite source, on the Water patch
 ```
-demand  = Σ electric consumers (active ? energy.active : energy.idle)
-supply  = Σ generators limited by steam/fuel available
-satisfaction = demand === 0 ? 1 : min(1, supply / demand)
+- `Boolean(def.fluidIn)` answers "does it take a fluid?". The map also says which fluid and how much, which a `takesFluid` boolean could not.
+- Units: power **kW**, fuel **MJ** (`fuelValue`), fluids **units/s**.
+
+### Fluids (Phase 8)
+- **Water** is a patch with no hand-mining and an infinite source. Offshore pumps are placed on it like drills.
+- Its tile is **not clickable**. It shows spare water /s = 1200 × pumps − water drawn this second.
+- Fluids are never stored in the inventory. They flow pump → boilers → engines within one tick.
+- No buffers in v1.
+
+### Power (Phase 8, D26)
+One balance per tick, in tick step 3, for the whole network:
 ```
+demand       = Σ connected consumers (active ? energy.active : energy.idle)        // kW
+steamCap     = Σ fuelled boilers × 60, limited by water reachable through pipes     // steam/s
+capacity     = min(engines × 900, steamCap × 30)                                    // kW (1 steam = 30 kJ)
+output       = min(demand, capacity)
+satisfaction = demand === 0 ? 1 : min(1, capacity / demand)
+steam used   = output / 30          water drawn = steam used (1:1)
+fuel burned  = output / 1000 MJ per second (boilers are 100% efficient)
+```
+- **Nothing burns and no water is drawn when there is no demand.**
+- Shortage (Q8.2): Factorio slows every consumer by `satisfaction`.
+
+### Attachments (Phase 8, D26; replaces the belt bus in stage 8.8)
+One shape for everything bolted onto a patch or site:
+```js
+state.attachments['site:2'] = { Inserter: 2, Pipe: 10, 'Small Electric Pole': 20 }
+state.attachments['patch:Stone'] = { 'Belt Lane': 1 }
+```
+- **Inserters** feed machines from the inventory. They exist today, in their own slice, and will move here.
+- **Belts** carry the bank to the inventory.
+- **Pipes** connect to the water network.
+- **Poles** connect to the power network.
+- A connection works only with its **required count** (Q8.12, Q8.14, Q8.15). The requirement grows with base expansion, and an expansion breaks connections until they are topped up (stage 8.9).
+
+### Time of day (Phase 8.10)
+- `state.game.timeOfDay` in 0…1 (24h = 10 min = 12,000 ticks), advanced in `gameTick`, so it is saved and offline progress can replay it.
+- Darkness is a CSS overlay whose radial mask follows the mouse (30px at darkest). The "Softer nights" setting caps the darkness.
+- Solar output (later) reads the same value.
 
 ## 5. Saving (Phase 2)
 ```js

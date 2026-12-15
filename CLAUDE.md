@@ -22,6 +22,13 @@ Factory Clicker is an incremental (clicker) game that pays tribute to **Factorio
   > This will require a new ingredient/recipe: **X**. Add it at `<file>` → `<object>` in the format `<example entry copied from an existing item>`.
 
   Report data errors to the user. Do not fix them.
+- **Data changes by proposal only (D25, amends D9).** Claude may change `src/data/*.js`, and the matching slice `initialState` entries, **only** like this:
+  - **one change per pop-up** (AskUserQuestion), with a before/after preview;
+  - options: **Accept** / **Reject** / **Change it** (the user types the correction);
+  - only accepted changes are applied, one at a time, and each is logged in the journal;
+  - never batched, never silent, and never relying on the editor's own accept prompt (auto mode can skip it).
+
+  Data errors found outside a proposal are still reported, not fixed.
 - **Sprites (D10).** Missing sprites get the default placeholder icon. Never source, extract or add sprite files. The user wires real sprites in by hand and is responsible for them.
 - **Never invent a gameplay mechanic or number.** Ask the user.
 - **Branches (D1).** Never touch `main` or deploy (`npm run build` goes to the live site) unless the user asks. Work happens on feature branches. `power` is the current Redux branch.

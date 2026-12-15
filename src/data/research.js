@@ -67,7 +67,7 @@ export const RESEARCH_DEFS = {
                effects: [{ unlock: 'Electronic Circuit' }],
                visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
     boiler: { cost: { "Iron Plate": 30 }, title: 'Boilers, Pipes and Steam Engines', desc: 'Big machines are coming - are you ready?',
-               effects: [],   // gap (D17): the old game had no effect yet (Phase 9)
+               effects: [{ unlock: 'Water'}, {unlock: 'Pipe'}, {unlock: 'Boiler'}, {unlock: 'Steam Engine'}, {unlock: 'Offshore Pump'}],
                visibleWhen: [{ patchSizeAtMost: ['Coal', 344940] }] },
     drill2: { cost: { "Electronic Circuit": 5 }, title: 'Electric Drills', desc: 'Faster than burner drills and don\'t require fuel.',
                effects: [],   // gap (D17): no effect yet (Electric Drill, Phase 9)

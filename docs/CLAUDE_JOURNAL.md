@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 7 (D19): 7a drills, 7b inserters and **7c belt bus done**. Next: the user's parity play-test, then the merge to `main` **only with the user's approval** (D1). Then Phase 8 (**power**, D20; gate Q8.1–Q8.8 and the D9 prompt). |
+| **Current phase** | Phase 8 restaged as 8.0–8.10 (D26). **8.0 (docs + protocol) done.** Next: 8.1 housekeeping. Restyle D23/D24 is complete and committed. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
 | **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 183 tests in 14 files, all passing. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Restyle 3d (D24): larger tab icons, type scale, buttons, Tools & Repairs, bus. The D23/D24 restyle is complete. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 3d and plays the restyled game. Then Phase 8, power: fix the F13 stale phase comments, then ask Q8.1–Q8.8 in a pop-up (plus the D9 prompt for the power items).
+| **Uncommitted work** | Docs for 8.0 (D25, D26, staged ROADMAP and ARCHITECTURE). The user's own `items.js` / `research.js` edits (see F15: don't research Boilers yet). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits the 8.0 docs. Then 8.1: fix the F13 comments; the site menu shows only unlocked purposes; add the `l4` / `p2` Inventory groups. Then 8.2: data proposals one by one (D25).
 
 ---
 
@@ -26,6 +26,7 @@
 2. **Write an Intent entry** in the session log. It says what will be done, why, which files will be touched, and includes a **"Why this is good practice"** note (D11). The same note goes in the reply to the user.
 3. **Ask the always-ask questions** (section 3). If a phase is starting, also ask its phase-gate questions (section 4).
 4. **Do the work.** Keep steps small, and leave the game compiling and playable after each one.
+   - **Data files (D25):** a change to `src/data/*.js` or a slice `initialState` is *proposed*, one per pop-up with a before/after preview (Accept / Reject / Change it). Only accepted changes are applied, and each is logged in the session entry.
 5. **Write an Outcome entry:** what changed, how it was verified, what is left over, and any new questions.
 6. **Update the status snapshot.**
 
@@ -105,19 +106,27 @@
 
 > **Renumbered by D20.** Power is now Phase 8, labs Phase 9 and assemblers Phase 10. Old IDs are given in brackets. Session entries written before D20 use the old phase numbers.
 
-### Phase 8: power
-- **Q8.1** *(was Q9.1)* The site menu's "Turbine" option: rename it to **Steam engine**? In Factorio, early power is boiler plus steam engine, and the steam turbine belongs to nuclear power. (Today's menu just says "Power (later)".)
-- **Q8.2** *(was Q9.2)* What happens with no power: do machines stop, or run slower in proportion to supply, as in Factorio?
-- **Q8.3** *(new)* How does a power plant fit the site model? D18 says one machine type per site, but power is a chain (pump → boiler → engine).
-  - Is each machine its own site, so a power plant takes three sites?
-  - Or is a "Power" site one chain holding all three machine counts?
-  - With only 3 sites, this decides how much room is left for furnaces, labs and assemblers.
-- **Q8.4** *(new)* Water and steam: are they inventory items (Water already exists as a fluid ore), pipes between sites, or kept inside the power site? Is there a Water patch for the offshore pump?
-- **Q8.5** *(new)* The research gaps. What should `boiler`, `drill2`, `water` and `inserters2` unlock, and when should `water` and `inserters2` become visible (F10)? Claude can only copy the old game (D17), and it had nothing for these.
-- **Q8.6** *(new)* Is there one global power network (every electric machine shares it), or does power have to be connected per site or patch, for example with poles?
-- **Q8.7** *(new)* Units and numbers. The `energy` values in the data (Inserter idle 0.4 / active 13 …) look like Factorio kW. Should the steam engine (900 kW) and boiler (1.8 MW) use Factorio's numbers too? They arrive with the D9 prompt.
-- **Q8.8** *(new)* Electric machines that exist today run for free. When power arrives, existing saves may suddenly have unpowered Electric Drills or Inserters. Is that acceptable, or should they get a grace period?
-  > **Why this is good practice:** power is a *shared constraint*, one resource that every electric machine competes for. Deciding how a shortage behaves defines the whole power mini-game. Factorio's "everything slows down evenly" is gentle and easy to read. "Things stop" is harsher but clearer. Q8.3 matters most: it decides whether power competes with production for scarce site space, which is a real design lever.
+### Phase 8: power, fluids, attachments, day/night *(restaged by D26; see ROADMAP Phase 8)*
+Answered by D26:
+- **Q8.1:** the site purpose is called **"Power"**.
+- **Q8.3:** one Power site holds Boilers **and** Steam Engines (an exception to D18); offshore pumps sit on the Water patch.
+- **Q8.4:** Water is a patch with pumps, and pipes connect it to power sites.
+- **Q8.6:** one network, with power poles as attachments.
+- **Q8.7:** Factorio units and numbers, with the pre-2.0.7 water ratio.
+
+Still open, each asked at its stage:
+| Stage | Question |
+|---|---|
+| 8.2 | **Q8.9** What becomes of the `water` research ("Pump water", 40 Stone), now that `boiler` unlocks Water? Remove it, or repurpose it (e.g. it unlocks the Offshore Pump)? |
+| 8.3 | **Q8.10** Do offshore pumps need power or fuel? (Factorio: neither.) |
+| 8.4 | **Q8.11** Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
+| 8.5 | **Q8.12** How many Pipes connect the Water patch to a site? |
+| 8.6 | **Q8.2** With too little power, do machines slow in proportion (Factorio) or stop? |
+| 8.7 | **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection (~20?). **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
+| 8.8 | **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
+| 8.9 | **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
+| 8.10 | **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
+  > **Why this is good practice:** asking each question at the stage that needs it keeps decisions close to the code they shape. Answers given months early tend to be forgotten or overtaken. The answered ones are logged with their reasons, so they don't get re-asked.
 
 ### Phase 9: labs and first science
 - **Q9.1** Naming. The `redPack` research costs `"Red Science"`, but Factorio calls the item **Automation science pack**. Which name goes in the data (D9 prompt), and should `redPack`'s cost follow it?
@@ -167,11 +176,23 @@
 | D22 | 2026-12-14 | **Site 1 starts with 5 trees** (amends D6): all three starting sites are blocked; site 1 needs `FIRST_SITE_TREES` = 5 clicks, sites 2 and 3 keep the D18 formula. Existing saves are unaffected (their site 1 is already cleared). | User | The game opens with a quick, hands-on clear that teaches the mechanic before the long ones. |
 | D23 | 2026-12-14 | **Restyle before Phase 8.** Factorio-inspired palette (warm dark-grey panels, beige text, orange accent, green working, amber full, red problem); furnace sites become icon rows (−/+ stepper, recipe by item icon, input and fuel as icon + count + small +); Titillium Web bundled via npm (no external request); delivered tokens first (all colours to CSS variables), then one area per commit. Style only, no behaviour change. | User | One meaning per colour and familiar sprites make the UI readable at a glance; small steps keep each diff reviewable (D12). |
 | D24 | 2026-12-14 | **Restyle step 3, split into 3a–3d.** (3a) Bank tiles become sunken slots (dark inset, beige border, orange on hover, amber when full). Each resource patch becomes a card with a coloured left edge per ore (UI colours only) and a header (icon, name, amount left), collapsible to a thumbnail: icon and bank count, click to bank, a glow while drills work, state remembered outside the game save. (3b) Research moves to its own screen (button, T key, a "ready" badge); Tools & Repairs moves under the Inventory; the page becomes 3 columns. (3c) Inventory split into Stock (all owned items, counts) beside a collapsible Craft panel (recipes by tab), and each craft tile lists its cost as have/need (red when short); craftable items appear in both. (3d) Remaining type sizes, buttons, bus. | User | Factorio-style separation (research screen, inventory beside the crafting grid, have/need tooltips) answers "can I craft this?" without clicking around. |
+| D25 | 2026-12-15 | **Data changes by proposal (amends D9).** Claude may edit `src/data/*.js` and slice `initialState` entries only by proposal: one change per AskUserQuestion pop-up with a before/after preview (Accept / Reject / Change it); only accepted changes are applied, one at a time, each logged in the journal. Never batched or silent; never relying on the editor's accept prompt (auto mode can skip it). Errors found outside a proposal are still only reported. | User | The user keeps control of the game's balance, which is their design, while the slow relay of "add it yourself in this format" is avoided. |
+| D26 | 2026-12-15 | **Phase 8 restaged into 8.0–8.10** (see ROADMAP). (1) **Numbers:** Factorio's with the **pre-2.0.7 water ratio** (user's choice; current Factorio is 6 water → 60 steam): offshore pump 1200 water/s; boiler burns 1.8 MW, 60 water/s → 60 steam/s; steam engine 30 steam/s → up to 900 kW; **1 pump : 20 boilers : 40 engines**. Units: power kW, fuel MJ, fluids units/s; steam temperature dropped for now. (2) **Water tile:** live spare capacity /s (1200 × pumps − current draw), not clickable. (3) **Power section:** a top-bar ⚡ gauge (green/amber/red) next to Research; it or **P** opens a Power screen (generated, demand, satisfaction, boilers, engines, water); page stays 3 columns. (4) **Attachments:** belts, pipes and poles bolt onto patches and sites like inserters; the 8-lane bus is retired (with save migration); connections have required counts that grow with base expansion, which breaks connections until topped up. (5) **Night:** 24h = 10 min; at darkest only 30px around the mouse is visible, plus a "Softer nights" accessibility setting. (6) **Phases 9–11 unchanged**, they follow Phase 8. | User | One balance at the top of the tick makes "only burn what is needed" exact; one attachment model replaces three systems; the older water ratio keeps offshore pumps a real decision. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
 
 ## 6. Open questions *(not tied to a phase)*
+
+**Data review, 2026-12-15 (D26).** These are the user's uncommitted `items.js` and `research.js` edits. They are fixed only through D25 proposals in stage 8.2:
+- **F15 (crash).** The `boiler` research unlocks Pipe, Boiler, Steam Engine and Offshore Pump, but `ingredientsSlice` has no entries for them. `unlock` runs `state[itemName].unlocked = true`, which throws. **Don't research Boilers until stage 8.2 adds them.**
+- **F16.** `takesFluid` is ambiguous (the pump *produces* fluid). Replace it with `fluidIn` / `fluidOut` maps.
+- **F17.** The input shapes differ: Boiler `input: "Water"` versus Steam Engine `input: {…}`. Use one schema.
+- **F18.** Boiler `consumption: 200` doesn't match D26 (1.8 MW of fuel, 60 water/s).
+- **F19.** Steam Engine `output.power: 0.9` is in MW, while every other `energy` value is in kW. Use 900.
+- **F20.** Steam has no definition.
+- **F21.** The new groups `l4` (Pipe) and `p2` (Boiler, Steam Engine) aren't in the Inventory tabs (code, stage 8.1).
+- **F22.** Offshore Pump has no `isMachine`, which it needs so it can be placed from the idle pool onto the Water patch.
 
 - **OQ1** Should `main` be tagged `v1-live-baseline` before any merges? (Waiting for the user's approval.)
 - **OQ2** Data errors found (reported per D9, not fixed by Claude):
@@ -183,6 +204,31 @@
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-15: Phase 8 restaged (8.0): docs and the data-proposal protocol (D25, D26)
+**Intent.** The user described the full power expansion: Water patch and offshore pumps, pipes, a power site with boilers and steam engines, a power network, poles, belts as attachments, base expansion and day/night. They asked for:
+- Phase 8 split into stages, with Phase 9 kept safe;
+- a review of their new data;
+- advice: is a boiler a machine, should energy be balanced at the top level, a bus overhaul;
+- a protocol letting Claude change data only by accepted proposals.
+
+Questions were asked in pop-ups. The ratio was double-checked against the Factorio wiki: since 2.0.7 boilers turn 6 water into 60 steam (1:200:400). The user chose the older 1:1 ratio (1:20:40), so that pumps stay a real decision.
+
+**Outcome (docs only).**
+- `CLAUDE.md`: new D25 hard rule.
+- Journal:
+  - a protocol step for data files;
+  - Phase 8 gate questions restructured per stage (Q8.9–Q8.17 added, the answered ones noted);
+  - D25 and D26;
+  - data findings F15–F22.
+- ROADMAP: Phase 8 rewritten as stages 8.0–8.10, with a note that Phases 9–11 are unchanged.
+- ARCHITECTURE: the ports schema, fluids, power balance maths, the attachments model and time of day.
+- LEGACY_CODE: references for stages 8.6 and 8.9.
+- Advice given:
+  - a boiler is a machine with data ports (`fluidIn` / `fluidOut` / `powerOut`, plus the burner fuel slot);
+  - energy is balanced once per tick at the top level, so nothing burns without demand;
+  - attachments unify inserters, belts, pipes and poles.
+- No code touched; tests unchanged (183).
 
 ### 2026-12-14: Restyle 3d: tab icons, type scale, buttons, tools, bus (D24)
 **Intent.**

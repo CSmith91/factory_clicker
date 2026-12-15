@@ -15,7 +15,7 @@
 | 5 | Research, unlocks and tools | ✅ |
 | 6 | Sites, the generic machine model, recipe choice, tree-clearing | ✅ |
 | 7 | Drills, inserters and belts → **parity with live, merge to `main`** | ✅ |
-| 8 | Power | ✅ |
+| 8 | Power, fluids, attachments, day/night (stages 8.0–8.10, D26) | ✅ after each stage |
 | 9 | Labs and first science (red science) | ✅ |
 | 10 | Assemblers | ✅ |
 | 11 | Offline progress, enemy-nest sites, mobile, art | ✅ |
@@ -243,27 +243,119 @@ Tasks:
 
 ---
 
-## Phase 8: power
-*(Was Phase 9 before D20.)*
-Gate: **Q8.1–Q8.8**, then the **D9 prompt** for the Offshore pump, the Boiler and the Steam engine (and any Water/Steam fluids, Q8.4).
+## Phase 8: power, fluids, attachments, day/night (D26)
+*(Was Phase 9 before D20. Restaged on 2026-12-15 (D26) because it grew into the largest part of the game so far.)*
 
-Tasks:
-1. **Power sites** (the "Power" purpose in the site menu):
-   - the offshore pump produces water;
-   - the boiler burns fuel and turns water into steam;
-   - the steam engine turns steam into power.
-   Factorio's ratio is 1 pump : 20 boilers : 40 engines. How this maps onto sites, given D18's one machine type per site, is Q8.3.
-2. **Each tick** (tick step 3):
-   - demand = the sum of each electric machine's idle or active draw (the `energy` values already in the data);
-   - supply = the generators, limited by steam and fuel;
-   - `satisfaction = min(1, supply / demand)`.
-3. **Electric machines and inserters** (Electric Drill, Electric Furnace, Inserter and up) run at `speed × satisfaction`, or stop (Q8.2). Today they run free; that changes here.
-4. **Research gaps.** `boiler`, `drill2`, `water` and `inserters2` have no effects yet (D17 gap entries), and `water` and `inserters2` can never become visible (F10). They need rules from the user (Q8.5).
-5. **A power panel** (reuse the layout of `pre-redux/Components/Power.jsx`): consumed, generated, and satisfaction %.
+> **Phases 9 (labs), 10 (assemblers) and 11 are unchanged.** They keep their numbers, content and gate questions, and simply start after Phase 8's last stage. Labs and assemblers both need power, so building power first means each can be played the moment it exists.
 
-**Acceptance:** adding electric drills beyond capacity visibly slows (or stops) them. Adding boilers and engines restores full speed.
+**Numbers (D26):** Factorio's, with the pre-2.0.7 water ratio.
 
-> **Why this is good practice:** power is a *global shared resource*. It needs one place that sees every consumer and every producer at the same moment, and that place is the tick. This is exactly the problem that stalled the old code. It comes **before** labs and assemblers because both of them consume power: building the supply first means they can be tested for real as soon as they exist.
+| Machine | Takes | Gives |
+|---|---|---|
+| Offshore pump | — (infinite water source) | 1200 water/s |
+| Boiler | 1.8 MW of fuel + 60 water/s | 60 steam/s |
+| Steam engine | 30 steam/s | up to 900 kW |
+
+That is **1 pump : 20 boilers : 40 engines.** Units: power kW, fuel MJ, fluids units/s. One unit of steam = 30 kJ, so the fuel burned equals the energy delivered.
+
+**Stages.** Each ends with a playable game that the user commits. Questions are in journal section 4.
+
+### 8.0 Docs and protocol ✅
+D25 (data changes by proposal) and D26 (this staging), plus the data review findings F15–F22.
+
+### 8.1 Housekeeping
+- Fix the stale phase numbers in code comments (F13).
+- The site function menu shows **only unlocked purposes**: Furnace at the start, Power after the `boiler` research, Assembler hidden until Phase 10. The "(later)" entries are removed.
+- Add the new item groups to the Inventory tabs: `l4` (Pipe) under Logistics, `p2` (Boiler, Steam Engine) under Production, both shown once `boiler` is researched (F21).
+
+**Acceptance:** a new game's menu lists Furnace only. After the `boiler` research, Power appears.
+
+### 8.2 Data review (D25 proposals, one at a time)
+1. Slice entries for Pipe, Boiler, Steam Engine and Offshore Pump. **This fixes the F15 crash.**
+2. A Steam fluid definition (F20).
+3. The **ports schema** (F16–F19, F22):
+   - Boiler: `{ isMachine, isBurner, energyUse: 1800, fluidIn: { Water: 60 }, fluidOut: { Steam: 60 } }`;
+   - Steam Engine: `{ isMachine, fluidIn: { Steam: 30 }, powerOut: 900 }`;
+   - Offshore Pump: `{ isMachine, fluidOut: { Water: 1200 } }`.
+4. Unit comments in `items.js`.
+5. The `water` research (Q8.9).
+
+**Acceptance:** researching Boilers unlocks every item without errors. Every value was accepted by the user.
+
+### 8.3 Water patch and offshore pumps
+- The Water card: a pump stepper (like drills) and a **non-clickable** tile showing spare water /s = 1200 × pumps − current draw.
+- No hand-mining; the source never runs out (Q8.10).
+
+**Acceptance:** placing 1 pump shows 1200; removing it shows 0.
+
+### 8.4 Power site
+- The "Power" purpose holds Boiler **and** Steam Engine counts, an exception to D18's one type per site (Q8.11).
+- Boilers use the single fuel slot (D21); inserters feed it; glow states as for furnaces.
+
+**Acceptance:** boilers and engines can be placed and removed, and boilers can be fuelled by hand and by inserters.
+
+### 8.5 Pipes (the first attachment)
+- A power site receives water only with its required Pipe count attached (Q8.12).
+- Every connected site shares the Water patch's pumps.
+
+**Acceptance:** without enough pipes, the site shows "no water". With them, its boilers can draw water.
+
+### 8.6 Power network and the Power screen
+- One balance per tick, in tick step 3 (see ARCHITECTURE §4 "Power"):
+  - `capacity` = min(engines × 900, steam from fuelled, watered boilers × 30 kJ);
+  - `output` = min(demand, capacity), `satisfaction` = min(1, capacity ÷ demand).
+- Only `output` burns fuel and draws water. **No demand means nothing burns.**
+- Shortage behaviour: Q8.2.
+- A top-bar **⚡ gauge** (green/amber/red) opens a **Power screen** (button or **P**), with the layout from legacy `Power.jsx`: generated, demand, satisfaction, boilers, engines and water use.
+
+**Acceptance:**
+- with no consumers, fuel and water stay untouched;
+- adding demand burns fuel and lowers the Water tile;
+- adding consumers beyond capacity turns the gauge amber or red.
+
+### 8.7 Poles and the first consumers
+- The user adds Small Electric Pole (D25 proposal). It is revealed after a first successful power setup (Q8.13) and costs 50 Copper Wire.
+- Pole attachments connect a site or patch to the network (~20 per connection, Q8.14). The power site needs none.
+- The first electric consumers (Inserter, Electric Drill) are switched on through the `inserters2` / `drill2` research effects (Q8.5, Q8.8).
+
+**Acceptance:** an electric drill on a pole-connected patch runs at `speed × satisfaction` (or stops, per Q8.2).
+
+### 8.8 Belts as attachments (bus overhaul)
+- Retire the 8-lane bus. Belt Lane attachments on a patch or site carry its bank to the inventory (Q8.15).
+- A save migration returns lane belts to the idle pool.
+
+**Acceptance:** an old save loads with no lost belts, and a patch with a Belt Lane attached empties its bank into the inventory.
+
+### 8.9 Expansion (from legacy `expandables` and `Expansion.jsx`)
+- Connection requirements (belts, pipes, poles) grow with the base's size.
+- An expansion **breaks every existing connection** until it is topped up (Q8.16).
+
+**Acceptance:** after an expansion, connected sites show "needs N more" and resume once topped up.
+
+### 8.10 Day/night
+- The time of day is game state, saved and offline-ready. 24h = 10 minutes, with gradual darkening and lightening.
+- At darkest, a 30px light around the mouse, done with a CSS mask overlay (Q8.17).
+- A **"Softer nights"** accessibility setting (`useUiPref`).
+
+**Acceptance:**
+- a full cycle takes 10 minutes at 1× and scales with debug speed;
+- with "Softer nights" on, the page is never fully dark.
+
+**Earmarked (not in Phase 8):**
+- lights for sites, patches and the Hub;
+- solar power (output follows daylight);
+- renaming Inventory to **"Hub"**;
+- steam and water buffers;
+- nuclear temperatures.
+
+> **Why this is good practice:** power touches every machine, so it is broken into stages that each add one *visible* thing and end in a playable build:
+> - water;
+> - then the site;
+> - then pipes;
+> - then the balance;
+> - then consumers.
+>
+> If something feels wrong it shows up in the smallest possible change. The maths lives in one place at the top of the tick, because a shared resource needs one place that sees every producer and consumer at once: the exact problem that stalled the old code.
 
 ---
 

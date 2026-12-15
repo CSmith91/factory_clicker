@@ -34,7 +34,7 @@
 | 73–108 | `basicBus` lanes and `createLanes` (8 lanes for each bus-able item, with clear costs) | Phase 7, Q7.3 |
 | 110–133 | `storage` and `getStorage` | Already in `storageSlice` and `useStorageHelpers` → selector (Phase 2) |
 | 136–280 | `unlockables` (research) | Already in `researchSlice` → `data/research.js` (Phase 5) |
-| 282–290 | `expandables` (the "Larger Bus" research) | Phase 7 |
+| 282–290 | `expandables` (the "Larger Bus" research) | Phase 7; **reference for stage 8.9 (expansion breaks connections)** |
 | 303–307 | `tools` | Already in `toolsSlice` |
 | 314–326 | `onAlert` | Already in `notificationsSlice` and `useAlerts` |
 | 329–351 | `onCheat` (+50 of an item) | ✅ Ported: `cheatAdd` + `Components/Cheats.jsx` (Phase 5) |
@@ -110,8 +110,8 @@
 | `Inserters.jsx` | Inserter list for a machine | **Scrap** (Phase 7) | — |
 | `Bus.jsx` (446), `BusLane.jsx` | Belt lanes moving bank items to the inventory: `addBelt`, `sortLanes`, load and unload lane | **Review** (Phase 7, Q7.3) | The **purpose stays** (D5). The lane structure may change. ✅ Ported in Phase 7c as one shared bus (`features/bus/`, `Components/Bus.jsx`, D19). |
 | `Networks.jsx` | Crafting "Belt Lane" network items (50 belts each) | **Review** (Phase 7) | — |
-| `Expansion.jsx` | "Clear lane" buttons (cost and gain) and expandables | **Review** (Phase 7) | — |
-| `Power.jsx`, `Power.css` | Static power panel (consumed, generated, stored) | **Reuse the layout** (Phase 8, power; D20) | — |
+| `Expansion.jsx` | "Clear lane" buttons (cost and gain) and expandables | **Review** (Phase 7) | Reference for **stage 8.9**: requirements grow, and expansion breaks connections (D26). |
+| `Power.jsx`, `Power.css` | Static power panel (consumed, generated, stored) | **Reuse the layout** (Phase 8, power; D20) | Becomes the **Power screen** opened from the top-bar ⚡ gauge (stage 8.6, D26). |
 | `ResourceSection.jsx` | The old patches section and banking (lines 118–250: unlock triggers) | Already ported to `Patches` and `useSiteHelpers`. Triggers go to Phase 5. | Triggers are also copied in `pre-redux/snippets.js`. |
 | `Furnaces.jsx`, `OresAndDrills.jsx`, `Machines.jsx`, `MachineAddButton.jsx`, `FactorySection.jsx` | Layout wrappers | **Scrap** | Superseded by Sites and Patches. |
 | `Research.jsx`, `CompletedResearch.jsx`, `RepairButton.jsx`, `RepairTools.jsx`, `Tools.jsx`, `TestMode.jsx`, `CraftButton.jsx` | Small UI pieces | ✅ Research, CompletedResearch, RepairTools (+RepairButton) and TestMode (as `Cheats.jsx`) ported in Phase 5. `Tools.jsx` (the "X Condition: N%" readout) **was** rendered by the live game, through `FactorySection`. An earlier note here wrongly said it wasn't, and the readout was missed in Phase 5. It is now restored inside Tools & Repairs. `CraftButton.jsx` is superseded by Inventory. | — |
