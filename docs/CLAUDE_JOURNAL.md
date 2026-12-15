@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-13 |
-| **Current phase** | Phase 8 restaged as 8.0–8.10 (D26). **8.0 (docs + protocol) done.** Next: 8.1 housekeeping. Restyle D23/D24 is complete and committed. |
+| **Current phase** | Phase 8 (D26): **8.0 and 8.1 done.** Next: 8.2 data proposals (D25), which fix the F15 crash and the failing research.js test. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean compile and clean lint. `npm test`: 183 tests in 14 files, all passing. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: 184 tests, **183 pass**. 1 fails: `research.js matches the old game exactly`, because of the user's committed Boilers research edit. It gets updated in 8.2 once the effects are confirmed. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Docs for 8.0 (D25, D26, staged ROADMAP and ARCHITECTURE). The user's own `items.js` / `research.js` edits (see F15: don't research Boilers yet). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits the 8.0 docs. Then 8.1: fix the F13 comments; the site menu shows only unlocked purposes; add the `l4` / `p2` Inventory groups. Then 8.2: data proposals one by one (D25).
+| **Uncommitted work** | Stage 8.1 (comments, the site menu, Inventory groups). **Waiting for the user to review and commit (D12).** ⚠ F15: don't research Boilers until 8.2. Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.1. Then 8.2: data proposals one pop-up at a time (slice entries first, which fixes F15; then Steam, the ports schema, units, the `water` research Q8.9, and the `research.js` comments).
 
 ---
 
@@ -204,6 +204,18 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-15: Stage 8.1 housekeeping
+**Intent.** Fix the F13 stale phase comments; the site menu shows only revealed purposes; add the `l4` / `p2` Inventory groups (F21).
+
+**Outcome.**
+- **Comments (F13):** fixed in `simulateTick.js` (step 3 → stage 8.6), `insertersThunks.js`, `inserters.test.js`, `locations.js` (assemblers → Phase 10) and `sitesThunks.js`. The two in `research.js` are a data file, so they become an 8.2 proposal (D25). The Phase 11 offline-progress references were already correct.
+- **`Site.jsx`:** a `PURPOSES` list with `revealedBy` research. A new game lists Furnace only; Power appears after `boiler`, and its sub-menu says "Power sites arrive in a coming update." until stage 8.4. The disabled "(later)" entries are gone.
+- **`Inventory.jsx`:** Production tab = `p2`, `p3`, `p4`; Logistics = `l2`, `l3`, `l4`. `p2` and `l4` are shown once `boiler` is researched. They can't show anything until 8.2 adds the slice entries.
+- Verified:
+  - 1 new App test (menu: Furnace only; Power after `boiler`; no Assembler);
+  - 183/184 passing (the known research.js failure, from the user's committed data edit, which 8.2 handles);
+  - ESLint clean, and the dev server compiles.
 
 ### 2026-12-15: Phase 8 restaged (8.0): docs and the data-proposal protocol (D25, D26)
 **Intent.** The user described the full power expansion: Water patch and offshore pumps, pipes, a power site with boilers and steam engines, a power network, poles, belts as attachments, base expansion and day/night. They asked for:

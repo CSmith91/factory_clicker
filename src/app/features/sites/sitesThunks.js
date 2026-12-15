@@ -251,7 +251,7 @@ export const bankSiteOutput = (siteId, itemName) => (dispatch, getState) => {
 // ---------------------------------------------------------------------
 
 // Can a new cycle start? Copied from the old checkProduction: machines placed, room in
-// the output bank, enough input, and fuel (burner) or nothing (electric; power is Phase 9).
+// the output bank, enough input, and fuel (burner) or nothing (electric; power is Phase 8).
 const fuelToBurn = (site) => firstFuel(site.fuel);
 
 // Is there room in the site's bank for one more cycle's output?

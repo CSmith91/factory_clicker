@@ -263,7 +263,9 @@ That is **1 pump : 20 boilers : 40 engines.** Units: power kW, fuel MJ, fluids u
 ### 8.0 Docs and protocol ✅
 D25 (data changes by proposal) and D26 (this staging), plus the data review findings F15–F22.
 
-### 8.1 Housekeeping
+### 8.1 Housekeeping ✅ (2026-12-15)
+> The two stale comments in `research.js` are a data file (D25), so they move to an 8.2 proposal.
+
 - Fix the stale phase numbers in code comments (F13).
 - The site function menu shows **only unlocked purposes**: Furnace at the start, Power after the `boiler` research, Assembler hidden until Phase 10. The "(later)" entries are removed.
 - Add the new item groups to the Inventory tabs: `l4` (Pipe) under Logistics, `p2` (Boiler, Steam Engine) under Production, both shown once `boiler` is researched (F21).

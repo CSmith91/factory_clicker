@@ -32,7 +32,7 @@ export const simulateTick = () => (dispatch, getState) => {
     // 2. Hand-craft queue: the first job moves on one tick
     dispatch(advanceCrafting());
 
-    // 3. Power balance: Phase 9
+    // 3. Power balance: Phase 8, stage 8.6 (D26)
     // 4. Inserters: feed sites and patches from the inventory (before machines, so an item can be used the tick it arrives)
     dispatch(advanceInserters());
     // 5. Machines: every site runs machineStep (furnaces), and every patch its drills

@@ -65,12 +65,23 @@ const BlockedSite = ({ site }) => {
 // ---------------------------------------------------------------------
 const FURNACE_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isFurnace);
 
+// Site functions, and the research that reveals each (stage 8.1, D26). Only revealed ones are
+// listed: a new game offers Furnace alone. Assembler joins in Phase 10 (red science), Lab in Phase 9.
+const PURPOSES = [
+    { name: 'Furnace', revealedBy: null },
+    { name: 'Power', revealedBy: 'boiler' },   // "Boilers, Pipes and Steam Engines"
+];
+
 const EmptySite = ({ site }) => {
     const dispatch = useDispatch();
     const [menuOpen, setMenuOpen] = useState(false);
     const [purpose, setPurposeChoice] = useState(null);
     const unlockedFurnaces = useSelector(
         state => FURNACE_TYPES.filter(name => state.ingredients[name]?.unlocked),
+        (a, b) => a.join() === b.join()
+    );
+    const purposes = useSelector(
+        state => PURPOSES.filter(p => !p.revealedBy || state.unlockables[p.revealedBy]?.unlocked).map(p => p.name),
         (a, b) => a.join() === b.join()
     );
 
@@ -94,17 +105,19 @@ const EmptySite = ({ site }) => {
                         <>
                             <p>Select Function:</p>
                             <ul>
-                                <li onClick={() => setPurposeChoice('Furnace')}>Furnace</li>
-                                {/* No assembler or power machines exist in the data yet (Phases 8 and 9) */}
-                                <li className="menu-disabled">Assembler (later)</li>
-                                <li className="menu-disabled">Power (later)</li>
+                                {purposes.map(name => (
+                                    <li key={name} onClick={() => setPurposeChoice(name)}>{name}</li>
+                                ))}
                             </ul>
                         </>
                     ) : (
                         <>
                             <button onClick={() => setPurposeChoice(null)}>← Back</button>
                             <div className="sub-menu">
-                                {unlockedFurnaces.length === 0 ? (
+                                {purpose === 'Power' ? (
+                                    // Power sites are built in stage 8.4; until then the choice explains itself
+                                    <p className="muted">Power sites arrive in a coming update.</p>
+                                ) : unlockedFurnaces.length === 0 ? (
                                     <p>No furnace unlocked yet.</p>
                                 ) : (
                                     <ul>

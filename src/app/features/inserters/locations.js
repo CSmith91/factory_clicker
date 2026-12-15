@@ -2,7 +2,7 @@
 // LOCATION ADAPTER (Phase 7b)
 // What an inserter can feed at a location, and how to put items there.
 // Inserters only talk to this file, so they work unchanged for sites,
-// patches, and later assemblers (Phase 8).
+// patches, and later assemblers (Phase 10).
 // =====================================================================
 import { changeInput, changeFuel } from '../sites/sitesSlice';
 import { changeDrillFuel } from '../drills/drillsSlice';

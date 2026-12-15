@@ -26,8 +26,8 @@ import { planCraft, usableCount } from '../app/features/crafting/planner';
 // Inventory tabs and the item groups (data/items.js `group`) each one holds.
 const TABS = [
     { name: 'Intermediate Products', groups: ['i3', 'i5'] },
-    { name: 'Production', groups: ['p3', 'p4'] },
-    { name: 'Logistics', groups: ['l2', 'l3'] },
+    { name: 'Production', groups: ['p2', 'p3', 'p4'] },   // p2: Boiler, Steam Engine (stage 8.1)
+    { name: 'Logistics', groups: ['l2', 'l3', 'l4'] },    // l4: Pipe (stage 8.1)
 ];
 const ALL_GROUPS = TABS.flatMap(t => t.groups);
 
@@ -39,6 +39,9 @@ const visibleGroups = (research) => ({
     p4: research.furnace1.unlocked,
     l2: research.belts1.unlocked,
     l3: research.inserters1.unlocked,
+    // Power items appear with "Boilers, Pipes and Steam Engines" (D26)
+    p2: research.boiler.unlocked,
+    l4: research.boiler.unlocked,
 });
 
 const NO_INCOMING = {};

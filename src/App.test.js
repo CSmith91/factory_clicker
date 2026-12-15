@@ -252,6 +252,17 @@ test('the craft tile sweeps like a clock: --craft-progress rises from 0 as the c
   expect(progress()).toBeLessThan(1);
 });
 
+test('the function menu lists only revealed purposes: Furnace at the start, Power after the Boilers research (8.1)', () => {
+  const store = startGame(site1ClearedState());
+  fireEvent.click(screen.getByRole('button', { name: 'Select function' }));
+  expect(screen.getByText('Furnace')).toBeInTheDocument();
+  expect(screen.queryByText(/Power/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Assembler/)).not.toBeInTheDocument();
+  act(() => { store.dispatch(unlockItem('boiler')); });
+  fireEvent.click(screen.getByText('Power'));
+  expect(screen.getByText('Power sites arrive in a coming update.')).toBeInTheDocument();
+});
+
 test('the Select function button opens the sites menu, which shows only unlocked furnace types', () => {
   const store = startGame(site1ClearedState());
   fireEvent.click(screen.getByText('Site #1'));

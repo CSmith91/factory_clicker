@@ -53,7 +53,7 @@ test('a Burner Inserter with no fuel first takes one into itself, then feeds inp
 });
 
 test('input first; with the input full or none in the inventory, it feeds fuel', () => {
-  const store = fedSite({ type: 'Inserter' });               // electric: needs no fuel until Phase 9
+  const store = fedSite({ type: 'Inserter' });               // electric: needs no fuel until power arrives (Phase 8, stage 8.7)
   give(store, { Wood: 1 });
   store.dispatch(simulateTick());
   expect(ins(store, SITE, 'Inserter').swing).toMatchObject({ target: 'fuel', item: 'Wood' });   // no ore: fuel instead

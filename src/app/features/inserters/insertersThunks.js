@@ -5,7 +5,7 @@
 //   - what to carry: see chooseLoad (D21: fuel first, best fuel, single slot, fill to 20%);
 //   - a Burner Inserter burns 7 ÷ (fuelValue × 100) of its own fuel per delivery,
 //     and with no fuel it takes one from the inventory into itself;
-//   - electric inserters need nothing until Phase 9 (power);
+//   - electric inserters need nothing until power arrives (Phase 8, stage 8.7);
 //   - removing: the item in hand goes back to the inventory; the last one of a type
 //     refunds its fuel, whole items only (Q7.2, as D18).
 // =====================================================================
