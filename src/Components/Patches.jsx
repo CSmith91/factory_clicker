@@ -21,7 +21,7 @@ const Patches = () => {
 
     return (
         <div>
-            <h2>Resource Patches</h2>
+            <h2 className="lit-at-night">Resource Patches</h2>
             <div className="patch-list">
                 {Object.entries(ores)
                     .filter(([oreName, oreData]) => oreData.unlocked && !(oreName === 'Wood' && treesRemain))

@@ -11,7 +11,7 @@ const Sites = () => {
 
     return (
         <div>
-            <h2>Sectors</h2>
+            <h2 className="lit-at-night">Sectors</h2>
             <div className="inventory-div">
                 <div
                     className="ingredient-grid"

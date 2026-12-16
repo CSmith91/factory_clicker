@@ -243,7 +243,7 @@ Tasks:
 
 ---
 
-## Phase 8: power, fluids, attachments, day/night (D26)
+## Phase 8: power, fluids, attachments, day/night (D26) ✅ (2026-12-16)
 *(Was Phase 9 before D20. Restaged on 2026-12-15 (D26) because it grew into the largest part of the game so far.)*
 
 > **Phases 9 (labs), 10 (assemblers) and 11 are unchanged.** They keep their numbers, content and gate questions, and simply start after Phase 8's last stage. Labs and assemblers both need power, so building power first means each can be played the moment it exists.
@@ -342,7 +342,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance (met):** a found row's sites appear blocked by trees; a row-2 site needs 2 Belt (and Pipe/Pole) Lanes before it connects, and each extra Belt Lane adds speed.
 
-### 8.10 Day/night
+### 8.10 Day/night ✅ (2026-12-16, D31)
+> The clock is the saved tick count (12,000 ticks a day). Factorio's split; 95% dark at night with smooth fades; a 100px light follows the mouse, focus or last tap; "Softer nights" (top bar) caps it at 50%. The section headers, the Power button and a day/night HUD (a wave with a dot) stay lit; everything else darkens.
 - The time of day is game state, saved and offline-ready. 24h = 10 minutes, with gradual darkening and lightening.
 - At darkest, a 30px light around the mouse, done with a CSS mask overlay (Q8.17).
 - A **"Softer nights"** accessibility setting (`useUiPref`).

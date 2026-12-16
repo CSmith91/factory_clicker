@@ -801,6 +801,13 @@ button:not(:disabled):hover {
   margin-bottom: 12px;
 }
 
+/* Kept above the night layer (800) by the user's choice (2026-12-16): the section headers,
+   the Power button and the day/night HUD. Everything else darkens. */
+.lit-at-night {
+  position: relative;
+  z-index: 850;
+}
+
 /* ===================================================================
    Power gauge and screen (stage 8.6). Gauge colour by load (demand ÷ capacity):
    green < 90%, amber 90-100%, red over 100% (machines slow down).
@@ -864,6 +871,45 @@ button:not(:disabled):hover {
 
 .research-open {
   font-weight: 600;
+}
+
+/* Night (stage 8.10). A fixed layer over the factory: above the columns, below the
+   full-page screens (900) and alerts, craft queue and debug (1000). Clicks pass through.
+   Clear for half the light radius around --light-x/y, fading to --darkness at the radius. */
+.night {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--light-x, 50%) var(--light-y, 50%),
+    transparent 0,
+    transparent calc(var(--light-radius) * 0.5),
+    rgba(0, 0, 0, var(--darkness, 0)) var(--light-radius));
+}
+
+/* Day/night HUD (top bar): a wave, crest = midday, trough = midnight, a dot for now */
+.day-night-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background-color: var(--inset);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hud-horizon { stroke: var(--border); stroke-width: 1; }
+.hud-wave    { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+.hud-dot     { stroke: var(--inset); stroke-width: 1; }
+.hud-dot-day   { fill: var(--full); }
+.hud-dot-dusk,
+.hud-dot-dawn  { fill: var(--accent); }
+.hud-dot-night { fill: var(--info); }
+.hud-phase   { min-width: 40px; text-align: left; }
+
+.softer-nights.on {
+  box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 /* Expansion screen (stage 8.9): the rows of the base */

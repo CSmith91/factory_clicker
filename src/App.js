@@ -7,6 +7,7 @@ import { useGameLoop } from './app/engine/useGameLoop';
 
 // hooks imported
 import { useAlerts } from './hooks/useAlerts';
+import { useUiPref } from './hooks/useUiPref';
 
 // Components imported
 import Patches from './Components/Patches';
@@ -15,6 +16,8 @@ import Inventory from './Components/Inventory';
 import ResearchScreen from './Components/ResearchScreen';
 import PowerScreen from './Components/PowerScreen';
 import ExpansionScreen from './Components/ExpansionScreen';
+import Night, { SofterNightsToggle, SOFTER_NIGHTS_PREF } from './Components/Night';
+import DayNightHud from './Components/DayNightHud';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
 // import FactorySection from './Components/FactorySection';
@@ -35,6 +38,9 @@ function App() {
     // for messages: useAlerts removes each alert 4 seconds after it appeared (max 5 shown) and resets the sound flag
     useAlerts();
     const messages = useSelector(state => state.notifications.messages);
+
+    // "Softer nights" (stage 8.10, Q8.17d): held here so the toggle and the night overlay share it
+    const [softerNights, setSofterNights] = useUiPref(SOFTER_NIGHTS_PREF, false);
 
     return (
         <>
@@ -65,6 +71,8 @@ function App() {
                     <ResearchScreen />
                     <PowerScreen />
                     <ExpansionScreen />
+                    <DayNightHud />
+                    <SofterNightsToggle softer={softerNights} setSofter={setSofterNights} />
                 </div>
 
                 {/* Three columns: patches | sites | inventory with tools (3b, D24) */}
@@ -81,6 +89,9 @@ function App() {
                     </div>
                 </div>
             </div>
+
+            {/* Day and night (stage 8.10): over the factory, under screens and alerts */}
+            <Night softer={softerNights} />
         </>
     );
 }

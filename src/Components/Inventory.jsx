@@ -188,7 +188,7 @@ const Inventory = () => {
 
     return (
         <div>
-            <h2>Inventory</h2>
+            <h2 className="lit-at-night">Inventory</h2>
             <div className="inventory-div inventory-split">
                 <div className="stock-panel">
                     <p className="panel-label">Stock</p>

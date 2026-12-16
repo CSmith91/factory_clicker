@@ -203,8 +203,9 @@ state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2);
 - Later (Phase 11): each row gets biter nests to clear before its trees.
 
 ### Time of day (Phase 8.10)
-- `state.game.timeOfDay` in 0…1 (24h = 10 min = 12,000 ticks), advanced in `gameTick`, so it is saved and offline progress can replay it.
-- Darkness is a CSS overlay whose radial mask follows the mouse (30px at darkest). The "Softer nights" setting caps the darkness.
+- Built in 8.10 (D31). `timeOfDay = (state.game.tickCount mod 12,000) / 12,000`, derived, not stored: the tick count is already saved and advances with debug speed and (later) offline catch-up. 0 = start of the day.
+- `features/daylight/daylight.js`: `darknessAt(t)` (pure, smoothstep fades), `shownDarkness(t, softer)`. Numbers in `src/data/daylight.js`.
+- `Night.jsx`: a fixed CSS layer (z-index 800) with a radial-gradient hole at `--light-x/--light-y`, set from pointer and focus events without re-rendering. "Softer nights" (a `useUiPref` held in App) caps the darkness at 50%.
 - Solar output (later) reads the same value.
 
 ## 5. Saving (Phase 2)

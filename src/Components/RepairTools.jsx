@@ -17,7 +17,7 @@ const RepairTools = () => {
 
     return (
         <div className="tools">
-            <h2>Tools &amp; Repairs</h2>
+            <h2 className="lit-at-night">Tools &amp; Repairs</h2>
             <div className="tool-list">
                 {unlocked.map(([toolName, tool]) => (
                     <div key={toolName} className="tool-card">

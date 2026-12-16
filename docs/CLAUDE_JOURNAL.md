@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-16 |
-| **Current phase** | Phase 8 (D26): **8.0–8.9 done.** Next: 8.10 day/night (gate question Q8.17). |
+| **Current phase** | Phase 8 (D26): **all stages 8.0–8.10 done.** Next: Phase 9 labs and first science (its gate questions). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **247/247 pass**. The dev server compiles. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles and **base expansion** (Radar, rows of sites, 8.9). |
-| **Uncommitted work** | Stage 8.9 (expansion: Radar, Expansion screen, rows of sites, lanes per row, lane-cap research). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.9 and may map the Radar and Military-tab sprites (D29 report in the 8.9 entry). Then 8.10 Day/night: ask Q8.17.
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **255/255 pass**. The dev server compiles. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
+| **Uncommitted work** | Stage 8.10 (day/night overlay, Softer nights) plus the follow-up (100px torch, lit headers and Power button, day/night HUD). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.10 (and may map the Radar / Military sprites, D29 report in the 8.9 entry). Then Phase 9: ask its gate questions (labs, red science).
 
 ---
 
@@ -131,7 +131,7 @@ Still open, each asked at its stage:
 | 8.7 | ✅ *(answered 2026-12-16: first capacity; drill2/inserters2 as above; no grace; research 50 Wire + Factorio pole recipe)* **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection *(user, 2026-12-16: **50**, as a lane like Pipe Lane; upgraded poles lower it)*. **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
 | 8.8 | ✅ *(answered 2026-12-16, D28)* **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
 | 8.9 | ✅ *(answered 2026-12-16, D30)* **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
-| 8.10 | **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
+| 8.10 | ✅ *(answered 2026-12-16, D31)* **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
   > **Why this is good practice:** asking each question at the stage that needs it keeps decisions close to the code they shape. Answers given months early tend to be forgotten or overtaken. The answered ones are logged with their reasons, so they don't get re-asked.
 
 ### Phase 9: labs and first science
@@ -191,6 +191,7 @@ Still open, each asked at its stage:
 | D28 | 2026-12-16 | Stage 8.8 answers. **Q8.15:** Belt Lanes **stack**: one connects a location, and each extra lane adds its belt's speed (no required count). The carry rate stays the `beltSpeed` of the lane's `beltOf` belt (1.875 / 3.75 / 5.625 items/s). **Lane clearing is dropped and OQ4 closed**; `src/data/bus.js` deleted (D25 proposal accepted). **Where:** any location with a bankable resource: ore patches with `canBus` (so not Wood or Water) and furnace sites; assemblers join in Phase 10; Power sites and Labs never. Save v3 returns every lane belt to the idle pool and delivers items mid-trip. | User | Belts carry at a rate, so more belts = faster is a real choice; one attachment model for pipes, poles and belts. |
 | D29 | 2026-12-16 | **Sprite mapping report.** If no image exists for something (or the user's mapping isn't confirmed to work), Claude tells the user what image needs mapping, where, the naming convention used, and where to change the naming (protocol step 4). | User | The user wires sprites by hand (D10), so they need the exact key, file and place, not a guess. |
 | D30 | 2026-12-16 | Stage 8.9 answers (Q8.16). **What:** an expansion finds a **new row of 3 sites**, blocked by trees (treesForSite). **Trigger:** player-led, on a separate **Expansion** screen that appears with the **Radar** research; Radar research appears when **all sites are active** and costs 50 Electronic Circuits. Radar is a craftable item (Factorio recipe) in a new **Military** craft tab. Finding row n+2 costs **5 × 2ⁿ Radars** (5, 10, 20...). **Later (Phase 11):** each new row is guarded by biter nests of rising strength; the player clears them with equipment from the military inventory (spent win or lose); a loss returns to the base at **quarter speed for 30 s**; a map view (dwarf-fortress meets Factorio, may be scaled down). **Requirements:** *per site distance*: a location in row r needs r Pipe, Pole **and Belt** Lanes; patches are row 1; nothing already connected breaks. **Lane caps:** research doubles every lane type's cap when any lane type is maxed out: `lanes1` 100 Brick (4→8), `lanes2` 500 Brick (8→16), `lanes3` 100 Concrete (earmarked: Concrete doesn't exist yet), further rows with Refined Concrete (cost undecided). | User | A player-paced, visible growth loop that later hooks into combat; distance makes far sites cost more without breaking the home row. |
+| D31 | 2026-12-16 | Stage 8.10 answers (Q8.17). **Split:** Factorio's: day 50%, dusk 20%, night 10%, dawn 20% of the 10-minute day. **Darkness:** near black (95%) outside the 30px light, with S-curve (smoothstep) dusk and dawn. **No mouse:** the light follows keyboard focus, or the last tap on touch. **Softer nights:** never more than 50% dark, a top-bar toggle remembered per browser. Numbers in `src/data/daylight.js` (D25 accepted). | User | Factorio's rhythm, readable nights for those who need them, and a light that is always where the player is acting. |
 | D26 | 2026-12-15 | **Phase 8 restaged into 8.0–8.10** (see ROADMAP). (1) **Numbers:** Factorio's with the **pre-2.0.7 water ratio** (user's choice; current Factorio is 6 water → 60 steam): offshore pump 1200 water/s; boiler burns 1.8 MW, 60 water/s → 60 steam/s; steam engine 30 steam/s → up to 900 kW; **1 pump : 20 boilers : 40 engines**. Units: power kW, fuel MJ, fluids units/s; steam temperature dropped for now. (2) **Water tile:** live spare capacity /s (1200 × pumps − current draw), not clickable. (3) **Power section:** a top-bar ⚡ gauge (green/amber/red) next to Research; it or **P** opens a Power screen (generated, demand, satisfaction, boilers, engines, water); page stays 3 columns. (4) **Attachments:** belts, pipes and poles bolt onto patches and sites like inserters; the 8-lane bus is retired (with save migration); connections have required counts that grow with base expansion, which breaks connections until topped up. (5) **Night:** 24h = 10 min; at darkest only 30px around the mouse is visible, plus a "Softer nights" accessibility setting. (6) **Phases 9–11 unchanged**, they follow Phase 8. | User | One balance at the top of the tick makes "only burn what is needed" exact; one attachment model replaces three systems; the older water ratio keeps offshore pumps a real decision. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
@@ -218,6 +219,42 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-16: Day/night follow-up: 100px torch, what stays lit, the HUD
+**Intent.** User requests: a 100px torch; keep the section headers (Resource Patches, Sectors, Inventory, Tools & Repairs) and the Power button fully visible at night while every other menu button darkens; and a top-bar HUD showing where we are in the day.
+
+**Questions (one pop-up).** D25: `LIGHT_RADIUS_PX` 30 → 100: **Accepted**, applied. Softer nights switch: I flagged that darkening it hides an accessibility setting; the user chose **darken it too** (the torch still reveals it). HUD: **a sine wave with a marker**; it **stays lit** at night.
+
+**Outcome.**
+- The top bar no longer sits above the night. A `.lit-at-night` class (z-index 850) now marks what stays visible: the four section `h2`s, the Power button and the HUD. Research, Expansion and Softer nights darken.
+- New `DayNightHud.jsx`: an SVG wave (crest = midday t 0.25, trough = midnight t 0.75), a dot for now (yellow day, orange dusk/dawn, blue night), and the phase word. Its tooltip and screen-reader label give the time to the next phase in game time (e.g. "Night. Dawn in 1:00"). It redraws once a game second. The wave is a guide to where you are in the day; the actual darkening follows the D31 curve (flat by day, smooth dusk and dawn).
+- Tests: a HUD test added to `daylight.test.js`; 255/255 pass; lint clean. Screenshot at night: headers, Power and the HUD bright; the rest dark; 100px torch.
+
+> **Why this is good practice:** one small class, `.lit-at-night`, now says what stays visible, instead of each component carrying its own z-index rules. Changing your mind later is a one-word edit on the element. The HUD also redraws only once a game second, though the clock moves 20 times a second, so a decoration never costs the game frame rate.
+
+### 2026-12-16: Stage 8.10 day/night
+**Intent.** Add the time of day as saved game state (24h = 10 min = 12,000 ticks, advanced by the tick so it follows debug speed and offline catch-up), a darkness overlay whose light follows the mouse (30px at darkest, D26), and a "Softer nights" setting (`useUiPref`). Gate question Q8.17 first: the dawn/dusk lengths and curve, how dark "darkest" is, where the light sits for keyboard and touch players, and the Softer-nights cap. Files: `gameSlice`, a new `features/daylight` helper, a `Night` overlay component, `App.js`/`App.css`, tests, and docs.
+
+> **Why this is good practice:** time of day is *simulation* state (it lives in the store and advances with the tick), but darkness is *presentation* (a CSS layer that only reads it). Keeping the two apart means solar power can later read the same clock, and the darkness can be softened or switched off without changing the game at all.
+
+**Answers (D31).** Factorio's split; 95% dark with smooth fades; light follows focus or last tap; Softer nights caps at 50% with a top-bar toggle.
+
+**D25 log.**
+1. New `src/data/daylight.js` (DAY_LENGTH_SECONDS 600, DUSK_START 0.5, NIGHT_START 0.7, DAWN_START 0.8, DARKEST 0.95, LIGHT_RADIUS_PX 30, SOFT_NIGHT_MAX 0.5): **Accepted**, applied.
+
+**Outcome.**
+- The clock is the **saved tick count** (`timeOfDay = tickCount mod 12,000 ÷ 12,000`): no new state, no migration. It follows debug speed and will follow offline catch-up. A new game starts at the start of the day.
+- `features/daylight/daylight.js`: `timeOfDay`, `selectTimeOfDay`, `darknessAt` (smoothstep), `shownDarkness` (Softer cap), `phaseOf`.
+- `Night.jsx`: a fixed overlay (z-index 800: over the factory, under the screens at 900 and alerts/craft queue/debug at 1000), `pointer-events: none`, a radial-gradient hole: clear for half the 30px radius, fading to the darkness at 30px. Its position is set straight into CSS variables from `pointermove`/`pointerdown`/`focusin`, so moving the mouse never re-renders React; darkness is rounded to 1% so it redraws about 100 times a dusk.
+- `SofterNightsToggle` in the top bar (`aria-pressed`); App holds the `useUiPref` value so the toggle and overlay share it.
+- **My call, to review:** the top bar sits above the night (z-index 850), so Research, Power, Expansion and the Softer nights switch can always be found. Without it, the accessibility switch was itself hidden in the dark.
+- Tests: `daylight.test.js` (7, including the acceptance: Softer nights never passes 50%); 254/254 pass; lint clean. Screenshot at tick 9000: near black with the light in the centre, the top bar readable.
+
+Noticed, for later:
+- The temporary Reset button (T1) also stays lit, because it sits in the debug layer (1000).
+- Earmarked (unchanged): lights for sites/patches/Hub, solar power reading `timeOfDay`, the "Hub" rename, steam/water buffers, nuclear temperatures.
+
+> **Why this is good practice:** the clock is derived from state the game already saves, not stored twice, so it can never disagree with the tick count. The darkness is a pure function of time, `darknessAt(t)`, which is easy to test at any moment of the day without waiting ten minutes. And the overlay avoids React for the parts that change many times a second (mouse moves go straight into CSS variables). Keeping the hot path out of React is a standard trick for smooth visual effects.
 
 ### 2026-12-16: Water tile shows whole numbers
 **Intent / Outcome.** User request: the Water tile showed spare water to 3 decimal places while power was drawn. `Patches.jsx` now rounds the shown number (and its tooltip) to 0 decimals; the blue fill and the simulation keep the exact value. Lint clean, 247/247 tests.

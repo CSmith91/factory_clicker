@@ -42,7 +42,7 @@ const PowerScreen = () => {
         <>
             <button
                 ref={openButton}
-                className={`power-open gauge-${level}`}
+                className={`power-open lit-at-night gauge-${level}`}
                 aria-label={`Power: ${load === null ? 'no demand' : percent(load) + ' load'}`}
                 aria-haspopup="dialog"
                 aria-expanded={open}
