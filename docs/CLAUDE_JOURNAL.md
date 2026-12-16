@@ -214,6 +214,11 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-16: Stage 8.9 expansion (in progress)
+**Intent.** Build base expansion: connection requirements (Pipe and Pole Lanes) grow with the base's size, and an expansion breaks existing connections until they are topped up. Finding: the base is a fixed row of 3 sites (`STARTING_SITES`), and nothing adds more, so Q8.16 must first define what an expansion *is*, what triggers it and what it costs, how requirements grow, whether belts are affected (they stack, D28), and what happens to the max-4 lane caps. Data changes by D25 proposals only. Legacy reference: `expandables.beltLanes1` ("Larger Bus", 30 Splitters) and `Expansion.jsx`.
+
+> **Why this is good practice:** an expansion system is the game's long-term pacing curve. It decides how fast the player's base grows and what each step costs. That is a designer's decision, so the questions come before any code, and the numbers will live in `data/sites.js` behind selectors that already exist for exactly this (`selectPipeLanesNeeded`, `selectPoleLanesNeeded`).
+
 ### 2026-12-16: Power site layout: Steam Engine at the bottom, steam gauge
 **Intent.** User request: move the Steam Engine to the bottom of the Power site tile (the fuel, water and inserters all serve the boiler), and add a steam window beneath it showing the steam "sitting" in the engine.
 
