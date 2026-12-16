@@ -807,8 +807,58 @@ button:not(:disabled):hover {
   width: 100%;
   display: flex;
   justify-content: center;
+  gap: 10px;
   margin-bottom: 12px;
 }
+
+/* ===================================================================
+   Power gauge and screen (stage 8.6). Gauge colour by load (demand ÷ capacity):
+   green < 90%, amber 90-100%, red over 100% (machines slow down).
+   =================================================================== */
+.power-open {
+  min-width: 80px;
+  font-weight: 600;
+}
+.power-open.gauge-ok    { box-shadow: inset 0 -3px 0 var(--working); }
+.power-open.gauge-near  { box-shadow: inset 0 -3px 0 var(--accent); }
+.power-open.gauge-short { box-shadow: inset 0 -3px 0 var(--problem); color: var(--problem); }
+
+.gauge-text-near  { color: var(--accent); }
+.gauge-text-short { color: var(--problem); }
+
+/* The legacy Power panel's grid (pre-redux/Components/Power.css), four columns now */
+.power-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px 12px;
+  margin-top: 1rem;
+  text-align: center;
+}
+.power-grid p { margin: 0; }
+.power-cell { font-weight: bold; color: var(--text-muted); }
+.power-value { font-size: 20px; }
+
+.power-heading {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.power-sites {
+  width: 100%;
+  border-collapse: collapse;
+}
+.power-sites th,
+.power-sites td {
+  padding: 4px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+.power-sites th:first-child,
+.power-sites td:first-child { text-align: left; }
 
 /* Three columns: patches | sites and bus | inventory with tools */
 .columns {

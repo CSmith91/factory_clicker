@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-15 |
-| **Current phase** | Phase 8 (D26): **8.0–8.5 done.** Next: 8.6 power network and the Power screen (gate question Q8.2). |
+| **Current phase** | Phase 8 (D26): **8.0–8.6 done.** Next: 8.7 poles and the first consumers (gate questions Q8.13, Q8.14, Q8.8, Q8.5). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **220/220 pass**. The dev server compiles. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **229/229 pass**. The dev server compiles. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Stage 8.5 (Pipe Lanes, the attachments slice), the Craft tab order, research unlock sync on load, the Pipe Lane sprite key, and stock minimums. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.5 (and may map the Pipe Lane sprite, D10). Then 8.6: ask Q8.2, then the power balance (tick step 3), the ⚡ gauge and the Power screen.
+| **Uncommitted work** | Stage 8.6 (power balance, the ⚡ gauge, the Power screen). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.6. Then 8.7: ask Q8.13 (successful setup), Q8.8 (old electric machines), Q8.5 (drill2/inserters2), confirm the pole lane (50 poles, Q8.14), then propose the pole data (D25).
 
 ---
 
@@ -121,7 +121,7 @@ Still open, each asked at its stage:
 | 8.3 | ✅ **Q8.10** *(answered 2026-12-15: neither; and no pump cap)* Do offshore pumps need power or fuel? (Factorio: neither.) |
 | 8.4 | ✅ **Q8.11** *(answered 2026-12-15: 10 of each type; boiler fuel 10 per boiler)* Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
 | 8.5 | ✅ **Q8.12** *(answered 2026-12-16: 1 Pipe Lane = 100 Pipes per Power site; per site; no throughput cap)* How many Pipes connect the Water patch to a site? |
-| 8.6 | **Q8.2** With too little power, do machines slow in proportion (Factorio) or stop? |
+| 8.6 | ✅ **Q8.2** *(answered 2026-12-16: slow in proportion; gauge = load on one scale, red over 100%)* With too little power, do machines slow in proportion (Factorio) or stop? |
 | 8.7 | **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection *(user, 2026-12-16: **50**, as a lane like Pipe Lane; upgraded poles lower it)*. **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
 | 8.8 | **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
 | 8.9 | **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
@@ -177,6 +177,7 @@ Still open, each asked at its stage:
 | D23 | 2026-12-14 | **Restyle before Phase 8.** Factorio-inspired palette (warm dark-grey panels, beige text, orange accent, green working, amber full, red problem); furnace sites become icon rows (−/+ stepper, recipe by item icon, input and fuel as icon + count + small +); Titillium Web bundled via npm (no external request); delivered tokens first (all colours to CSS variables), then one area per commit. Style only, no behaviour change. | User | One meaning per colour and familiar sprites make the UI readable at a glance; small steps keep each diff reviewable (D12). |
 | D24 | 2026-12-14 | **Restyle step 3, split into 3a–3d.** (3a) Bank tiles become sunken slots (dark inset, beige border, orange on hover, amber when full). Each resource patch becomes a card with a coloured left edge per ore (UI colours only) and a header (icon, name, amount left), collapsible to a thumbnail: icon and bank count, click to bank, a glow while drills work, state remembered outside the game save. (3b) Research moves to its own screen (button, T key, a "ready" badge); Tools & Repairs moves under the Inventory; the page becomes 3 columns. (3c) Inventory split into Stock (all owned items, counts) beside a collapsible Craft panel (recipes by tab), and each craft tile lists its cost as have/need (red when short); craftable items appear in both. (3d) Remaining type sizes, buttons, bus. | User | Factorio-style separation (research screen, inventory beside the crafting grid, have/need tooltips) answers "can I craft this?" without clicking around. |
 | D25 | 2026-12-15 | **Data changes by proposal (amends D9).** Claude may edit `src/data/*.js` and slice `initialState` entries only by proposal: one change per AskUserQuestion pop-up with a before/after preview (Accept / Reject / Change it); only accepted changes are applied, one at a time, each logged in the journal. Never batched or silent; never relying on the editor's accept prompt (auto mode can skip it). Errors found outside a proposal are still only reported. | User | The user keeps control of the game's balance, which is their design, while the slow relay of "add it yourself in this format" is avoided. |
+| D27 | 2026-12-16 | **No emojis without review.** Claude never adds an emoji to the game, its UI text or tests on its own: it halts coding, asks in a pop-up, and offers a written alternative. The user decides. Existing emojis are reported with a written alternative. The user replaced the ⚡ gauge label with the word "Power" themselves. | User | Emojis render differently on each system and font, can clash with the Factorio look, and are read aloud oddly by screen readers. The user reviews each one like any other design choice. |
 | D26 | 2026-12-15 | **Phase 8 restaged into 8.0–8.10** (see ROADMAP). (1) **Numbers:** Factorio's with the **pre-2.0.7 water ratio** (user's choice; current Factorio is 6 water → 60 steam): offshore pump 1200 water/s; boiler burns 1.8 MW, 60 water/s → 60 steam/s; steam engine 30 steam/s → up to 900 kW; **1 pump : 20 boilers : 40 engines**. Units: power kW, fuel MJ, fluids units/s; steam temperature dropped for now. (2) **Water tile:** live spare capacity /s (1200 × pumps − current draw), not clickable. (3) **Power section:** a top-bar ⚡ gauge (green/amber/red) next to Research; it or **P** opens a Power screen (generated, demand, satisfaction, boilers, engines, water); page stays 3 columns. (4) **Attachments:** belts, pipes and poles bolt onto patches and sites like inserters; the 8-lane bus is retired (with save migration); connections have required counts that grow with base expansion, which breaks connections until topped up. (5) **Night:** 24h = 10 min; at darkest only 30px around the mouse is visible, plus a "Softer nights" accessibility setting. (6) **Phases 9–11 unchanged**, they follow Phase 8. | User | One balance at the top of the tick makes "only burn what is needed" exact; one attachment model replaces three systems; the older water ratio keeps offshore pumps a real decision. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
@@ -204,6 +205,57 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-16: Rule D27, no emojis without review
+**Intent.** The user replaced the ⚡ on the power gauge with the word "Power". They asked for a rule: Claude never adds emojis without first halting for the user to review, and Claude offers a written alternative.
+
+**Outcome.**
+- D27 is added to CLAUDE.md (hard rules), the decision log, and Claude's memory.
+- `power.test.js` now expects the gauge text "Power —", matching the user's edit.
+- An emoji sweep of `src/` found two more in the UI, both reported to the user with written alternatives (D27):
+  - 🔒 on the Stock minimum button (`Inventory.jsx`), which Claude added;
+  - ✕ on the Research and Power screens' close buttons (from restyle 3b).
+- Code comments, test names and the docs still say "⚡ gauge" as prose; they are not UI.
+- **User's review:** keep the 🔒 (Stock minimum) and keep the ✕ (close buttons). Both are now approved (D27).
+
+### 2026-12-16: Stage 8.6 power network, the ⚡ gauge and the Power screen
+**Intent.** The power balance in tick step 3, a top-bar ⚡ gauge, and a Power screen (button or P key).
+- Answers (pop-up):
+  - **Q8.2 = slow in proportion** (consumers run at satisfaction %; it applies when consumers arrive in 8.7);
+  - **demand now:** 0 in normal play until 8.7, plus a **test load** stepper on the Power screen in test/speed mode;
+  - **gauge:** headroom colours on **one scale, load = demand ÷ capacity**: green below 90%, amber from 90% to 100%, red over 100% (105% load = machines at 95%);
+  - **"Stored" dropped** until accumulators exist.
+- Balance:
+  - each Power site's steam = fuelled, watered boilers × 60/s, scaled down together if the pumps can't supply that much water;
+  - site capacity = min(engines × 900, steam × 30);
+  - output is shared out by capacity and burns fuel at output ÷ 1000 MJ/s, drawing water 1:1 with steam.
+  - The balance is not saved: it is recomputed every tick.
+- Files:
+  - new `features/power/` (slice and thunks);
+  - `simulateTick.js`; `pumpsThunks.js` (`fluidDraw` reads the balance);
+  - `sitesThunks.js` (a green boiler glow while producing);
+  - new `PowerScreen.jsx`; `App.js`; `App.css`;
+  - tests.
+- Why this is good practice: one place totals every producer and consumer each tick. That is exactly what the legacy code couldn't do (LEGACY_CODE: "no component could see the whole factory"). Recomputing the balance each tick instead of saving it means a save can never hold a stale power state.
+
+**Outcome.**
+- `features/power/powerSlice` (not saved; `testLoad` resets on reload) and `powerThunks`:
+  - `computeBalance` (pure) and `advancePower` (tick step 3: burns each site's fuel for its share of the output);
+  - `selectDemand` = `testLoad` until 8.7 adds consumers;
+  - `loadFraction` and `gaugeLevel` (`AMBER_LOAD = 0.9`).
+- Every number is read from the data: Boiler fluidIn/fluidOut, Steam Engine powerOut, Steam energyPerUnit, fuelValue.
+- `fluidDraw('Water')` now reads the balance, so the Water tile drains while boilers produce.
+- Boiler glow: green "Producing N kW." while generating. The note also says "No Steam Engines" when a site has none.
+- `PowerScreen.jsx`:
+  - the ⚡ gauge sits next to Research, shown once `boiler` is researched. It reads "—" with no demand; otherwise the load %, with a coloured underline;
+  - the P key or a click opens a dialog with the legacy grid (Demand / Generated / Capacity / Satisfaction), a Power sites table (boilers, engines, generating, can make) and water use;
+  - in test/speed mode only, a test-load stepper in 450 kW steps.
+- New `hooks/useScreenToggle.js` (hotkey, Esc, focus) is now shared by the Research and Power screens.
+- Note: capacity shows what the sites *could* make even with no demand (e.g. 1,800 kW). Output and burning stay at 0.
+- Verified:
+  - new `power.test.js` (9 tests: the three 8.6 acceptance points, the engine limit, no fuel/water/pump, the shared water scale, overload satisfaction, gauge thresholds, not saved, the gauge/P/screen UI);
+  - **229/229**, ESLint clean;
+  - headless screenshot of the gauge (server stopped by PID, temp files deleted).
 
 ### 2026-12-16: Craft tab order restored; stage 8.5 design questions
 **Intent.** The user reported that restyle 3c had changed the Craft tab order. Restore the original order. Then start 8.5.

@@ -24,9 +24,9 @@ export const pumpCount = (state, fluid, type) => state.pumps[fluid]?.[type] || 0
 export const fluidSupply = (state, fluid) =>
     Object.entries(state.pumps[fluid] || {}).reduce((sum, [type, n]) => sum + n * pumpRate(type, fluid), 0);
 
-// What connected machines take, in units/s. Nothing can draw fluid yet: boilers are
-// connected by pipes in stage 8.5 and the power balance fills this in at 8.6.
-export const fluidDraw = (_state, _fluid) => 0;
+// What connected machines take, in units/s: Water is drawn by boilers, as worked out by
+// the power balance each tick (stage 8.6). Nothing else draws fluid yet.
+export const fluidDraw = (state, fluid) => (fluid === 'Water' ? state.power?.waterDraw || 0 : 0);
 
 export const spareFluid = (state, fluid) => fluidSupply(state, fluid) - fluidDraw(state, fluid);
 

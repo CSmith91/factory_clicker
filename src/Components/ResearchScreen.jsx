@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
+import { useScreenToggle } from '../hooks/useScreenToggle';
 import { useSelector } from 'react-redux';
 import { selectResearch } from '../app/selectors';
 import { canAfford } from '../app/features/research/researchThunks';
@@ -17,30 +18,8 @@ const selectReadyCount = (state) => Object.values(selectResearch(state))
     .filter(r => r.isVisible && !r.unlocked && canAfford(state, r.cost)).length;
 
 const ResearchScreen = () => {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen, openButton, closeButton] = useScreenToggle('t');
     const ready = useSelector(selectReadyCount);
-    const openButton = useRef(null);
-    const closeButton = useRef(null);
-    const wasOpen = useRef(false);
-
-    // T toggles the screen, Esc closes it. Ignored while typing or with Ctrl/Alt/Cmd held.
-    useEffect(() => {
-        const onKey = (e) => {
-            if (e.ctrlKey || e.altKey || e.metaKey) return;
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
-            if (e.key === 't' || e.key === 'T') setOpen(o => !o);
-            else if (e.key === 'Escape') setOpen(false);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, []);
-
-    // Keyboard focus moves into the screen when it opens, and back to the button when it closes.
-    useEffect(() => {
-        if (open) closeButton.current?.focus();
-        else if (wasOpen.current) openButton.current?.focus();
-        wasOpen.current = open;
-    }, [open]);
 
     const label = ready > 0 ? `Research (${ready} ready)` : 'Research';
 

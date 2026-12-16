@@ -326,22 +326,26 @@ export const siteStatus = (state, site) => {
     return 'active';
 };
 
-// A power site's Boiler glow (stages 8.4-8.5). Boilers never burn yet: that needs demand,
-// which the power balance adds in stage 8.6.
+// A power site's Boiler glow (stages 8.4-8.6).
 //   'fuelReq'    flashing red: no fuel
 //   'inputReq'   flashing red: fuelled, but no water (Pipe Lanes missing, or no pump)
-//   'outputFull' amber: ready, but no power demand yet (user's choice, 2026-12-16)
+//   'active'     green: producing power (last tick's balance)
+//   'outputFull' amber: ready, but no power demand (user's choice, 2026-12-16)
 export const boilerStatus = (state, site) => {
     if (site.machines < 1) return '';
     if (!fuelToBurn(site)) return 'fuelReq';
     if (!hasWater(state, site.id)) return 'inputReq';
-    return 'outputFull';
+    return (state.power?.sites[site.id]?.output || 0) > 0 ? 'active' : 'outputFull';
 };
 
 // Why a power site's boilers are waiting, for the panel and the glow's tooltip.
 export const powerSiteNote = (state, site) => {
     if (!isPiped(state, site.id)) return 'No water: attach a Pipe Lane to connect the Water patch.';
     if (!hasWater(state, site.id)) return 'No water: place an Offshore Pump on the Water patch.';
+    if ((state.power?.sites[site.id]?.output || 0) > 0) {
+        return `Producing ${Math.round(state.power.sites[site.id].output).toLocaleString()} kW.`;
+    }
+    if ((site.engines || 0) < 1) return 'No Steam Engines: add one to turn steam into power.';
     return 'Ready: no power demand yet.';
 };
 

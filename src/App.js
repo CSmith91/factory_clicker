@@ -13,6 +13,7 @@ import Patches from './Components/Patches';
 // import ResourceSection from './Components/ResourceSection';
 import Inventory from './Components/Inventory';
 import ResearchScreen from './Components/ResearchScreen';
+import PowerScreen from './Components/PowerScreen';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
 // import FactorySection from './Components/FactorySection';
@@ -58,9 +59,11 @@ function App() {
 
                 </div>
 
-                {/* Top bar: Research opens its own screen (3b, D24). Cheats live inside it in test/speed mode. */}
+                {/* Top bar: Research opens its own screen (3b, D24). Cheats live inside it in test/speed mode.
+                    The ⚡ power gauge opens the Power screen (stage 8.6), once Boilers are researched. */}
                 <div className="top-bar">
                     <ResearchScreen />
+                    <PowerScreen />
                 </div>
 
                 {/* Three columns: patches | sites and bus | inventory with tools (3b, D24) */}

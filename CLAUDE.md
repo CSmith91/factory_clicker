@@ -29,6 +29,9 @@ Factory Clicker is an incremental (clicker) game that pays tribute to **Factorio
   - never batched, never silent, and never relying on the editor's own accept prompt (auto mode can skip it).
 
   Data errors found outside a proposal are still reported, not fixed.
+- **No emojis without review (D27).** Claude never adds an emoji (or emoji-style pictograph) to the game, its UI text, or its tests on its own.
+  - Before adding one, Claude **halts coding** and asks the user in a pop-up, offering a **written alternative** (e.g. "Power" instead of ⚡). The user reviews it and decides.
+  - Emojis Claude finds already in the UI are reported with a written alternative, not silently kept or changed.
 - **Sprites (D10).** Missing sprites get the default placeholder icon. Never source, extract or add sprite files. The user wires real sprites in by hand and is responsible for them.
 - **Never invent a gameplay mechanic or number.** Ask the user.
 - **Branches (D1).** Never touch `main` or deploy (`npm run build` goes to the live site) unless the user asks. Work happens on feature branches. `power` is the current Redux branch.

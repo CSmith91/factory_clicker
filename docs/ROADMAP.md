@@ -306,7 +306,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance:** without enough pipes, the site shows "no water". With them, its boilers can draw water.
 
-### 8.6 Power network and the Power screen
+### 8.6 Power network and the Power screen ✅ (2026-12-16)
+> Q8.2: slow in proportion. Gauge = load (demand ÷ capacity): green < 90%, amber 90–100%, red over 100%. "Stored" dropped until accumulators. Demand is a test-mode test load until 8.7.
 - One balance per tick, in tick step 3 (see ARCHITECTURE §4 "Power"):
   - `capacity` = min(engines × 900, steam from fuelled, watered boilers × 30 kJ);
   - `output` = min(demand, capacity), `satisfaction` = min(1, capacity ÷ demand).

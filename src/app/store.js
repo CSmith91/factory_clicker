@@ -17,6 +17,7 @@ import busReducer from './features/bus/busSlice'
 import pumpsReducer from './features/pumps/pumpsSlice'
 import attachmentsReducer from './features/attachments/attachmentsSlice'
 import reservesReducer from './features/reserves/reservesSlice'
+import powerReducer from './features/power/powerSlice'
 import { loadSave } from './persistence';
 
 export const rootReducer = combineReducers({
@@ -37,7 +38,8 @@ export const rootReducer = combineReducers({
     bus: busReducer,
     pumps: pumpsReducer,
     attachments: attachmentsReducer,
-    reserves: reservesReducer
+    reserves: reservesReducer,
+    power: powerReducer   // not saved: recomputed every tick
 });
 
 // Factory so tests can create a fresh, isolated store (optionally from a given state)

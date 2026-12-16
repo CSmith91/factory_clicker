@@ -180,6 +180,7 @@ steam used   = output / 30          water drawn = steam used (1:1)
 fuel burned  = output / 1000 MJ per second (boilers are 100% efficient)
 ```
 - **Nothing burns and no water is drawn when there is no demand.**
+- Built in 8.6 (`features/power/powerThunks.js`): steam and capacity are worked out **per Power site** (steam doesn't move between sites). If the pumps can't supply every boiler, all sites' steam is scaled down by the same fraction. Output is shared between sites by capacity, and each burns its own fuel. `state.power` is recomputed every tick and **not saved**.
 - Shortage (Q8.2): Factorio slows every consumer by `satisfaction`.
 
 ### Attachments (Phase 8, D26; replaces the belt bus in stage 8.8)

@@ -15,6 +15,7 @@ import { advanceTreeClearing, advanceSites } from '../features/sites/sitesThunks
 import { advanceDrills } from '../features/drills/drillsThunks';
 import { advanceInserters } from '../features/inserters/insertersThunks';
 import { advanceBus } from '../features/bus/busThunks';
+import { advancePower } from '../features/power/powerThunks';
 
 export const simulateTick = () => (dispatch, getState) => {
     // 1. Player actions in progress: manual mining (including "Find Wood") and tree-clearing
@@ -32,7 +33,8 @@ export const simulateTick = () => (dispatch, getState) => {
     // 2. Hand-craft queue: the first job moves on one tick
     dispatch(advanceCrafting());
 
-    // 3. Power balance: Phase 8, stage 8.6 (D26)
+    // 3. Power balance (stage 8.6, D26): capacity, demand, satisfaction; burns boiler fuel for the output
+    dispatch(advancePower());
     // 4. Inserters: feed sites and patches from the inventory (before machines, so an item can be used the tick it arrives)
     dispatch(advanceInserters());
     // 5. Machines: every site runs machineStep (furnaces), and every patch its drills
