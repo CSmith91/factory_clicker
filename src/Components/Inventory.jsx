@@ -32,9 +32,10 @@ const TABS = [
     { name: 'Logistics', groups: ['l2', 'l3', 'l4'] },    // l4: Pipe (stage 8.1)
     { name: 'Production', groups: ['p2', 'p3', 'p4'] },   // p2: Boiler, Steam Engine (stage 8.1)
     { name: 'Intermediate Products', groups: ['i3', 'i5'] },
+    { name: 'Military', groups: ['m1'] },                 // m1: Radar (stage 8.9)
 ];
-// Stock lists items in this order (unchanged by the tab order): intermediates, then production, then logistics.
-const ALL_GROUPS = ['i3', 'i5', 'p2', 'p3', 'p4', 'l2', 'l3', 'l4'];
+// Stock lists items in this order (unchanged by the tab order): intermediates, then production, then logistics, then military.
+const ALL_GROUPS = ['i3', 'i5', 'p2', 'p3', 'p4', 'l2', 'l3', 'l4', 'm1'];
 
 // Which groups the player can see yet (the same research gates as before 3c).
 const visibleGroups = (research) => ({
@@ -47,6 +48,8 @@ const visibleGroups = (research) => ({
     // Power items appear with "Boilers, Pipes and Steam Engines" (D26)
     p2: research.boiler.unlocked,
     l4: research.boiler.unlocked,
+    // Military: Radar, with the Radar research (stage 8.9)
+    m1: research.radar.unlocked,
 });
 
 const NO_INCOMING = {};

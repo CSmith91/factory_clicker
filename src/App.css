@@ -866,6 +866,13 @@ button:not(:disabled):hover {
   font-weight: 600;
 }
 
+/* Expansion screen (stage 8.9): the rows of the base */
+.expansion-rows {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
 /* "1 ready": green, the same "you can do this" colour as an affordable research card */
 .badge {
   margin-left: 8px;

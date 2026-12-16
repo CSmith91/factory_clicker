@@ -335,11 +335,12 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance:** an old save loads with no lost belts, and a patch with a Belt Lane attached empties its bank into the inventory.
 
-### 8.9 Expansion (from legacy `expandables` and `Expansion.jsx`)
-- Connection requirements (belts, pipes, poles) grow with the base's size.
-- An expansion **breaks every existing connection** until it is topped up (Q8.16).
+### 8.9 Expansion ✅ (2026-12-16, D30)
+> Radar (Military tab) and the `radar` research (all sites active, 50 Electronic Circuits) open the **Expansion** screen. Spending 5 × 2ⁿ Radars finds a new row of 3 tree-covered sites. *Per site distance:* a row-r location needs r Pipe, Pole and Belt Lanes (patches are row 1); nothing already connected breaks. `lanes1` (100 Brick) and `lanes2` (500 Brick) double every lane cap once one is maxed out.
+- Earmarked: `lanes3` (100 Concrete, once Concrete exists), and further cap rows with Refined Concrete (cost to decide).
+- Moved to Phase 11: biter nests, military equipment, the strength test, the quarter-speed penalty and the map (Q11.1–Q11.5).
 
-**Acceptance:** after an expansion, connected sites show "needs N more" and resume once topped up.
+**Acceptance (met):** a found row's sites appear blocked by trees; a row-2 site needs 2 Belt (and Pipe/Pole) Lanes before it connects, and each extra Belt Lane adds speed.
 
 ### 8.10 Day/night
 - The time of day is game state, saved and offline-ready. 24h = 10 minutes, with gradual darkening and lightening.
@@ -402,6 +403,7 @@ Tasks:
 
 ## Phase 11: later work
 - **Offline progress.** On load, simulate the time elapsed since the last save, with a cap. This uses the Phase 3 loop at high speed.
-- **Enemy-nest sites** (Q11.1).
+- **Military, biters and the expansion map** (D30; Q11.1–Q11.5). Each found row is guarded by biter nests that grow stronger further out. On the Expansion screen the player equips items from the **military** inventory and tests them against the nests. The items are spent whether they win or lose. Winning clears the nest, leaving only trees. Losing returns to the base, which runs at **quarter speed for 30 s**. The screen grows into a map (dwarf-fortress meets Factorio; a smaller first version is fine).
+- **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 - Mobile layout.
 - Art: the user replaces placeholders and any third-party sprites (D10).

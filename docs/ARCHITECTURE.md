@@ -192,7 +192,15 @@ state.attachments['patch:Stone'] = { 'Belt Lane': 1 }
 - **Belts** (8.8) carry the bank to the inventory. They **stack** for speed instead of having a required count (Q8.15, D28).
 - **Pipe Lanes** (8.5) connect a Power site to the Water patch: 1 lane (100 Pipes) per site, from the idle pool. A crafted "lane" item, like the Belt Lane, so one connection = one count.
 - **Poles** connect to the power network.
-- Pipes and poles work only with their **required count** (Q8.12, Q8.14). The requirement grows with base expansion, and an expansion breaks connections until they are topped up (stage 8.9).
+- Pipes, poles and belts need a **required count**: base × the location's **row** (`selectPipeLanesNeeded`, `selectPoleLanesNeeded`, `selectBeltLanesNeeded`; patches are row 1). Extra Belt Lanes add speed (Q8.12, Q8.14, Q8.16, D30).
+
+### Expansion (stage 8.9, D30)
+```js
+state.sites.list   // grows by SITES_PER_ROW per found row: sites 4-6 are row 2 (siteRow(id) = ceil(id / 3))
+state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2); getStorageLimit applies it
+```
+- `features/expansion/expansionThunks.js`: `findRow` spends `radarsToFindRow(rowsFound)` Radars (5 × 2ⁿ) and adds a row blocked by trees. The Expansion screen appears with the `radar` research.
+- Later (Phase 11): each row gets biter nests to clear before its trees.
 
 ### Time of day (Phase 8.10)
 - `state.game.timeOfDay` in 0…1 (24h = 10 min = 12,000 ticks), advanced in `gameTick`, so it is saved and offline progress can replay it.

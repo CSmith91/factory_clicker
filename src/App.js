@@ -14,6 +14,7 @@ import Patches from './Components/Patches';
 import Inventory from './Components/Inventory';
 import ResearchScreen from './Components/ResearchScreen';
 import PowerScreen from './Components/PowerScreen';
+import ExpansionScreen from './Components/ExpansionScreen';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
 // import FactorySection from './Components/FactorySection';
@@ -63,6 +64,7 @@ function App() {
                 <div className="top-bar">
                     <ResearchScreen />
                     <PowerScreen />
+                    <ExpansionScreen />
                 </div>
 
                 {/* Three columns: patches | sites | inventory with tools (3b, D24) */}

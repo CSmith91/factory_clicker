@@ -36,6 +36,7 @@ import pipe from './pipe.png'
 import offshorePump from './offshore_pump.png'
 import steam from './steam.png'
 import smallElectricPole from './small_electric_pole.png'
+import radar from './radar.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
@@ -51,6 +52,7 @@ import placeholder from './placeholder.svg'
 import group1 from './logistics.png'
 import group2 from './production.png'
 import group3 from './intermediate_products.png'
+import group4 from './military.png'
 
 const images = {
     // Ores
@@ -92,6 +94,7 @@ const images = {
     "Advanced Circuit": chip2,
     'Steam': steam,
     'Small Electric Pole': smallElectricPole,
+    'Radar': radar,
 
     // Networks
     "Belt Lane": beltLane1,
@@ -104,6 +107,7 @@ const images = {
     "Logistics": group1,
     "Production": group2,
     "Intermediate Products": group3,
+    "Military": group4,
     // Scenery
     'Tree': tree,           // shown on sites that still have trees to clear
     'Landfill': landfill,   // shown on cleared sites with no function chosen yet

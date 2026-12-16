@@ -254,7 +254,7 @@ const PowerSite = ({ site }) => {
     const glow = useSelector(state => siteStatus(state, site));
     const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
     const pipeLanes = useSelector(state => attachedCount(state, siteKey(site.id), PIPE_LANE));
-    const pipeLanesNeeded = useSelector(selectPipeLanesNeeded);
+    const pipeLanesNeeded = useSelector(state => selectPipeLanesNeeded(state, site.id));
     const idlePipeLanes = useSelector(state => state.ingredients[PIPE_LANE]?.idleCount || 0);
     const pipeLaneUnlocked = useSelector(state => Boolean(state.ingredients[PIPE_LANE]?.unlocked));
     const note = useSelector(state => powerSiteNote(state, site));

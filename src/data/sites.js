@@ -15,6 +15,14 @@ export const STARTING_SITES = [
     { id: 3, blocked: true },
 ];
 
+// Sites come in rows of this many (Q8.16a): the starting row is
+// row 1, and each expansion finds one more row, blocked by trees.
+export const SITES_PER_ROW = 3;
+
+// Radars spent to find the next row (Q8.16b): 5, 10, 20, 40...
+// n = rows already found (0 for the first expansion).
+export const radarsToFindRow = (n) => 5 * 2 ** n;
+
 // Trees on site 1 at the start (user's choice, 2026-12-14).
 export const FIRST_SITE_TREES = 5;
 
@@ -35,16 +43,21 @@ export const BUFFER_PER_MACHINE = 10;
 export const INSERTER_FILL_FRACTION = 0.2;
 
 // Pipe Lanes a Power site needs attached to take water from the
-// Water patch (Q8.12, 2026-12-16). One lane = 100 Pipes. Base
-// expansion raises this in stage 8.9; read it through
-// selectPipeLanesNeeded (src/app/selectors.js), never directly.
+// Water patch (Q8.12, 2026-12-16). One lane = 100 Pipes.
+// A site in row r needs r × this (Q8.16c, per site distance);
+// read it through selectPipeLanesNeeded, never directly.
 export const BASE_PIPE_LANES_PER_POWER_SITE = 1;
 
 // Pole Lanes a patch or site needs attached to take power from
 // the network (Q8.14, 2026-12-16). One lane = 50 Small Electric
-// Poles. Power sites need none. Base expansion raises this in
-// stage 8.9; read it through selectPoleLanesNeeded, never directly.
+// Poles. Power sites need none.
+// Row r needs r × this; patches count as row 1 (Q8.16c).
 export const BASE_POLE_LANES_PER_CONNECTION = 1;
+
+// Belt Lanes a patch or site in row r needs (r × this) before its
+// belts carry anything; more than that adds speed (Q8.16c, D28).
+// Patches count as row 1. Read it through selectBeltLanesNeeded.
+export const BASE_BELT_LANES_PER_CONNECTION = 1;
 
 // Once no site is blocked, the Wood patch returns as "Find Wood", taking this many
 // times as long as the old "Get Wood" (D7).

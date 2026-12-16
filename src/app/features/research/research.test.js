@@ -34,6 +34,9 @@ const OLD_VISIBILITY = {             // pre-redux/snippets.js
   // Deliberate departures, accepted by the user (stage 8.7, Q8.5 and Q8.13):
   inserters2: { placedAtLeast: ['Burner Inserter', 1, 'site'] },
   pole1:      { powerCapacityAtLeast: 1 },
+  radar:      { allSitesActive: true },            // stage 8.9 (Q8.16)
+  lanes1:     { laneCapReached: true },
+  lanes2:     [{ researched: 'lanes1' }, { laneCapReached: true }],   // two conditions: listed as-is
 };
 const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   furnace1:   [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }],
@@ -59,11 +62,15 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   drill2:     [{ unlock: 'Electric Drill' }],
   inserters2: [{ unlock: 'Inserter' }],
   pole1:      [{ unlock: 'Small Electric Pole' }, { unlock: 'Pole Lane' }, { reveal: 'drill2' }, { reveal: 'inserters2' }],
+  radar:      [{ unlock: 'Radar' }],
+  lanes1:     [{ laneCap: 2 }],
+  lanes2:     [{ laneCap: 2 }],
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {
   for (const [key, def] of Object.entries(RESEARCH_DEFS)) {
-    expect([key, def.visibleWhen || []]).toEqual([key, OLD_VISIBILITY[key] ? [OLD_VISIBILITY[key]] : []]);
+    const old = OLD_VISIBILITY[key];
+    expect([key, def.visibleWhen || []]).toEqual([key, Array.isArray(old) ? old : old ? [old] : []]);
     expect([key, def.effects]).toEqual([key, OLD_EFFECTS[key]]);
   }
   expect(RESEARCH_DEFS.smelt1.onReveal).toEqual([{ unlock: 'Brick' }]);   // the first furnace also unlocks Brick

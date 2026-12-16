@@ -22,6 +22,9 @@ const initialState = {
   water: { isVisible: false, unlocked: false },
   pole1: { isVisible: false, unlocked: false },
   inserters2: { isVisible: false, unlocked: false },
+  radar: { isVisible: false, unlocked: false },
+  lanes1: { isVisible: false, unlocked: false },
+  lanes2: { isVisible: false, unlocked: false },
   redPack: { isVisible: true, unlocked: false }
 };
 

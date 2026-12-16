@@ -86,6 +86,11 @@ const sitesSlice = createSlice({
             const { siteId, recipeId } = action.payload;
             findSite(state, siteId).recipeId = recipeId;
         },
+        // Expansion (stage 8.9): a new row of `count` sites, blocked by trees, numbered on from the last.
+        addSiteRow: (state, action) => {
+            const next = state.list.length + 1;
+            for (let i = 0; i < action.payload; i++) state.list.push(newSite({ id: next + i, blocked: true }));
+        },
         // Back to an empty site (D8). The thunk checks it really is empty first.
         clearPurpose: (state, action) => {
             const site = findSite(state, action.payload);
@@ -145,7 +150,7 @@ const sitesSlice = createSlice({
 
 export const {
     startClearing, advanceClearing, countClearingClick, stopClearing,
-    setPurpose, setRecipe, clearPurpose,
+    setPurpose, setRecipe, clearPurpose, addSiteRow,
     placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeFuel, changeOutput,
     startCycle, advanceCycle, endCycle,

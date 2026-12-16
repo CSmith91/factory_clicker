@@ -18,6 +18,7 @@ export const ingredientsSlice = createSlice({
         "Pipe":                   { count: 0, unlocked: testMode },
         "Pipe Lane":              { count: 0, unlocked: testMode, idleCount: 0 },
         "Pole Lane":              { count: 0, unlocked: testMode, idleCount: 0 },
+        "Radar":                  { count: 0, unlocked: testMode },
         "Boiler":                 { count: 0, unlocked: testMode, idleCount: 0 },
         "Steam Engine":           { count: 0, unlocked: testMode, idleCount: 0 },
         "Burner Drill":           { count: 0, unlocked: testMode, idleCount: 0 },

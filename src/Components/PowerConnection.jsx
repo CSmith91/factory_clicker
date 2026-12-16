@@ -12,7 +12,7 @@ import { selectPoleLanesNeeded } from '../app/selectors';
 const PowerConnection = ({ loc }) => {
     const dispatch = useDispatch();
     const attached = useSelector(state => attachedCount(state, loc, POLE_LANE_ITEM));
-    const needed = useSelector(selectPoleLanesNeeded);
+    const needed = useSelector(state => selectPoleLanesNeeded(state, loc));
     const idle = useSelector(state => state.ingredients[POLE_LANE_ITEM]?.idleCount || 0);
     const unlocked = useSelector(state => Boolean(state.ingredients[POLE_LANE_ITEM]?.unlocked));
     const powered = useSelector(state => isPowered(state, loc));

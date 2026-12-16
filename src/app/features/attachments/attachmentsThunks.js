@@ -1,7 +1,7 @@
 // =====================================================================
 // PIPE LANES: a Power site's water connection (Phase 8 stage 8.5)
 //   - attached from the idle pool, like machines (user's choice, 2026-12-16);
-//   - a site needs selectPipeLanesNeeded lanes (Q8.12: 1 lane = 100 Pipes),
+//   - a site needs selectPipeLanesNeeded lanes (Q8.12: 1 lane = 100 Pipes; × its row, 8.9),
 //     and more than that does nothing, so no more can be attached;
 //   - every connected site shares the Water patch's pumps; no per-lane cap (user's choice).
 // =====================================================================
@@ -27,7 +27,7 @@ const powerSite = (state, siteId) => {
 
 // Is the site piped to the Water patch (enough Pipe Lanes attached)?
 export const isPiped = (state, siteId) =>
-    attachedCount(state, siteKey(siteId), PIPE_LANE) >= selectPipeLanesNeeded(state);
+    attachedCount(state, siteKey(siteId), PIPE_LANE) >= selectPipeLanesNeeded(state, siteId);
 
 // Does water reach the site: piped, and at least one pump on the Water patch?
 export const hasWater = (state, siteId) => isPiped(state, siteId) && fluidSupply(state, 'Water') > 0;
@@ -35,7 +35,7 @@ export const hasWater = (state, siteId) => isPiped(state, siteId) && fluidSupply
 export const attachPipeLane = (siteId) => (dispatch, getState) => {
     const state = getState();
     if (!powerSite(state, siteId)) return;
-    const needed = selectPipeLanesNeeded(state);
+    const needed = selectPipeLanesNeeded(state, siteId);
     if (attachedCount(state, siteKey(siteId), PIPE_LANE) >= needed) {
         dispatch(addAlert(`This site already has the ${needed} ${PIPE_LANE}${needed === 1 ? '' : 's'} it needs.`));
         return;
@@ -73,7 +73,7 @@ const poleTarget = (state, loc) => {
 export const attachPoleLane = (loc) => (dispatch, getState) => {
     const state = getState();
     if (!poleTarget(state, loc)) return;
-    const needed = selectPoleLanesNeeded(state);
+    const needed = selectPoleLanesNeeded(state, loc);
     if (attachedCount(state, loc, POLE_LANE_ITEM) >= needed) {
         dispatch(addAlert(`This already has the ${needed} ${POLE_LANE_ITEM}${needed === 1 ? '' : 's'} it needs.`));
         return;

@@ -41,7 +41,8 @@ const PatchCard = ({ ore }) => {
     const full = useSelector(state => (selectBanks(state)[ore] || 0) >= getStorageLimit(selectStorage(state), ore));
     const drillsWorking = useSelector(state => DRILL_TYPES.some(t => drillStatus(state, ore, t) === 'active'));
     const pumping = useSelector(state => fluidSupply(state, ore) > 0);
-    const spare = useSelector(state => spareFluid(state, ore));
+    // Shown as a whole number (user's choice); the fill and the simulation keep the exact value.
+    const spare = useSelector(state => Math.round(spareFluid(state, ore)));
     const spareFill = useSelector(state => spareFraction(state, ore));
     const [collapsed, setCollapsed] = useUiPref(`patch-collapsed:${ore}`, false);
     const isFluid = Boolean(oreData.isFluid);

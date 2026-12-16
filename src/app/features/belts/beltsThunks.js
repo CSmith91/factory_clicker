@@ -6,7 +6,9 @@
 //   - where (user's answer): any location with a bankable resource. Patches whose ore has
 //     canBus (so not Wood or Water), and active furnace sites (their output bank).
 //     Assemblers join in Phase 10; Power sites and Labs never do;
-//   - no lane clearing (OQ4 closed): attaching is the only cost.
+//   - no lane clearing (OQ4 closed): attaching is the only cost;
+//   - per site distance (8.9, Q8.16c): a row-r location carries nothing until it has
+//     r Belt Lanes (selectBeltLanesNeeded); every lane still adds its speed.
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
@@ -17,7 +19,7 @@ import { attach, detach } from '../attachments/attachmentsSlice';
 import { setBeltProgress } from './beltsSlice';
 import { itemCount, changeInventory } from '../../inventory';
 import { TICKS_PER_SECOND } from '../../engine/constants';
-import { getStorageLimit, selectIncoming } from '../../selectors';
+import { getStorageLimit, selectIncoming, selectBeltLanesNeeded } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 
 export const BELT_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isBelt);
@@ -45,9 +47,16 @@ export const beltTarget = (state, loc) => {
 
 const lanesAt = (state, loc, type) => state.attachments[loc]?.[type] || 0;
 
-// Items per second carried from this location: every attached lane adds its speed.
-export const beltRate = (state, loc) =>
-    BELT_TYPES.reduce((sum, type) => sum + lanesAt(state, loc, type) * beltSpeed(type), 0);
+// All Belt Lanes attached here, of every tier.
+export const beltLanesAt = (state, loc) => BELT_TYPES.reduce((sum, type) => sum + lanesAt(state, loc, type), 0);
+
+// Is the location connected: at least as many Belt Lanes as its row needs?
+export const beltConnected = (state, loc) => beltLanesAt(state, loc) >= selectBeltLanesNeeded(state, loc);
+
+// Items per second carried from this location: every attached lane adds its speed,
+// but only once the location has the lanes its row needs.
+export const beltRate = (state, loc) => (!beltConnected(state, loc) ? 0 :
+    BELT_TYPES.reduce((sum, type) => sum + lanesAt(state, loc, type) * beltSpeed(type), 0));
 
 // ---------------------------------------------------------------------
 // Player actions

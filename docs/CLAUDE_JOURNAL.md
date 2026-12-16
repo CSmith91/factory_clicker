@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-16 |
-| **Current phase** | Phase 8 (D26): **8.0–8.8 done.** Next: 8.9 expansion (gate question Q8.16). |
+| **Current phase** | Phase 8 (D26): **8.0–8.9 done.** Next: 8.10 day/night (gate question Q8.17). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **238/238 pass** (the 12 bus tests replaced by 12 belt tests). The dev server compiles. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power and poles. |
-| **Uncommitted work** | Stage 8.8 (Belt Lanes as attachments, bus retired, save v3). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.8 (and may map the Small Electric Pole / Pole Lane sprites, D10). Then 8.9 Expansion: ask Q8.16 (what triggers an expansion; how requirements grow; the max-4 lane caps against more locations).
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **247/247 pass**. The dev server compiles. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles and **base expansion** (Radar, rows of sites, 8.9). |
+| **Uncommitted work** | Stage 8.9 (expansion: Radar, Expansion screen, rows of sites, lanes per row, lane-cap research). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.9 and may map the Radar and Military-tab sprites (D29 report in the 8.9 entry). Then 8.10 Day/night: ask Q8.17.
 
 ---
 
@@ -130,7 +130,7 @@ Still open, each asked at its stage:
 | 8.6 | ✅ **Q8.2** *(answered 2026-12-16: slow in proportion; gauge = load on one scale, red over 100%)* With too little power, do machines slow in proportion (Factorio) or stop? |
 | 8.7 | ✅ *(answered 2026-12-16: first capacity; drill2/inserters2 as above; no grace; research 50 Wire + Factorio pole recipe)* **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection *(user, 2026-12-16: **50**, as a lane like Pipe Lane; upgraded poles lower it)*. **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
 | 8.8 | ✅ *(answered 2026-12-16, D28)* **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
-| 8.9 | **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
+| 8.9 | ✅ *(answered 2026-12-16, D30)* **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
 | 8.10 | **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
   > **Why this is good practice:** asking each question at the stage that needs it keeps decisions close to the code they shape. Answers given months early tend to be forgotten or overtaken. The answered ones are logged with their reasons, so they don't get re-asked.
 
@@ -151,7 +151,11 @@ Still open, each asked at its stage:
 - **Q10.4** *(new)* Does assembler output go to the site's output bank (so belts can take it, like furnaces), or straight into the inventory?
 
 ### Phase 11
-- **Q11.1** What are the rules for enemy-nest sites?
+- **Q11.1** What are the rules for enemy-nest sites? *(Partly answered 2026-12-16, D30: nests guard each found row; a strength test of equipped military items vs. the nests, items spent either way; a loss = back to base at quarter speed for 30 s. Still open: Q11.2–Q11.5 below.)*
+- **Q11.2** Military items and equipment slots: which items (Factorio's pistol, SMG, ammo, armour, turrets?), and how is "strength" scored on each side?
+- **Q11.3** How does nest strength rise per row (and per site within a row)?
+- **Q11.4** The expansion map: what does a scaled-down first version look like (a grid of rows? tiles with terrain?)
+- **Q11.5** Does a cleared nest drop anything, and can nests return?
 
 ---
 
@@ -186,6 +190,7 @@ Still open, each asked at its stage:
 | D27 | 2026-12-16 | **No emojis without review.** Claude never adds an emoji to the game, its UI text or tests on its own: it halts coding, asks in a pop-up, and offers a written alternative. The user decides. Existing emojis are reported with a written alternative. The user replaced the ⚡ gauge label with the word "Power" themselves. | User | Emojis render differently on each system and font, can clash with the Factorio look, and are read aloud oddly by screen readers. The user reviews each one like any other design choice. |
 | D28 | 2026-12-16 | Stage 8.8 answers. **Q8.15:** Belt Lanes **stack**: one connects a location, and each extra lane adds its belt's speed (no required count). The carry rate stays the `beltSpeed` of the lane's `beltOf` belt (1.875 / 3.75 / 5.625 items/s). **Lane clearing is dropped and OQ4 closed**; `src/data/bus.js` deleted (D25 proposal accepted). **Where:** any location with a bankable resource: ore patches with `canBus` (so not Wood or Water) and furnace sites; assemblers join in Phase 10; Power sites and Labs never. Save v3 returns every lane belt to the idle pool and delivers items mid-trip. | User | Belts carry at a rate, so more belts = faster is a real choice; one attachment model for pipes, poles and belts. |
 | D29 | 2026-12-16 | **Sprite mapping report.** If no image exists for something (or the user's mapping isn't confirmed to work), Claude tells the user what image needs mapping, where, the naming convention used, and where to change the naming (protocol step 4). | User | The user wires sprites by hand (D10), so they need the exact key, file and place, not a guess. |
+| D30 | 2026-12-16 | Stage 8.9 answers (Q8.16). **What:** an expansion finds a **new row of 3 sites**, blocked by trees (treesForSite). **Trigger:** player-led, on a separate **Expansion** screen that appears with the **Radar** research; Radar research appears when **all sites are active** and costs 50 Electronic Circuits. Radar is a craftable item (Factorio recipe) in a new **Military** craft tab. Finding row n+2 costs **5 × 2ⁿ Radars** (5, 10, 20...). **Later (Phase 11):** each new row is guarded by biter nests of rising strength; the player clears them with equipment from the military inventory (spent win or lose); a loss returns to the base at **quarter speed for 30 s**; a map view (dwarf-fortress meets Factorio, may be scaled down). **Requirements:** *per site distance*: a location in row r needs r Pipe, Pole **and Belt** Lanes; patches are row 1; nothing already connected breaks. **Lane caps:** research doubles every lane type's cap when any lane type is maxed out: `lanes1` 100 Brick (4→8), `lanes2` 500 Brick (8→16), `lanes3` 100 Concrete (earmarked: Concrete doesn't exist yet), further rows with Refined Concrete (cost undecided). | User | A player-paced, visible growth loop that later hooks into combat; distance makes far sites cost more without breaking the home row. |
 | D26 | 2026-12-15 | **Phase 8 restaged into 8.0–8.10** (see ROADMAP). (1) **Numbers:** Factorio's with the **pre-2.0.7 water ratio** (user's choice; current Factorio is 6 water → 60 steam): offshore pump 1200 water/s; boiler burns 1.8 MW, 60 water/s → 60 steam/s; steam engine 30 steam/s → up to 900 kW; **1 pump : 20 boilers : 40 engines**. Units: power kW, fuel MJ, fluids units/s; steam temperature dropped for now. (2) **Water tile:** live spare capacity /s (1200 × pumps − current draw), not clickable. (3) **Power section:** a top-bar ⚡ gauge (green/amber/red) next to Research; it or **P** opens a Power screen (generated, demand, satisfaction, boilers, engines, water); page stays 3 columns. (4) **Attachments:** belts, pipes and poles bolt onto patches and sites like inserters; the 8-lane bus is retired (with save migration); connections have required counts that grow with base expansion, which breaks connections until topped up. (5) **Night:** 24h = 10 min; at darkest only 30px around the mouse is visible, plus a "Softer nights" accessibility setting. (6) **Phases 9–11 unchanged**, they follow Phase 8. | User | One balance at the top of the tick makes "only burn what is needed" exact; one attachment model replaces three systems; the older water ratio keeps offshore pumps a real decision. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
@@ -214,10 +219,47 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
-### 2026-12-16: Stage 8.9 expansion (in progress)
+### 2026-12-16: Water tile shows whole numbers
+**Intent / Outcome.** User request: the Water tile showed spare water to 3 decimal places while power was drawn. `Patches.jsx` now rounds the shown number (and its tooltip) to 0 decimals; the blue fill and the simulation keep the exact value. Lint clean, 247/247 tests.
+
+> **Why this is good practice:** the simulation stays precise and only the display rounds. Rounding the stored value instead would make small errors pile up tick after tick. Rounding inside the selector also means the tile only redraws when the whole number changes.
+
+### 2026-12-16: Stage 8.9 expansion
 **Intent.** Build base expansion: connection requirements (Pipe and Pole Lanes) grow with the base's size, and an expansion breaks existing connections until they are topped up. Finding: the base is a fixed row of 3 sites (`STARTING_SITES`), and nothing adds more, so Q8.16 must first define what an expansion *is*, what triggers it and what it costs, how requirements grow, whether belts are affected (they stack, D28), and what happens to the max-4 lane caps. Data changes by D25 proposals only. Legacy reference: `expandables.beltLanes1` ("Larger Bus", 30 Splitters) and `Expansion.jsx`.
 
 > **Why this is good practice:** an expansion system is the game's long-term pacing curve. It decides how fast the player's base grows and what each step costs. That is a designer's decision, so the questions come before any code, and the numbers will live in `data/sites.js` behind selectors that already exist for exactly this (`selectPipeLanesNeeded`, `selectPoleLanesNeeded`).
+
+**Answers (D30).** See the decision log. In short: Radar → Expansion screen → spend 5 × 2ⁿ Radars for a row of 3 tree-covered sites; row r needs r Pipe/Pole/Belt Lanes; `lanes1`/`lanes2` double every lane cap; biters, equipment, the map and the quarter-speed penalty move to Phase 11 (Q11.1–Q11.5).
+
+**D25 log** (one pop-up each):
+1. `items.js` Radar (`m1`, 5 Electronic Circuit + 5 Gear + 10 Iron Plate, 0.5 s) + `ingredientsSlice` entry: **Accepted**, placed where the user wrote "place radar here", under a `// Military` comment.
+2. `research.js` `radar` (50 Electronic Circuit; unlock Radar; visibleWhen allSitesActive) + slice entry: **Accepted**.
+3. `research.js` `lanes1` (100 Brick; laneCap ×2; visibleWhen laneCapReached) + slice entry: **Accepted**.
+4. `research.js` `lanes2` (500 Brick; laneCap ×2; visibleWhen researched lanes1 + laneCapReached; lanes3 comment) + slice entry: **Accepted**.
+5. `sites.js` `SITES_PER_ROW = 3`, `radarsToFindRow(n) = 5 × 2ⁿ`: **Accepted**.
+6. `sites.js` `BASE_BELT_LANES_PER_CONNECTION = 1` and the per-row comments on the Pipe/Pole constants: **Accepted**.
+
+**Outcome.**
+- `selectors.js`: `siteRow`, `rowOf`, `selectRowsFound`; `selectPipeLanesNeeded(state, siteId)`, `selectPoleLanesNeeded(state, loc)`, `selectBeltLanesNeeded(state, loc)` = base × row. `getStorageLimit` multiplies lane caps by `storage.Lanes`.
+- `storageSlice`: `Lanes: 1` and `multiplyStorage`. Research effect `laneCap`; conditions `allSitesActive`, `laneCapReached`, `researched`.
+- `sitesSlice.addSiteRow`; new `features/expansion/expansionThunks.js` (`findRow`, `nextRowCost`).
+- Belts: a location carries only once it has its row's Belt Lanes (`beltConnected`); `BeltConnection` shows "Needs N more" past row 1.
+- New `ExpansionScreen.jsx` (top bar, key E; rows list, "Find row N: spend X Radars", a "ready" badge when affordable). Reuses the existing ✕ close button (the user kept ✕, D27).
+- Sectors grid now wraps at `SITES_PER_ROW` columns (before: one column per site). Inventory: a **Military** craft tab (`m1`, after the Radar research), and m1 in the stock order.
+- Tests: `expansion.test.js` (8, including the acceptance: a row-2 site needs 2 Belt Lanes before carrying), research golden table updated. 247/247 pass; lint clean. Screenshot: sites 4–6 appear with 145/164/185 trees; the Expansion button shows "ready".
+- No save migration needed: found sites live in the saved `sites` list, and `storage.Lanes` defaults to 1 on old saves (merge).
+
+**Sprite report (D29):**
+1. **What:** `'Radar'` (the item) and `'Military'` (the craft-tab icon). Both show the placeholder now.
+2. **Where:** `src/Components/Images/images.js`: an `import` (Radar under ingredients, Military with the group icons `group1`–`group3`) and an `images` entry (`"Radar": radar` near the other items; `"Military": group4` under `// Menu Items`).
+3. **Convention:** snake_case PNG after Factorio's sprite (`radar.png`; the tab icons are `item_group_*`-style images imported as `group1`…); camelCase import; key = the exact name (`Radar` in `items.js`; `Military` is the tab name in `Inventory.jsx` TABS).
+4. **Renaming:** the Radar key must match `items.js` (a D25 proposal to rename); the Military key must match the tab `name` in `Inventory.jsx`. File and import names are free, but change them together.
+
+Noticed, for later:
+- D7: while any site is blocked by trees, the Wood patch is hidden (wood comes from tree-clearing). Finding a row brings back blocked sites, so Find Wood disappears until they are cleared. That's the existing rule; say if expansion should change it.
+- The roadmap's old 8.9 acceptance ("an expansion breaks every connection") is replaced by per-site distance (D30): nothing breaks; new rows simply need more.
+
+> **Why this is good practice:** every number here sits in `data/sites.js` or `research.js` and is read through one selector or condition. Balancing the expansion curve later is then a one-line change. The expansion also adds *data* (more sites in a saved list) rather than new kinds of state, so old saves need no migration. And the combat design was moved out of this stage on purpose: shipping the simple loop first (spend Radars, get land) lets you play it before the harder systems are built on top.
 
 ### 2026-12-16: Power site layout: Steam Engine at the bottom, steam gauge
 **Intent.** User request: move the Steam Engine to the bottom of the Power site tile (the fuel, water and inserters all serve the boiler), and add a steam window beneath it showing the steam "sitting" in the engine.

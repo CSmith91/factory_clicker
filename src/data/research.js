@@ -80,6 +80,19 @@ export const RESEARCH_DEFS = {
     inserters2: { cost: { "Copper Ore": 30 }, title: 'Electric Inserters', desc: 'The standard inserter. You will grow to love them.',
                effects: [{ unlock: 'Inserter' }],   // Q8.5 (2026-12-16); pole1 also reveals it
                visibleWhen: [{ placedAtLeast: ['Burner Inserter', 1, 'site'] }] },
+    radar: { cost: { "Electronic Circuit": 50 }, title: 'Radar',
+               desc: 'Scan the world beyond your base - such that it may become yours. Hopefully there\'s nothing else out there...',
+               effects: [{ unlock: 'Radar' }],     // also opens the Expansion screen (stage 8.9)
+               visibleWhen: [{ allSitesActive: true }] },   // Q8.16: every site in use
+    lanes1: { cost: { Brick: 100 }, title: 'More Lanes',
+               desc: 'Pave way for more belts, poles and pipes! Paving. Brick paving. Geddit?',
+               effects: [{ laneCap: 2 }],               // every lane type: 4 -> 8
+               visibleWhen: [{ laneCapReached: true }] },   // Q8.16d: any lane type at its cap
+    lanes2: { cost: { Brick: 500 }, title: 'Even More Lanes',
+               desc: 'I wanted to make another paving joke, but I bricked it.',
+               effects: [{ laneCap: 2 }],               // every lane type: 8 -> 16
+               visibleWhen: [{ researched: 'lanes1' }, { laneCapReached: true }] },
+    // lanes3 (100 Concrete, 16 -> 32) waits for Concrete (earmarked, Q8.16d)
     redPack: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
                effects: [] }   // gap (D17): visible from the start, but 'Red Science' doesn't exist yet (Phase 9)
 };

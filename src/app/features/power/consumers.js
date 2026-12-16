@@ -18,7 +18,7 @@ export const POLE_LANE = 'Pole Lane';
 export const isElectric = (type) => Boolean(INGREDIENT_DEFS[type]?.energy);
 
 // Is this location connected to the power network?
-export const isPowered = (state, loc) => attachedCount(state, loc, POLE_LANE) >= selectPoleLanesNeeded(state);
+export const isPowered = (state, loc) => attachedCount(state, loc, POLE_LANE) >= selectPoleLanesNeeded(state, loc);
 
 // How fast an electric machine here works this tick: 0 if unconnected, else the satisfaction.
 export const electricSpeed = (state, loc) => (isPowered(state, loc) ? state.power?.satisfaction ?? 1 : 0);

@@ -17,14 +17,21 @@ import { unlockItem, setVisibility } from './researchSlice';
 import { unlock as unlockOre } from '../ores/oresSlice';
 import { unlock as unlockIngredient } from '../ingredients/ingredientsSlice';
 import { unlockTool, resetDurability } from '../tools/toolsSlice';
-import { addStorage } from '../storage/storageSlice';
+import { addStorage, multiplyStorage } from '../storage/storageSlice';
 import { multiplyMineTime } from '../modifiers/modifiersSlice';
 import { itemCount, changeInventory, changeAll } from '../../inventory';
 import { RESEARCH_DEFS } from '../../../data/research';
 import { TOOL_DEFS } from '../../../data/tools';
-import { ORE_DEFS } from '../../../data/items';
+import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
+import { getStorageLimit } from '../../selectors';
 
 const CHEAT_AMOUNT = 50; // from the old onCheat
+
+// Lane items, for the lane-cap condition (Belt, Pipe and Pole Lanes)
+const LANE_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => {
+    const d = INGREDIENT_DEFS[name];
+    return d.isBelt || d.isPipeLane || d.isPoleLane;
+});
 
 // ---------------------------------------------------------------------
 // Effects
@@ -47,6 +54,8 @@ const applyEffect = (dispatch, effect) => {
         dispatch(addStorage(effect.addStorage));
     } else if (effect.mineTime) {
         dispatch(multiplyMineTime(effect.mineTime));
+    } else if (effect.laneCap) {
+        dispatch(multiplyStorage({ Lanes: effect.laneCap }));   // stage 8.9: every lane type's cap
     } else {
         console.warn('Unknown research effect:', effect);
     }
@@ -66,6 +75,13 @@ const CONDITIONS = {
         Object.entries(state.inserters || {})
             .filter(([loc]) => where === 'any' || loc.startsWith(`${where}:`))
             .reduce((sum, [, groups]) => sum + (groups[type]?.count || 0), 0) >= n,
+    // Stage 8.9 (Q8.16): every site has a purpose (none blocked by trees or empty)
+    allSitesActive:   (state) => state.sites.list.every(site => site.status === 'active'),
+    // Stage 8.9 (Q8.16d): the player owns as many of some lane type as its cap allows
+    laneCapReached:   (state) => LANE_TYPES.some(name =>
+        (state.ingredients[name]?.count || 0) >= getStorageLimit(state.storage, name)),
+    // Another research is done, e.g. { researched: 'lanes1' }
+    researched:       (state, key) => Boolean(state.unlockables[key]?.unlocked),
 };
 
 export const conditionMet = (state, condition) =>

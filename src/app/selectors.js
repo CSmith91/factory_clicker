@@ -2,7 +2,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../data/items';
 import { RESEARCH_DEFS } from '../data/research';
 import { TOOL_DEFS } from '../data/tools';
-import { BASE_MACHINES_PER_SITE, BASE_PIPE_LANES_PER_POWER_SITE, BASE_POLE_LANES_PER_CONNECTION, FIND_WOOD_TIME_MULTIPLIER } from '../data/sites';
+import { BASE_MACHINES_PER_SITE, BASE_PIPE_LANES_PER_POWER_SITE, BASE_POLE_LANES_PER_CONNECTION, BASE_BELT_LANES_PER_CONNECTION, SITES_PER_ROW, FIND_WOOD_TIME_MULTIPLIER } from '../data/sites';
 
 // ---------------------------------------------------------------------
 // Merge selectors
@@ -38,7 +38,9 @@ export const getStorageLimit = (storage, itemName) => {
     }
     const ingredient = INGREDIENT_DEFS[itemName];
     if (ingredient?.isBelt || ingredient?.isPipeLane || ingredient?.isPoleLane) {
-        return ingredient.max;   // Belt Lanes: at most `max` owned per tier (D19, old networks.max); Pipe (8.5) and Pole (8.7) Lanes too
+        // Belt Lanes: at most `max` owned per tier (D19, old networks.max); Pipe (8.5) and Pole (8.7) Lanes too.
+        // The lane-cap research (8.9, Q8.16d) multiplies every lane type's cap together.
+        return ingredient.max * (storage.Lanes ?? 1);
     }
     if (ingredient?.isMachine && !ingredient?.isInserter) {
         return storage["Machines"];
@@ -92,11 +94,25 @@ export const selectAnySiteBlocked = state => state.sites.list.some(site => site.
 // when that research exists, apply its modifier HERE, so every check picks it up.
 export const selectSiteMachineCap = () => BASE_MACHINES_PER_SITE;
 
-// Pipe Lanes a Power site needs to take water (Q8.12). Expansion raises it in stage 8.9.
-export const selectPipeLanesNeeded = () => BASE_PIPE_LANES_PER_POWER_SITE;
+// Expansion (stage 8.9, Q8.16c "per site distance"): sites come in rows of SITES_PER_ROW.
+// Site 1-3 are row 1, 4-6 row 2, and so on. Patches count as row 1.
+export const siteRow = (siteId) => Math.ceil(siteId / SITES_PER_ROW);
+export const rowOf = (loc) => {
+    const [kind, ...rest] = loc.split(':');
+    return kind === 'site' ? siteRow(Number(rest.join(':'))) : 1;
+};
 
-// Pole Lanes a patch or site needs to take power (Q8.14). Expansion raises it in stage 8.9.
-export const selectPoleLanesNeeded = () => BASE_POLE_LANES_PER_CONNECTION;
+// Pipe Lanes a Power site needs to take water (Q8.12): base × its row.
+export const selectPipeLanesNeeded = (state, siteId) => BASE_PIPE_LANES_PER_POWER_SITE * siteRow(siteId);
+
+// Pole Lanes a patch or site needs to take power (Q8.14): base × its row.
+export const selectPoleLanesNeeded = (state, loc) => BASE_POLE_LANES_PER_CONNECTION * rowOf(loc);
+
+// Belt Lanes a patch or site needs before its belts carry (Q8.16c): base × its row. More add speed (D28).
+export const selectBeltLanesNeeded = (state, loc) => BASE_BELT_LANES_PER_CONNECTION * rowOf(loc);
+
+// Rows found by expansion so far (the starting row is not counted).
+export const selectRowsFound = (state) => Math.ceil(state.sites.list.length / SITES_PER_ROW) - 1;
 
 // Hand-mining time from the patch, in seconds. Wood comes back as "Find Wood"
 // at twice its time once the trees are cleared (D7).
