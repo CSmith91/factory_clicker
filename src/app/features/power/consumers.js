@@ -1,0 +1,53 @@
+// =====================================================================
+// ELECTRIC CONSUMERS (Phase 8 stage 8.7)
+//   - an electric machine is one with `energy` in the data (Inserter, Electric Drill...);
+//   - it runs only at a location connected to the network: enough Pole Lanes attached
+//     (Q8.14: 1 lane = 50 poles); no grace period for older saves (Q8.8);
+//   - connected machines run at the network's satisfaction (Q8.2: slow in proportion);
+//   - demand: each connected machine draws energy.active while working, energy.idle otherwise.
+// Location keys are written out ('site:1', 'patch:Stone') rather than imported from
+// inserters/locations.js, to avoid an import cycle (locations → sitesThunks → here).
+// =====================================================================
+
+import { INGREDIENT_DEFS } from '../../../data/items';
+import { selectPoleLanesNeeded } from '../../selectors';
+import { attachedCount } from '../attachments/attachmentsThunks';
+
+export const POLE_LANE = 'Pole Lane';
+
+export const isElectric = (type) => Boolean(INGREDIENT_DEFS[type]?.energy);
+
+// Is this location connected to the power network?
+export const isPowered = (state, loc) => attachedCount(state, loc, POLE_LANE) >= selectPoleLanesNeeded(state);
+
+// How fast an electric machine here works this tick: 0 if unconnected, else the satisfaction.
+export const electricSpeed = (state, loc) => (isPowered(state, loc) ? state.power?.satisfaction ?? 1 : 0);
+
+const draw = (type, count, working) => count * (working ? INGREDIENT_DEFS[type].energy.active : INGREDIENT_DEFS[type].energy.idle);
+
+// kW wanted by every connected electric machine, from what they are doing now.
+export const consumerDemand = (state) => {
+    let kW = 0;
+    for (const [ore, groups] of Object.entries(state.drills || {})) {
+        if (!isPowered(state, `patch:${ore}`)) continue;
+        for (const [type, g] of Object.entries(groups)) {
+            if (isElectric(type) && g.machines > 0) kW += draw(type, g.machines, Boolean(g.cycle));
+        }
+    }
+    for (const [loc, groups] of Object.entries(state.inserters || {})) {
+        if (!isPowered(state, loc)) continue;
+        for (const [type, g] of Object.entries(groups)) {
+            if (isElectric(type) && g.count > 0) kW += draw(type, g.count, Boolean(g.swing));
+        }
+    }
+    return kW;
+};
+
+// Does this location have electric machines that want power? (For the "No power" notes.)
+export const hasElectricMachines = (state, loc) => {
+    const [kind, ...rest] = loc.split(':');
+    const name = rest.join(':');
+    const inserters = Object.entries(state.inserters[loc] || {}).some(([type, g]) => isElectric(type) && g.count > 0);
+    const drills = kind === 'patch' && Object.entries(state.drills[name] || {}).some(([type, g]) => isElectric(type) && g.machines > 0);
+    return inserters || drills;
+};

@@ -40,6 +40,12 @@ export const INSERTER_FILL_FRACTION = 0.2;
 // selectPipeLanesNeeded (src/app/selectors.js), never directly.
 export const BASE_PIPE_LANES_PER_POWER_SITE = 1;
 
+// Pole Lanes a patch or site needs attached to take power from
+// the network (Q8.14, 2026-12-16). One lane = 50 Small Electric
+// Poles. Power sites need none. Base expansion raises this in
+// stage 8.9; read it through selectPoleLanesNeeded, never directly.
+export const BASE_POLE_LANES_PER_CONNECTION = 1;
+
 // Once no site is blocked, the Wood patch returns as "Find Wood", taking this many
 // times as long as the old "Get Wood" (D7).
 export const FIND_WOOD_TIME_MULTIPLIER = 2;

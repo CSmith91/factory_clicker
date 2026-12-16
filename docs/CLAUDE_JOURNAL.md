@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-15 |
-| **Current phase** | Phase 8 (D26): **8.0–8.6 done.** Next: 8.7 poles and the first consumers (gate questions Q8.13, Q8.14, Q8.8, Q8.5). |
+| **Current phase** | Phase 8 (D26): **8.0–8.7 done.** Next: 8.8 belts as attachments (gate question Q8.15). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **229/229 pass**. The dev server compiles. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **238/238 pass**. The dev server compiles. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Stage 8.6 (power balance, the ⚡ gauge, the Power screen). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.6. Then 8.7: ask Q8.13 (successful setup), Q8.8 (old electric machines), Q8.5 (drill2/inserters2), confirm the pole lane (50 poles, Q8.14), then propose the pole data (D25).
+| **Uncommitted work** | Stage 8.7 (poles, Pole Lanes, electric drills and inserters as consumers). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.7 (and may map the Small Electric Pole / Pole Lane sprites, D10). Then 8.8: ask Q8.15 (Belt Lanes per connection, carry rate), then retire the 8-lane bus with a save migration.
 
 ---
 
@@ -122,7 +122,7 @@ Still open, each asked at its stage:
 | 8.4 | ✅ **Q8.11** *(answered 2026-12-15: 10 of each type; boiler fuel 10 per boiler)* Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
 | 8.5 | ✅ **Q8.12** *(answered 2026-12-16: 1 Pipe Lane = 100 Pipes per Power site; per site; no throughput cap)* How many Pipes connect the Water patch to a site? |
 | 8.6 | ✅ **Q8.2** *(answered 2026-12-16: slow in proportion; gauge = load on one scale, red over 100%)* With too little power, do machines slow in proportion (Factorio) or stop? |
-| 8.7 | **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection *(user, 2026-12-16: **50**, as a lane like Pipe Lane; upgraded poles lower it)*. **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
+| 8.7 | ✅ *(answered 2026-12-16: first capacity; drill2/inserters2 as above; no grace; research 50 Wire + Factorio pole recipe)* **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection *(user, 2026-12-16: **50**, as a lane like Pipe Lane; upgraded poles lower it)*. **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
 | 8.8 | **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
 | 8.9 | **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
 | 8.10 | **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
@@ -205,6 +205,48 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-16: Stage 8.7 poles and the first consumers
+**Intent.** Pole Lanes connect patches and sites to the power network, and electric machines (Inserter, Electric Drill) draw power and slow with satisfaction.
+- Gate answers (pop-up):
+  - **Q8.13** "successful setup" = the **first power capacity**;
+  - **Q8.5:** `drill2` unlocks Electric Drill and `inserters2` unlocks Inserter. `inserters2` is revealed when a **Burner Inserter is placed on a site** or by the pole research, whichever comes first. `drill2` **keeps its Coal-patch trigger**, and the pole research can also reveal it;
+  - **Q8.8:** no grace period;
+  - pole cost: research **50 Wire**, and the pole uses Factorio's recipe (1 Wood + 2 Wire → 2).
+- Files: data (by proposal); `consumers.js`; `attachmentsThunks`, `powerThunks`, `drillsThunks`/`drillsSlice`, `insertersThunks`/`insertersSlice`, `researchThunks`, `sitesThunks`, `selectors`, `inventory`; the UI (`PowerConnection.jsx`, `Patches.jsx`, `Site.jsx`); and tests.
+- Why this is good practice: the three rules for electric machines (connected?, how fast?, how much demand?) live in one module that drills, inserters and the power balance all share. A fourth consumer (the Electric Furnace) then only needs those calls.
+
+**Outcome.** D25 proposal log:
+
+| # | Change | File | Answer |
+|---|---|---|---|
+| 1 | `Small Electric Pole`: group l4, 1 Wood + 2 Wire, ×2, 0.5 s | `items.js` | Changed: placed **straight after the inserters, first in l4** |
+| 2 | `Pole Lane`: 50 Small Electric Poles, 10 s, `isPoleLane`, max 4 | `items.js` | Accept |
+| 3 | Slice entries: Small Electric Pole (after Stack Inserter); Pole Lane (after Pipe Lane, idle pool) | `ingredientsSlice.js` | Accept |
+| 4 | New research `pole1` (50 Wire): unlocks pole + Pole Lane, reveals `drill2` and `inserters2`; visible on `powerCapacityAtLeast: 1`; plus a researchSlice entry | `research.js`, `researchSlice.js` | Changed: description **"You need poles to carry the power to other sites, silly."** |
+| 5 | `drill2` unlocks Electric Drill | `research.js` | Changed: **keep the Coal-patch trigger** (no new condition) |
+| 6 | `inserters2` unlocks Inserter; visible on `placedAtLeast: ['Burner Inserter', 1, 'site']` | `research.js` | Accept (site only) |
+| 7 | `BASE_POLE_LANES_PER_CONNECTION = 1` (read through `selectPoleLanesNeeded`) | `sites.js` | Accept |
+
+- **New `features/power/consumers.js`:**
+  - `isElectric` (the item has `energy`), `isPowered` (Pole Lanes ≥ needed) and `electricSpeed` (satisfaction, or 0 when unconnected);
+  - `consumerDemand`: each connected machine draws `energy.active` while working, `energy.idle` otherwise;
+  - `hasElectricMachines`.
+- **The power balance** demand = consumers + test load.
+- **Drills and inserters:**
+  - electric ones do nothing off the network;
+  - their work per tick is × satisfaction (`speed` added to the `advanceDrillCycle` / `advanceSwing` payloads);
+  - unconnected, they glow flashing red.
+- **Attachments:** `attachPoleLane` / `detachPoleLane` work on any unlocked patch or active non-Power site, from the idle pool, only as many as needed. Repurposing a site requires every lane removed (new alert: "…inserter and lane…").
+- **Research conditions** `powerCapacityAtLeast` and `placedAtLeast` were added. **F10 is resolved:** `inserters2` can now appear.
+- **UI:** a "Power connection" row (`PowerConnection.jsx`) on drillable patch cards and furnace sites, with a "No power" note when electric machines are waiting. Repurpose is hidden while a Pole Lane is attached.
+- **Tests:**
+  - `testUtils.electrify(store, loc)` builds a real small Power site on site 2 and attaches a Pole Lane;
+  - the inserter tests that relied on "free" electric Inserters now use it;
+  - the golden research table lists the 8.7 departures;
+  - new `consumers.test.js` (9 tests, including the acceptance: an Electric Drill runs at speed × satisfaction).
+- **Not yet:** the Electric Furnace on sites is not wired as a consumer (it needs Advanced Circuits, which are far off). The Pole Lane and Small Electric Pole use the placeholder sprite (D10).
+- Verified: **238/238**, ESLint clean, and a headless screenshot (2 powered Electric Drills mining; gauge "Power 20%"; site "Producing 180 kW."; server stopped by PID, temp files deleted).
 
 ### 2026-12-16: Rule D27, no emojis without review
 **Intent.** The user replaced the ⚡ on the power gauge with the word "Power". They asked for a rule: Claude never adds emojis without first halting for the user to review, and Claude offers a written alternative.
@@ -933,7 +975,7 @@ Furnace Stack itself costs 3 Brick, and Iron Plates are needed after that. Both 
 - **Pre-existing behaviour kept:** in testMode the Research panel is hidden (the old layout). Since crafting needs `hammer1`, a testMode player researches nothing; use speedMode for cheats *with* research.
 
 **Noticed, for later:**
-- **F10** `water` and `inserters2` can never become visible (as in the live game). Their reveal rules need you when Phases 9/7 add their items.
+- ~~**F10**~~ *(resolved: `water` by Q8.9, `inserters2` by Q8.5 in stage 8.7)* `water` and `inserters2` can never become visible (as in the live game). Their reveal rules need you when Phases 9/7 add their items.
 - The `beltLanes1` expandable and the `Belt Lane` network effect of `belts1` wait for Phase 7 (belt lanes, Q7.3).
 
 > **Why this is good practice:**

@@ -7,7 +7,8 @@
 //   - output goes to the patch bank, and the patch shrinks by 1;
 //   - a Burner Drill on Coal with no fuel feeds itself from the patch (if more than 1 Coal is left);
 //   - cap: at most floor(patch remaining ÷ 1000) drills in total (D19);
-//   - removal: D18 (cycle lost, fuel over the new limit refunded, whole items only).
+//   - removal: D18 (cycle lost, fuel over the new limit refunded, whole items only);
+//   - electric drills (stage 8.7): only on a pole-connected patch, at the power satisfaction.
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
@@ -23,6 +24,7 @@ import { getStorageLimit, selectMineTime, selectPatchReserved } from '../../sele
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 import { BUFFER_PER_MACHINE } from '../../../data/sites';
 import { defOf, FUELS, fuelToBurn, loadedFuel, slotTakenAlert } from '../machines/common';
+import { isElectric, isPowered, electricSpeed } from '../power/consumers';
 
 export const DRILL_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isDrill);
 
@@ -107,10 +109,12 @@ const bankHasRoom = (state, ore) =>
 const canSelfFeed = (state, ore, type) =>
     ore === 'Coal' && isBurnerDrill(type) && (state.ores.Coal.patch?.size || 0) > 1;
 
-// The drill's glow, as for furnace sites: '' (none placed), 'active', 'outputFull', 'inputReq' (patch empty), 'fuelReq'.
+// The drill's glow, as for furnace sites: '' (none placed), 'active', 'outputFull', 'inputReq' (patch empty),
+// 'fuelReq' (no fuel, or for an electric drill no power: flashing red either way).
 export const drillStatus = (state, ore, type) => {
     const g = drillGroup(state, ore, type);
     if (g.machines < 1) return '';
+    if (isElectric(type) && !isPowered(state, `patch:${ore}`)) return 'fuelReq';
     if (g.cycle) return 'active';
     if ((state.ores[ore].patch?.size || 0) < 1) return 'inputReq';
     if (!bankHasRoom(state, ore)) return 'outputFull';
@@ -121,9 +125,12 @@ export const drillStatus = (state, ore, type) => {
 export const drillStep = (ore, type) => (dispatch, getState) => {
     let g = drillGroup(getState(), ore, type);
     if (g.machines < 1) return;
+    // Electric drills do nothing off the network (Q8.8: no grace period).
+    if (isElectric(type) && !isPowered(getState(), `patch:${ore}`)) return;
+    const speed = isElectric(type) ? electricSpeed(getState(), `patch:${ore}`) : 1;
 
     if (g.cycle) {
-        dispatch(advanceDrillCycle({ ore, type }));
+        dispatch(advanceDrillCycle({ ore, type, speed }));
         g = drillGroup(getState(), ore, type);
         if (g.cycle.work < drillWork(getState(), ore, type)) return;
         if (g.cycle.selfFeed) {

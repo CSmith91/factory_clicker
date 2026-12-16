@@ -1,6 +1,6 @@
 // Inserters (Phase 7b). Rules: old InserterOnSite, D5, D19.
 import { makeStore } from '../../store';
-import { makeSite1Store } from '../../../testUtils';
+import { makeSite1Store, electrify } from '../../../testUtils';
 import { simulateTick, simulateTicks } from '../../engine/simulateTick';
 import { changeInventory } from '../../inventory';
 import { unlock } from '../ingredients/ingredientsSlice';
@@ -28,6 +28,7 @@ const fedSite = ({ furnaces = 1, inserters = 1, type = BI } = {}) => {
   store.dispatch(chooseRecipe(1, 'Iron Plate'));
   for (let i = 0; i < furnaces; i++) store.dispatch(addMachineToSite(1));
   for (let i = 0; i < inserters; i++) store.dispatch(addInserter(SITE, type));
+  if (type !== BI) electrify(store, SITE);   // electric inserters need power since stage 8.7
   return store;
 };
 
@@ -53,7 +54,7 @@ test('a Burner Inserter with no fuel first takes one into itself, then feeds inp
 });
 
 test('input first; with the input full or none in the inventory, it feeds fuel', () => {
-  const store = fedSite({ type: 'Inserter' });               // electric: needs no fuel until power arrives (Phase 8, stage 8.7)
+  const store = fedSite({ type: 'Inserter' });               // electric: no fuel, but powered (stage 8.7)
   give(store, { Wood: 1 });
   store.dispatch(simulateTick());
   expect(ins(store, SITE, 'Inserter').swing).toMatchObject({ target: 'fuel', item: 'Wood' });   // no ore: fuel instead
@@ -92,6 +93,7 @@ test('patch inserters feed burner drill fuel', () => {
   give(store, { 'Burner Drill': 1, Inserter: 1, Coal: 3 });
   store.dispatch(addDrill('Stone', 'Burner Drill'));
   store.dispatch(addInserter(patchKey('Stone'), 'Inserter'));
+  electrify(store, patchKey('Stone'));
   store.dispatch(simulateTicks(1 + 25));
   expect(store.getState().drills.Stone['Burner Drill'].fuel.Coal).toBeGreaterThan(0);
 });

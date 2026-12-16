@@ -6,7 +6,7 @@
 //   (all sites' steam is scaled down together if the pumps can't supply the water: 1 water → 1 steam)
 //   capacity  = min(engines × 900 kW, steam × 30 kJ)
 // Network:
-//   demand    = consumers (none until 8.7) + the test load
+//   demand    = pole-connected electric machines (consumers.js) + the test load
 //   output    = min(demand, capacity), shared out between sites by their capacity
 //   satisfaction = demand 0 ? 1 : min(1, capacity ÷ demand)   (Q8.2: consumers slow in proportion)
 // Only output burns fuel (output ÷ 1000 MJ per second; boilers are 100% efficient)
@@ -22,6 +22,7 @@ import { fluidSupply } from '../pumps/pumpsThunks';
 import { defOf, fuelToBurn } from '../machines/common';
 import { TICKS_PER_SECOND } from '../../engine/constants';
 import { INGREDIENT_DEFS, FLUID_DEFS } from '../../../data/items';
+import { consumerDemand } from './consumers';
 
 const BOILER = INGREDIENT_DEFS['Boiler'];
 const ENGINE = INGREDIENT_DEFS['Steam Engine'];
@@ -37,8 +38,8 @@ const siteSteam = (state, site) => {
     return site.machines * STEAM_PER_BOILER;
 };
 
-// kW wanted by connected consumers. Real consumers are connected by poles in 8.7.
-export const selectDemand = (state) => state.power.testLoad;
+// kW wanted by pole-connected electric machines (8.7), plus the test-mode test load.
+export const selectDemand = (state) => consumerDemand(state) + state.power.testLoad;
 
 // The whole balance for this state, without changing anything (pure; used by the tick and tests).
 export const computeBalance = (state) => {

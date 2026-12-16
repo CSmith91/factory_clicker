@@ -59,6 +59,13 @@ const CONDITIONS = {
     harvestedAtLeast: (state, [ore, n]) => (state.ores[ore]?.harvested || 0) >= n,
     patchSizeAtMost:  (state, [ore, n]) => state.ores[ore]?.patch !== undefined && state.ores[ore].patch.size <= n,
     countAtLeast:     (state, [item, n]) => itemCount(state, item) >= n,
+    // Stage 8.7 (Q8.13): the network can make at least n kW (a fuelled, watered boiler with an engine)
+    powerCapacityAtLeast: (state, n) => (state.power?.capacity || 0) >= n,
+    // Stage 8.7 (Q8.5): at least n of an inserter type placed; where = 'site' (sites only) or 'any'
+    placedAtLeast: (state, [type, n, where = 'any']) =>
+        Object.entries(state.inserters || {})
+            .filter(([loc]) => where === 'any' || loc.startsWith(`${where}:`))
+            .reduce((sum, [, groups]) => sum + (groups[type]?.count || 0), 0) >= n,
 };
 
 export const conditionMet = (state, condition) =>

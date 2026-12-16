@@ -7,7 +7,7 @@
 //     and with no fuel it takes one from the inventory into itself;
 //   - stock minimums: inserters only take what is above the item's minimum (reserves slice),
 //     both when feeding and when a Burner Inserter refuels itself (user's choice, 2026-12-16);
-//   - electric inserters need nothing until power arrives (Phase 8, stage 8.7);
+//   - electric inserters (stage 8.7) only work at a pole-connected location, at the power satisfaction;
 //   - removing: the item in hand goes back to the inventory; the last one of a type
 //     refunds its fuel, whole items only (Q7.2, as D18).
 // =====================================================================
@@ -20,6 +20,7 @@ import {
 import { feedTarget, deliver } from './locations';
 import { itemCount, changeInventory } from '../../inventory';
 import { reserveOf } from '../reserves/reservesSlice';
+import { isElectric, isPowered, electricSpeed } from '../power/consumers';
 import { secondsToTicks } from '../../engine/constants';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { defOf, FUELS, FUELS_BEST_FIRST, fuelToBurn, loadedFuel } from '../machines/common';
@@ -83,9 +84,12 @@ const chooseLoad = (state, loc, type) => {
 export const inserterStep = (loc, type) => (dispatch, getState) => {
     let g = inserterGroup(getState(), loc, type);
     if (g.count < 1) return;
+    // Electric inserters do nothing off the network (Q8.8: no grace period).
+    if (isElectric(type) && !isPowered(getState(), loc)) return;
+    const speed = isElectric(type) ? electricSpeed(getState(), loc) : 1;
 
     if (g.swing) {
-        dispatch(advanceSwing({ loc, type }));
+        dispatch(advanceSwing({ loc, type, speed }));
         g = inserterGroup(getState(), loc, type);
         if (g.swing.work < swingWork(type)) return;
         const { target, item, amount } = g.swing;
@@ -136,6 +140,7 @@ export const inserterStatus = (state, loc, type) => {
     if (g.count < 1) return '';
     if (g.swing) return g.swing.target === 'self' ? 'self' : 'active';
     if (isBurnerInserter(type) && !fuelToBurn(g.fuel)) return 'fuelReq';
+    if (isElectric(type) && !isPowered(state, loc)) return 'fuelReq';   // no power: flashing red
     return '';
 };
 

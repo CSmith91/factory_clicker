@@ -9,7 +9,7 @@
 import { addAlert } from '../notifications/notificationsSlice';
 import { decrementIngredientIdleCount, incrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
 import { attach, detach } from './attachmentsSlice';
-import { selectPipeLanesNeeded } from '../../selectors';
+import { selectPipeLanesNeeded, selectPoleLanesNeeded } from '../../selectors';
 import { fluidSupply } from '../pumps/pumpsThunks';
 
 export const PIPE_LANE = 'Pipe Lane';
@@ -52,4 +52,42 @@ export const detachPipeLane = (siteId) => (dispatch, getState) => {
     if (attachedCount(getState(), siteKey(siteId), PIPE_LANE) < 1) return;
     dispatch(detach({ loc: siteKey(siteId), type: PIPE_LANE }));
     dispatch(incrementIngredientIdleCount({ itemName: PIPE_LANE, amount: 1 }));
+};
+
+// ---------------------------------------------------------------------
+// POLE LANES: a patch's or site's power connection (stage 8.7, Q8.14)
+//   - from the idle pool; only as many as needed (selectPoleLanesNeeded);
+//   - any unlocked ore patch, or an active site that isn't a Power site (it makes the power).
+// ---------------------------------------------------------------------
+export const POLE_LANE_ITEM = 'Pole Lane';
+
+// Can a Pole Lane go here? 'patch:Stone' (an unlocked patch) or 'site:2' (an active, non-power site).
+const poleTarget = (state, loc) => {
+    const [kind, ...rest] = loc.split(':');
+    const name = rest.join(':');
+    if (kind === 'patch') return Boolean(state.ores[name]?.unlocked);
+    const site = state.sites.list.find(s => s.id === Number(name));
+    return site?.status === 'active' && site.purpose !== 'power';
+};
+
+export const attachPoleLane = (loc) => (dispatch, getState) => {
+    const state = getState();
+    if (!poleTarget(state, loc)) return;
+    const needed = selectPoleLanesNeeded(state);
+    if (attachedCount(state, loc, POLE_LANE_ITEM) >= needed) {
+        dispatch(addAlert(`This already has the ${needed} ${POLE_LANE_ITEM}${needed === 1 ? '' : 's'} it needs.`));
+        return;
+    }
+    if ((state.ingredients[POLE_LANE_ITEM]?.idleCount || 0) < 1) {
+        dispatch(addAlert(`No idle ${POLE_LANE_ITEM}s`));
+        return;
+    }
+    dispatch(decrementIngredientIdleCount({ itemName: POLE_LANE_ITEM, amount: 1 }));
+    dispatch(attach({ loc, type: POLE_LANE_ITEM }));
+};
+
+export const detachPoleLane = (loc) => (dispatch, getState) => {
+    if (attachedCount(getState(), loc, POLE_LANE_ITEM) < 1) return;
+    dispatch(detach({ loc, type: POLE_LANE_ITEM }));
+    dispatch(incrementIngredientIdleCount({ itemName: POLE_LANE_ITEM, amount: 1 }));
 };

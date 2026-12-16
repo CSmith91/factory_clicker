@@ -31,6 +31,9 @@ const OLD_VISIBILITY = {             // pre-redux/snippets.js
   wire1:      { patchSizeAtMost: ['Copper Ore', 339980] },
   chip1:      { patchSizeAtMost: ['Copper Ore', 339965] },
   smelt1:     { countAtLeast: ['Stone Furnace', 1] },      // OldApp craftPayout: the first Stone Furnace
+  // Deliberate departures, accepted by the user (stage 8.7, Q8.5 and Q8.13):
+  inserters2: { placedAtLeast: ['Burner Inserter', 1, 'site'] },
+  pole1:      { powerCapacityAtLeast: 1 },
 };
 const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   furnace1:   [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }],
@@ -48,10 +51,14 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   inserters1: [{ unlock: 'Burner Inserter' }],
   wire1:      [{ unlock: 'Wire' }],
   chip1:      [{ unlock: 'Electronic Circuit' }],
-  drill2: [], inserters2: [], redPack: [],   // gaps, ported as-is (D17)
+  redPack: [],   // gap, ported as-is (D17)
   // Deliberate departures from the old game, accepted by the user (D25 proposal 7, Q8.9):
   boiler:     [{ unlock: 'Pipe' }, { unlock: 'Boiler' }, { unlock: 'Steam Engine' }, { reveal: 'water' }],
   water:      [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }, { unlock: 'Pipe Lane' }],   // + Pipe Lane (8.5)
+  // Stage 8.7 (D25 proposals 4-6, Q8.5):
+  drill2:     [{ unlock: 'Electric Drill' }],
+  inserters2: [{ unlock: 'Inserter' }],
+  pole1:      [{ unlock: 'Small Electric Pole' }, { unlock: 'Pole Lane' }, { reveal: 'drill2' }, { reveal: 'inserters2' }],
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {

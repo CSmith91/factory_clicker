@@ -8,6 +8,7 @@ import { INGREDIENT_DEFS } from '../data/items';
 import { treesForSite } from '../data/sites';
 import { fillFraction } from './progress';
 import Inserters from './Inserters';
+import PowerConnection from './PowerConnection';
 import { siteKey } from '../app/features/inserters/locations';
 import { showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
 import { Stepper, SlotRow, IconPicker } from './MachineControls';
@@ -153,6 +154,7 @@ const FurnaceSite = ({ site }) => {
     const storage = useSelector(state => state.storage);
     const glow = useSelector(state => siteStatus(state, site));
     const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
+    const hasPoleLane = useSelector(state => attachedCount(state, siteKey(site.id), 'Pole Lane') > 0);
 
     const limit = bufferLimit(site);
     const input = site.recipeId ? recipeInput(site.recipeId) : null;
@@ -205,6 +207,7 @@ const FurnaceSite = ({ site }) => {
             )}
 
             <Inserters loc={siteKey(site.id)} />
+            <PowerConnection loc={siteKey(site.id)} />
 
             {site.recipeId && (
                 <progress className="machine-progress" max={1} value={progress} aria-label={`Site ${site.id} progress`} />
@@ -225,7 +228,7 @@ const FurnaceSite = ({ site }) => {
                 ))}
             </div>
 
-            {site.machines === 0 && !hasInserters && (
+            {site.machines === 0 && !hasInserters && !hasPoleLane && (
                 <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>

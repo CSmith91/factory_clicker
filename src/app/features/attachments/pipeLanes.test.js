@@ -93,7 +93,7 @@ test('a site with a Pipe Lane attached cannot be repurposed', () => {
   store.dispatch(attachPipeLane(1));
   store.dispatch({ type: 'sites/takeMachine', payload: 1 });   // boiler gone; the lane is still there
   store.dispatch(repurposeSite(1));
-  expect(lastAlert(store)).toBe('Remove every machine, inserter and Pipe Lane from this site first.');
+  expect(lastAlert(store)).toBe('Remove every machine, inserter and lane from this site first.');
 });
 
 test('attachments are saved; an old save without them loads with none', () => {

@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import OreButton from './OreButton';
 import PatchDrills from './PatchDrills';
 import PatchPumps from './PatchPumps';
+import PowerConnection from './PowerConnection';
 import { getImage } from './Images/images';
 import { useUiPref } from '../hooks/useUiPref';
 
@@ -113,6 +114,7 @@ const PatchCard = ({ ore }) => {
                 {bankTile}
             </div>
             {oreData.canDrill && <PatchDrills ore={ore} />}
+            {oreData.canDrill && <PowerConnection loc={`patch:${ore}`} />}
             {isFluid && <PatchPumps fluid={ore} />}
         </div>
     );

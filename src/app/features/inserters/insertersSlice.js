@@ -41,9 +41,10 @@ const insertersSlice = createSlice({
         startSwing: (state, { payload: { loc, type, target, item, amount } }) => {
             group(state, loc, type).swing = { work: 0, target, item, amount };
         },
-        advanceSwing: (state, { payload: { loc, type } }) => {
+        // speed: 1, or the power satisfaction for electric inserters (Q8.2, stage 8.7)
+        advanceSwing: (state, { payload: { loc, type, speed = 1 } }) => {
             const g = group(state, loc, type);
-            if (g.swing) g.swing.work += g.count;
+            if (g.swing) g.swing.work += g.count * speed;
         },
         endSwing: (state, { payload: { loc, type } }) => {
             group(state, loc, type).swing = null;

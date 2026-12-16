@@ -320,7 +320,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 - adding demand burns fuel and lowers the Water tile;
 - adding consumers beyond capacity turns the gauge amber or red.
 
-### 8.7 Poles and the first consumers
+### 8.7 Poles and the first consumers ✅ (2026-12-16)
+> Pole Lanes (50 Small Electric Poles, max 4) connect patches and non-Power sites. Electric Drills and Inserters run only when connected, at the satisfaction. `pole1` (50 Wire) appears with the first capacity. `inserters2` appears when a Burner Inserter is on a site; `drill2` keeps its Coal trigger.
 - The user adds Small Electric Pole (D25 proposal). It is revealed after a first successful power setup (Q8.13) and costs 50 Copper Wire.
 - Pole attachments connect a site or patch to the network: **50 poles per connection**, as a pole lane like the Pipe Lane (Q8.14, user 2026-12-16). Upgraded poles lower the requirement. The power site needs none.
 - The first electric consumers (Inserter, Electric Drill) are switched on through the `inserters2` / `drill2` research effects (Q8.5, Q8.8).

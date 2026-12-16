@@ -47,6 +47,7 @@ export const INGREDIENT_DEFS = {
     "Long Inserter":          { group: 'l3', cost: { "Inserter": 1, "Gear": 1, "Iron Plate": 1 },                                           isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                                      maxCarry: 1, machineSpeed: 1.2,  energy: { "idle": 0.4, "active": 18 } },
     "Fast Inserter":          { group: 'l3', cost: { "Electronic Circuit": 2, "Inserter": 1, "Iron Plate": 2 },                             isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                                      maxCarry: 1, machineSpeed: 2.31, energy: { "idle": 0.5, "active": 46 } },
     "Stack Inserter":         { group: 'l3', cost: { "Advanced Circuit": 1, "Electronic Circuit": 15, "Fast Inserter": 1, "Gear": 15 },    isCraftable: true,  craftTime: 0.5, isMachine: true, isInserter: true,                                       maxCarry: 2, machineSpeed: 2.31, energy: { "idle": 1,   "active": 132 } },
+    "Small Electric Pole":    { group: 'l4', cost: { "Wood": 1, "Wire": 2 },                                                multiplier: 2, isCraftable: true,  craftTime: 0.5 },
     "Pipe":                   { group: 'l4', cost: { "Iron Plate": 1},                                                                      isCraftable: true, craftTime: 0.5 },
     "Boiler":                 { group: 'p2', cost: { "Pipe": 4, "Stone Furnace": 1},                                                        isCraftable: true, craftTime: 0.5, isMachine: true,                     isBurner: true, energyUse: 1800, fluidIn: { "Water": 60 }, fluidOut: { "Steam": 60 } },
     "Steam Engine":           { group: 'p2', cost: { "Gear": 8, "Iron Plate": 10, "Pipe": 5},                                               isCraftable: true, craftTime: 0.5, isMachine: true, fluidIn: { "Steam": 30 }, powerOut: 900 },
@@ -70,4 +71,5 @@ export const INGREDIENT_DEFS = {
     "Fast Belt Lane":    { group: 'l2', cost: { "Fast Transport Belt": 50 },    isCraftable: true, craftTime: 20, isBelt: true, max: 4, beltOf: "Fast Transport Belt" },
     "Express Belt Lane": { group: 'l2', cost: { "Express Transport Belt": 50 }, isCraftable: true, craftTime: 30, isBelt: true, max: 4, beltOf: "Express Transport Belt" },
     "Pipe Lane":         { group: 'l4', cost: { "Pipe": 100 },                  isCraftable: true, craftTime: 10, isPipeLane: true, max: 4 },
+    "Pole Lane":         { group: 'l4', cost: { "Small Electric Pole": 50 },  isCraftable: true, craftTime: 10, isPoleLane: true, max: 4 },
 };

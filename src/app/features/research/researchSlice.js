@@ -20,6 +20,7 @@ const initialState = {
   boiler: { isVisible: false, unlocked: false },
   drill2: { isVisible: false, unlocked: false },
   water: { isVisible: false, unlocked: false },
+  pole1: { isVisible: false, unlocked: false },
   inserters2: { isVisible: false, unlocked: false },
   redPack: { isVisible: true, unlocked: false }
 };

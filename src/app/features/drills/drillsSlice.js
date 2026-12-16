@@ -40,9 +40,10 @@ const drillsSlice = createSlice({
         startDrillCycle: (state, { payload: { ore, type, selfFeed = false } }) => {
             group(state, ore, type).cycle = { work: 0, selfFeed };
         },
-        advanceDrillCycle: (state, { payload: { ore, type } }) => {
+        // speed: 1, or the power satisfaction for electric drills (Q8.2, stage 8.7)
+        advanceDrillCycle: (state, { payload: { ore, type, speed = 1 } }) => {
             const g = group(state, ore, type);
-            if (g.cycle) g.cycle.work += g.machines;
+            if (g.cycle) g.cycle.work += g.machines * speed;
         },
         endDrillCycle: (state, { payload: { ore, type } }) => {
             group(state, ore, type).cycle = null;

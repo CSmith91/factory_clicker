@@ -70,12 +70,16 @@ export const RESEARCH_DEFS = {
                effects: [{ unlock: 'Pipe' }, { unlock: 'Boiler' }, { unlock: 'Steam Engine' }, { reveal: 'water' }],
                visibleWhen: [{ patchSizeAtMost: ['Coal', 344940] }] },
     drill2: { cost: { "Electronic Circuit": 5 }, title: 'Electric Drills', desc: 'Faster than burner drills and don\'t require fuel.',
-               effects: [],   // gap (D17): no effect yet (Electric Drill, Phase 8 stage 8.7)
+               effects: [{ unlock: 'Electric Drill' }],   // Q8.5 (2026-12-16); pole1 can also reveal it
                visibleWhen: [{ patchSizeAtMost: ['Coal', 344850] }] },
     water: { cost: { Stone: 40 }, title: 'Pump water', desc: 'We need water for our boilers...',
                effects: [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }, { unlock: 'Pipe Lane' }] },   // revealed by 'boiler' (Q8.9, 2026-12-15)
+    pole1: { cost: { Wire: 50 }, title: 'Small Electric Poles', desc: 'You need poles to carry the power to other sites, silly.',
+               effects: [{ unlock: 'Small Electric Pole' }, { unlock: 'Pole Lane' }, { reveal: 'drill2' }, { reveal: 'inserters2' }],
+               visibleWhen: [{ powerCapacityAtLeast: 1 }] },   // Q8.13: the first power capacity (stage 8.7)
     inserters2: { cost: { "Copper Ore": 30 }, title: 'Electric Inserters', desc: 'The standard inserter. You will grow to love them.',
-               effects: [] },   // gap (D17): no effect, and never revealed
+               effects: [{ unlock: 'Inserter' }],   // Q8.5 (2026-12-16); pole1 also reveals it
+               visibleWhen: [{ placedAtLeast: ['Burner Inserter', 1, 'site'] }] },
     redPack: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
                effects: [] }   // gap (D17): visible from the start, but 'Red Science' doesn't exist yet (Phase 9)
 };
