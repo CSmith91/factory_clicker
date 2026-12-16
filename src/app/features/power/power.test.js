@@ -13,6 +13,7 @@ import { choosePower, addMachineToSite, addEngineToSite, loadSite, siteStatus } 
 import { addPump, spareFluid } from '../pumps/pumpsThunks';
 import { attachPipeLane } from '../attachments/attachmentsThunks';
 import { changeTestLoad } from './powerSlice';
+import { makeSite1Store, electrify } from '../../../testUtils';
 import { computeBalance, loadFraction, gaugeLevel } from './powerThunks';
 import PowerScreen from '../../../Components/PowerScreen';
 
@@ -138,4 +139,13 @@ test('the ⚡ gauge appears after the Boilers research; it and P open the Power 
   expect(screen.getByRole('button', { name: 'Power: 50% load' })).toBeInTheDocument();
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('each Power site reports the steam its boilers can make and the steam its engines use', () => {
+  const store = makeSite1Store();
+  electrify(store, 'patch:Stone');
+  store.dispatch(changeTestLoad(180));
+  const b = computeBalance(store.getState());
+  expect(b.sites[2].steam).toBe(60);              // 1 boiler × 60/s
+  expect(b.sites[2].steamUsed).toBeCloseTo(6, 6); // 180 kW ÷ 30 kJ
 });

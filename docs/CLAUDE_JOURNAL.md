@@ -214,6 +214,28 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-16: Power site layout: Steam Engine at the bottom, steam gauge
+**Intent.** User request: move the Steam Engine to the bottom of the Power site tile (the fuel, water and inserters all serve the boiler), and add a steam window beneath it showing the steam "sitting" in the engine.
+
+**Question (pop-up).** Steam isn't stored (no buffers, D26), so "steam in the engine" would be a new mechanic. The user chose a **steam flow gauge**: no new mechanic.
+
+**Outcome.**
+- `powerThunks.computeBalance`: each `sites[id]` now also has `steam` (steam/s the boilers can make, after the water limit) and `steamUsed` (steam/s the engines use for that site's output). Display only: nothing else reads them.
+- `Site.jsx` PowerSite order: Boiler, Boiler fuel, Water connection, Inserters, **Steam Engine**, **Steam** gauge, note, Repurpose.
+- The Steam gauge is the Water tile's style (`rate-tile` plus a new `steam-tile`, grey `--steam` fill): the fill is used ÷ made, the number is steam used per second, and the tooltip gives both.
+- Test added in `power.test.js`: 1 boiler at 180 kW shows steam 60, used 6. 239/239 pass; lint clean. Screenshot: 2 powered Electric Drills showed "6/s" with a 10% fill.
+- Sprite report (D29): the gauge uses the existing `'Steam'` key (`steam.png`). Nothing new to map.
+- Follow-up (user: "clunky"): the tile sat in a dark `panel-section` with the same dark background, so it looked like an empty box. It now sits in a `site-row bank-row` on the site tile, exactly like a furnace's output bank (no "Steam" label; the tooltip says what it is). Screenshot checked side by side with a furnace site.
+
+> **Why this is good practice:** the layout now follows the flow of the machine, top to bottom: what feeds the boiler, then the engine, then what it produces. Players read a panel like a diagram. The steam number also comes straight from the tick's power balance, not a second calculation in the UI, so the display can never disagree with the simulation.
+
+### 2026-12-16: Power site machines sized like furnaces
+**Intent.** User request: show the Boiler and Steam Engine on a Power site at the same size and in the same style as a furnace site's machine.
+
+**Outcome.** `Site.jsx` PowerSite: each machine is now a full `machineOnSite` tile with a 48px image and its stepper beneath, as on furnace sites (before: the small row style with a row icon). The boiler keeps its glow and tooltip; the engine stays unlit. Lint clean, 238/238 tests; a screenshot showed both sites side by side matching.
+
+> **Why this is good practice:** the same kind of thing should look the same everywhere. When every site draws its machines one way, a player learns the layout once ("big tile = the machine, glow = its state, stepper = how many"), and the code has one pattern to copy for assemblers and labs later.
+
 ### 2026-12-16: Rule D29, sprite mapping report; sprite check before the 8.8 commit
 **Intent.** The user mapped `Small Electric Pole` and `Pole Lane` sprites and saw an error. Find it, and record the new rule D29.
 

@@ -62,7 +62,13 @@ export const computeBalance = (state) => {
 
     const out = {};
     for (const site of sites) {
-        out[site.id] = { capacity: siteCaps[site.id], output: capacity > 0 ? output * siteCaps[site.id] / capacity : 0 };
+        const siteOutput = capacity > 0 ? output * siteCaps[site.id] / capacity : 0;
+        out[site.id] = {
+            capacity: siteCaps[site.id],
+            output: siteOutput,
+            steam: steam[site.id] * waterScale,     // steam/s the boilers can make (after the water limit)
+            steamUsed: siteOutput / STEAM_KJ,       // steam/s the engines use for this site's output
+        };
     }
     const steamUsed = output / STEAM_KJ;
     return { demand, capacity, output, satisfaction, steamUsed, waterDraw: steamUsed * WATER_PER_STEAM, sites: out };

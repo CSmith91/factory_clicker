@@ -42,6 +42,7 @@
   --ore-uranium-ore: #5fd43c;
   --ore-crude-oil: #9a5fc2;
   --ore-water: #3f7fbf;
+  --steam: #8c949c;           /* the Power site's steam gauge */
 
   /* Overlays and depth */
   --overlay: rgba(0, 0, 0, 0.75);
@@ -654,6 +655,14 @@ button:not(:disabled):hover {
     var(--ore-water) calc(var(--fill, 0) * 100%),
     var(--inset) calc(var(--fill, 0) * 100%));
   transition: background 0.3s ease;
+}
+
+.imgdiv.bank-tile.rate-tile.steam-tile,
+.imgdiv.bank-tile.rate-tile.steam-tile:hover {
+  /* Steam: pale grey from the bottom up, to the share of the boilers' steam the engines use */
+  background: linear-gradient(to top,
+    var(--steam) calc(var(--fill, 0) * 100%),
+    var(--inset) calc(var(--fill, 0) * 100%));
 }
 
 .imgdiv.bank-tile.rate-tile:active {

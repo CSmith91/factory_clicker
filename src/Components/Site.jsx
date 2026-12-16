@@ -242,6 +242,8 @@ const FurnaceSite = ({ site }) => {
 // each capped at the site cap (Q8.11), and Pipe Lanes to the Water patch (8.5).
 // Nothing burns until the power balance adds demand (8.6).
 // ---------------------------------------------------------------------
+const perSecond = (n) => `${Number(n.toFixed(1))}/s`;
+
 const PowerSite = ({ site }) => {
     const dispatch = useDispatch();
     const cap = useSelector(selectSiteMachineCap);
@@ -256,6 +258,9 @@ const PowerSite = ({ site }) => {
     const idlePipeLanes = useSelector(state => state.ingredients[PIPE_LANE]?.idleCount || 0);
     const pipeLaneUnlocked = useSelector(state => Boolean(state.ingredients[PIPE_LANE]?.unlocked));
     const note = useSelector(state => powerSiteNote(state, site));
+    const steamMade = useSelector(state => state.power.sites[site.id]?.steam || 0);
+    const steamUsed = useSelector(state => state.power.sites[site.id]?.steamUsed || 0);
+    const steamFill = steamMade > 0 ? Math.min(1, steamUsed / steamMade) : 0;
     const engines = site.engines || 0;
     const limit = bufferLimit(site);
     const occupant = loadedFuel(site.fuel);
@@ -265,33 +270,20 @@ const PowerSite = ({ site }) => {
         <div className="site-tile site-active">
             <p className="site-tile-title">Site #{site.id}: Power</p>
 
-            <div className="control-row">
-                {/* Boiler glow: flashing red for no fuel, then for no water */}
-                <div className={`machineOnSite small ${glow}`} title={boilerTitle}>
-                    <img src={getImage(POWER_BOILER)} alt={POWER_BOILER} className="row-icon" />
-                </div>
-                <Stepper
-                    minusLabel={`Remove ${POWER_BOILER}`}
-                    plusLabel={`Add ${POWER_BOILER}`}
-                    onMinus={() => dispatch(removeMachineFromSite(site.id))}
-                    onPlus={() => dispatch(addMachineToSite(site.id))}
-                >
-                    {site.machines} / {cap} <span className="muted">({idleBoilers} idle)</span>
-                </Stepper>
+            {/* Same size and layout as a furnace site's machine: 48px glow tile, stepper beneath.
+                Boiler glow: flashing red for no fuel, then for no water */}
+            <div className={`machineOnSite ${glow}`} title={boilerTitle}>
+                <img src={getImage(POWER_BOILER)} alt={POWER_BOILER} style={{ width: '48px', height: '48px' }} />
             </div>
-            <div className="control-row">
-                <div className="machineOnSite small" title={engines > 0 ? 'No steam yet' : undefined}>
-                    <img src={getImage(POWER_ENGINE)} alt={POWER_ENGINE} className="row-icon" />
-                </div>
-                <Stepper
-                    minusLabel={`Remove ${POWER_ENGINE}`}
-                    plusLabel={`Add ${POWER_ENGINE}`}
-                    onMinus={() => dispatch(removeEngineFromSite(site.id))}
-                    onPlus={() => dispatch(addEngineToSite(site.id))}
-                >
-                    {engines} / {cap} <span className="muted">({idleEngines} idle)</span>
-                </Stepper>
-            </div>
+            <Stepper
+                minusLabel={`Remove ${POWER_BOILER}`}
+                plusLabel={`Add ${POWER_BOILER}`}
+                onMinus={() => dispatch(removeMachineFromSite(site.id))}
+                onPlus={() => dispatch(addMachineToSite(site.id))}
+            >
+                {site.machines} / {cap} <span className="muted">({idleBoilers} idle)</span>
+            </Stepper>
+
 
             <div className="panel-section">
                 <p className="panel-label">Boiler fuel</p>
@@ -324,6 +316,36 @@ const PowerSite = ({ site }) => {
             )}
 
             <Inserters loc={siteKey(site.id)} />
+
+            {/* The Steam Engine sits below everything that feeds the boiler (fuel, water, inserters). */}
+            <div className="machineOnSite" title={engines > 0 && steamUsed === 0 ? 'No steam being used' : undefined}>
+                <img src={getImage(POWER_ENGINE)} alt={POWER_ENGINE} style={{ width: '48px', height: '48px' }} />
+            </div>
+            <Stepper
+                minusLabel={`Remove ${POWER_ENGINE}`}
+                plusLabel={`Add ${POWER_ENGINE}`}
+                onMinus={() => dispatch(removeEngineFromSite(site.id))}
+                onPlus={() => dispatch(addEngineToSite(site.id))}
+            >
+                {engines} / {cap} <span className="muted">({idleEngines} idle)</span>
+            </Stepper>
+
+            {/* Steam gauge (user's choice): steam is a flow, not stored (D26). It fills to the share
+                of the boilers' steam the engines are using; the number is steam used per second.
+                It sits in a bank row like a furnace's output bank, on the tile's own background. */}
+            <div className="site-row bank-row">
+                <div
+                    className="imgdiv bank-tile rate-tile steam-tile"
+                    style={{ '--fill': steamFill }}
+                    data-fill={steamFill}
+                    role="status"
+                    aria-label="Steam used per second"
+                    title={`Steam: ${perSecond(steamUsed)} used of ${perSecond(steamMade)} the boilers can make`}
+                >
+                    <img src={getImage('Steam')} alt="Steam" />
+                    <span className="img-number">{perSecond(steamUsed)}</span>
+                </div>
+            </div>
 
             {site.machines > 0 && <p className="muted">{note}</p>}
 

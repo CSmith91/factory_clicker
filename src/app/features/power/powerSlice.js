@@ -8,7 +8,8 @@ import { createSlice } from '@reduxjs/toolkit';
 //   demand, capacity, output   kW
 //   satisfaction               0-1 (consumers run at this speed, Q8.2: from 8.7)
 //   waterDraw, steamUsed       units per second
-//   sites[id]                  { capacity, output } per Power site, kW
+//   sites[id]                  { capacity, output } per Power site, kW;
+//                              { steam, steamUsed } its steam made possible / used, units per second
 //   testLoad                   kW of pretend demand, set from the Power screen in
 //                              test/speed mode only, until real consumers arrive (8.7)
 // =====================================================================
