@@ -2,7 +2,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../data/items';
 import { RESEARCH_DEFS } from '../data/research';
 import { TOOL_DEFS } from '../data/tools';
-import { BASE_MACHINES_PER_SITE, FIND_WOOD_TIME_MULTIPLIER } from '../data/sites';
+import { BASE_MACHINES_PER_SITE, BASE_PIPE_LANES_PER_POWER_SITE, FIND_WOOD_TIME_MULTIPLIER } from '../data/sites';
 
 // ---------------------------------------------------------------------
 // Merge selectors
@@ -37,8 +37,8 @@ export const getStorageLimit = (storage, itemName) => {
         return storage["Ores"];
     }
     const ingredient = INGREDIENT_DEFS[itemName];
-    if (ingredient?.isBelt) {
-        return ingredient.max;   // Belt Lanes: at most `max` owned per tier (D19, old networks.max)
+    if (ingredient?.isBelt || ingredient?.isPipeLane) {
+        return ingredient.max;   // Belt Lanes: at most `max` owned per tier (D19, old networks.max); Pipe Lanes too (8.5)
     }
     if (ingredient?.isMachine && !ingredient?.isInserter) {
         return storage["Machines"];
@@ -91,6 +91,9 @@ export const selectAnySiteBlocked = state => state.sites.list.some(site => site.
 // Most machines a site can hold (D18). The user plans to make this upgradeable:
 // when that research exists, apply its modifier HERE, so every check picks it up.
 export const selectSiteMachineCap = () => BASE_MACHINES_PER_SITE;
+
+// Pipe Lanes a Power site needs to take water (Q8.12). Expansion raises it in stage 8.9.
+export const selectPipeLanesNeeded = () => BASE_PIPE_LANES_PER_POWER_SITE;
 
 // Hand-mining time from the patch, in seconds. Wood comes back as "Find Wood"
 // at twice its time once the trees are cleared (D7).

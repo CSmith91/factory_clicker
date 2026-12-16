@@ -136,6 +136,12 @@ test('craft tiles show each cost as have/need: red when short, amber when the re
   act(() => { store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 2 })); });   // 3 plates
   expect(screen.getByRole('button', { name: 'Craft Gear' })).not.toHaveClass('blocked');
 
+  // Tabs in the old game's (and Factorio's) order: Logistics, Production, Intermediate Products.
+  // Production isn't revealed yet here; Intermediate Products is open at the start.
+  expect(screen.getAllByRole('button', { name: /^(Logistics|Production|Intermediate Products)$/ }).map(b => b.title))
+    .toEqual(['Logistics', 'Intermediate Products']);
+  expect(screen.getByTitle('Intermediate Products')).toHaveClass('active');
+
   // Burner Inserter needs 1 Gear + 1 Iron Plate: no Gear, but 3 plates make one, so Gear is amber
   fireEvent.click(screen.getByAltText('Logistics'));
   const inserter = screen.getByRole('button', { name: 'Craft Burner Inserter' });

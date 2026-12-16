@@ -11,10 +11,12 @@ import Inserters from './Inserters';
 import { siteKey } from '../app/features/inserters/locations';
 import { showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
 import { Stepper, SlotRow, IconPicker } from './MachineControls';
+import { attachPipeLane, detachPipeLane, attachedCount, PIPE_LANE } from '../app/features/attachments/attachmentsThunks';
+import { selectPipeLanesNeeded } from '../app/selectors';
 import {
     clearTrees, chooseMachineType, chooseRecipe, repurposeSite,
     addMachineToSite, removeMachineFromSite, loadSite, bankSiteOutput,
-    choosePower, addEngineToSite, removeEngineFromSite, isPowerSite, POWER_BOILER, POWER_ENGINE,
+    choosePower, addEngineToSite, removeEngineFromSite, isPowerSite, powerSiteNote, POWER_BOILER, POWER_ENGINE,
     FUELS, recipeInput, cycleWork, bufferLimit, isBurner, availableRecipes, siteStatus,
 } from '../app/features/sites/sitesThunks';
 
@@ -232,7 +234,8 @@ const FurnaceSite = ({ site }) => {
 
 // ---------------------------------------------------------------------
 // Active: a power site (stage 8.4). Boilers (fuelled like furnaces) and Steam Engines,
-// each capped at the site cap (Q8.11). Nothing burns until water (8.5) and demand (8.6).
+// each capped at the site cap (Q8.11), and Pipe Lanes to the Water patch (8.5).
+// Nothing burns until the power balance adds demand (8.6).
 // ---------------------------------------------------------------------
 const PowerSite = ({ site }) => {
     const dispatch = useDispatch();
@@ -243,10 +246,15 @@ const PowerSite = ({ site }) => {
         (a, b) => a.join() === b.join());
     const glow = useSelector(state => siteStatus(state, site));
     const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
+    const pipeLanes = useSelector(state => attachedCount(state, siteKey(site.id), PIPE_LANE));
+    const pipeLanesNeeded = useSelector(selectPipeLanesNeeded);
+    const idlePipeLanes = useSelector(state => state.ingredients[PIPE_LANE]?.idleCount || 0);
+    const pipeLaneUnlocked = useSelector(state => Boolean(state.ingredients[PIPE_LANE]?.unlocked));
+    const note = useSelector(state => powerSiteNote(state, site));
     const engines = site.engines || 0;
     const limit = bufferLimit(site);
     const occupant = loadedFuel(site.fuel);
-    const boilerTitle = { fuelReq: 'Boilers need fuel', inputReq: 'No water: pipes from the Water patch arrive in a coming update' }[glow];
+    const boilerTitle = glow === 'fuelReq' ? 'Boilers need fuel' : glow ? note : undefined;
 
     return (
         <div className="site-tile site-active">
@@ -291,11 +299,30 @@ const PowerSite = ({ site }) => {
                 ))}
             </div>
 
+            {(pipeLaneUnlocked || pipeLanes > 0) && (
+                <div className="panel-section">
+                    <p className="panel-label">Water connection</p>
+                    <div className="control-row">
+                        <div className={`machineOnSite small ${pipeLanes >= pipeLanesNeeded ? 'active' : ''}`}>
+                            <img src={getImage(PIPE_LANE)} alt={PIPE_LANE} title={PIPE_LANE} className="row-icon" />
+                        </div>
+                        <Stepper
+                            minusLabel={`Remove ${PIPE_LANE}`}
+                            plusLabel={`Add ${PIPE_LANE}`}
+                            onMinus={() => dispatch(detachPipeLane(site.id))}
+                            onPlus={() => dispatch(attachPipeLane(site.id))}
+                        >
+                            {pipeLanes} / {pipeLanesNeeded} <span className="muted">({idlePipeLanes} idle)</span>
+                        </Stepper>
+                    </div>
+                </div>
+            )}
+
             <Inserters loc={siteKey(site.id)} />
 
-            {site.machines > 0 && <p className="muted">No water yet: pipes arrive in a coming update.</p>}
+            {site.machines > 0 && <p className="muted">{note}</p>}
 
-            {site.machines === 0 && engines === 0 && !hasInserters && (
+            {site.machines === 0 && engines === 0 && pipeLanes === 0 && !hasInserters && (
                 <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>

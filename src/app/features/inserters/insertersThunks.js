@@ -5,6 +5,8 @@
 //   - what to carry: see chooseLoad (D21: fuel first, best fuel, single slot, fill to 20%);
 //   - a Burner Inserter burns 7 ÷ (fuelValue × 100) of its own fuel per delivery,
 //     and with no fuel it takes one from the inventory into itself;
+//   - stock minimums: inserters only take what is above the item's minimum (reserves slice),
+//     both when feeding and when a Burner Inserter refuels itself (user's choice, 2026-12-16);
 //   - electric inserters need nothing until power arrives (Phase 8, stage 8.7);
 //   - removing: the item in hand goes back to the inventory; the last one of a type
 //     refunds its fuel, whole items only (Q7.2, as D18).
@@ -17,6 +19,7 @@ import {
 } from './insertersSlice';
 import { feedTarget, deliver } from './locations';
 import { itemCount, changeInventory } from '../../inventory';
+import { reserveOf } from '../reserves/reservesSlice';
 import { secondsToTicks } from '../../engine/constants';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { defOf, FUELS, FUELS_BEST_FIRST, fuelToBurn, loadedFuel } from '../machines/common';
@@ -34,6 +37,9 @@ export const swingWork = (type) => secondsToTicks(1 / INGREDIENT_DEFS[type].mach
 
 // Per delivery (old deductFuel): Wood 0.035, Coal 0.0175.
 const burnPerSwing = (fuelName) => 7 / (defOf(fuelName).fuelValue * 100);
+
+// What an inserter may take from the inventory: everything above the player's minimum.
+export const spareForAutomation = (state, item) => Math.max(0, itemCount(state, item) - reserveOf(state, item));
 
 // Items already in inserters' hands heading for this location's input or fuel.
 const inHand = (state, loc, target, item) =>
@@ -54,7 +60,7 @@ const chooseLoad = (state, loc, type) => {
     if (!t || t.machines < 1) return null;
     const maxCarry = INGREDIENT_DEFS[type].maxCarry || 1;
     const fillTo = t.limit * INSERTER_FILL_FRACTION;
-    const carry = (item) => Math.min(itemCount(state, item), maxCarry);
+    const carry = (item) => Math.min(spareForAutomation(state, item), maxCarry);
     const fits = (current, target, item, n) => current + inHand(state, loc, target, item) + n <= fillTo;
 
     if (t.takesFuel) {
@@ -106,7 +112,7 @@ export const inserterStep = (loc, type) => (dispatch, getState) => {
     g = inserterGroup(state, loc, type);
     if (isBurnerInserter(type) && !fuelToBurn(g.fuel)) {
         // Out of fuel: refuel itself first (old 'self' insert), best fuel first (D21).
-        const fuelName = FUELS_BEST_FIRST.find(f => itemCount(state, f) >= 1);
+        const fuelName = FUELS_BEST_FIRST.find(f => spareForAutomation(state, f) >= 1);
         if (!fuelName) return;
         changeInventory(dispatch, fuelName, -1);
         dispatch(startSwing({ loc, type, target: 'self', item: fuelName, amount: 1 }));

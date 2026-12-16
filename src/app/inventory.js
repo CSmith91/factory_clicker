@@ -14,6 +14,13 @@ import {
 import { ORE_DEFS, INGREDIENT_DEFS } from '../data/items';
 
 // How many of an item the player owns (0 for unknown items, e.g. "Red Science" before it exists).
+// Items that are placed somewhere (machines, Belt Lanes, Pipe Lanes) keep an idle pool:
+// `count` is how many you own, `idleCount` how many are free to place.
+export const hasIdlePool = (name) => {
+    const def = INGREDIENT_DEFS[name];
+    return Boolean(def?.isMachine || def?.isBelt || def?.isPipeLane);
+};
+
 export const itemCount = (state, name) =>
     (ORE_DEFS[name] ? state.ores[name]?.count : state.ingredients[name]?.count) || 0;
 
@@ -29,7 +36,7 @@ export const changeInventory = (dispatch, name, amount) => {
     dispatch(amount > 0
         ? incrementIngredientCount({ itemName: name, amount })
         : decrementIngredientCount({ itemName: name, amount: -amount }));
-    if (INGREDIENT_DEFS[name]?.isMachine || INGREDIENT_DEFS[name]?.isBelt) {   // Belt Lanes have an idle pool too
+    if (hasIdlePool(name)) {   // machines, Belt Lanes and Pipe Lanes are placed from an idle pool
         dispatch(amount > 0
             ? incrementIngredientIdleCount({ itemName: name, amount })
             : decrementIngredientIdleCount({ itemName: name, amount: -amount }));

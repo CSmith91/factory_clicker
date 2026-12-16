@@ -299,7 +299,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance:** boilers and engines can be placed and removed, and boilers can be fuelled by hand and by inserters.
 
-### 8.5 Pipes (the first attachment)
+### 8.5 Pipes (the first attachment) ✅ (2026-12-16)
+> Built as **Pipe Lanes** (100 Pipes each, max 4 owned): 1 per Power site, per site, no throughput cap. Boilers glow amber ("ready, no demand") once piped and pumped.
 - A power site receives water only with its required Pipe count attached (Q8.12).
 - Every connected site shares the Water patch's pumps.
 
@@ -320,7 +321,7 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 ### 8.7 Poles and the first consumers
 - The user adds Small Electric Pole (D25 proposal). It is revealed after a first successful power setup (Q8.13) and costs 50 Copper Wire.
-- Pole attachments connect a site or patch to the network (~20 per connection, Q8.14). The power site needs none.
+- Pole attachments connect a site or patch to the network: **50 poles per connection**, as a pole lane like the Pipe Lane (Q8.14, user 2026-12-16). Upgraded poles lower the requirement. The power site needs none.
 - The first electric consumers (Inserter, Electric Drill) are switched on through the `inserters2` / `drill2` research effects (Q8.5, Q8.8).
 
 **Acceptance:** an electric drill on a pole-connected patch runs at `speed × satisfaction` (or stops, per Q8.2).

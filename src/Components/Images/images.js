@@ -39,6 +39,7 @@ import steam from './steam.png'
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
 import beltLane3 from './express_underground_belt.png'
+import pipeLane from './pipe_to_ground.png'
 // scenery (not items)
 import tree from './tree.png'
 import landfill from './landfill.png'
@@ -93,6 +94,7 @@ const images = {
     "Belt Lane": beltLane1,
     "Fast Belt Lane": beltLane2,
     "Express Belt Lane": beltLane3,
+    "Pipe Lane": pipeLane,
 
     // Menu Items
     "Logistics": group1,

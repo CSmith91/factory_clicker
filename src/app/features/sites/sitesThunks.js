@@ -29,6 +29,7 @@ import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap }
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
+import { hasWater, isPiped, attachedCount, PIPE_LANE } from '../attachments/attachmentsThunks';
 import { defOf, FUELS, fuelToBurn as firstFuel, loadedFuel, slotTakenAlert } from '../machines/common';
 
 export { FUELS };   // the Site UI imports it from here
@@ -153,8 +154,9 @@ export const repurposeSite = (siteId) => (dispatch, getState) => {
     const site = siteOf(getState(), siteId);
     if (!site || site.status !== 'active') return;
     const inserters = getState().inserters[`site:${siteId}`] || {};
-    if (site.machines > 0 || (site.engines || 0) > 0 || Object.values(inserters).some(group => group.count > 0)) {
-        dispatch(addAlert('Remove every machine and inserter from this site first.'));
+    if (site.machines > 0 || (site.engines || 0) > 0 || Object.values(inserters).some(group => group.count > 0)
+        || attachedCount(getState(), `site:${siteId}`, PIPE_LANE) > 0) {
+        dispatch(addAlert('Remove every machine, inserter and Pipe Lane from this site first.'));
         return;
     }
     if (Object.values(site.output).some(n => n > 0)) {
@@ -314,7 +316,7 @@ const canStart = (state, site) => {
 //   'fuelReq'    flashing red: no fuel
 //   ''           no machines placed: no glow
 export const siteStatus = (state, site) => {
-    if (isPowerSite(site)) return boilerStatus(site);
+    if (isPowerSite(site)) return boilerStatus(state, site);
     if (site.machines < 1) return '';
     if (site.cycle) return 'active';
     // Same order as the old checkProduction: output room, then input, then fuel.
@@ -324,14 +326,23 @@ export const siteStatus = (state, site) => {
     return 'active';
 };
 
-// A power site's Boiler glow (stage 8.4). Boilers never burn yet: they need water, which
-// pipes bring in stage 8.5, and demand, which the power balance adds in stage 8.6.
-//   'fuelReq'  flashing red: no fuel
-//   'inputReq' flashing red: fuelled, but no water
-export const boilerStatus = (site) => {
+// A power site's Boiler glow (stages 8.4-8.5). Boilers never burn yet: that needs demand,
+// which the power balance adds in stage 8.6.
+//   'fuelReq'    flashing red: no fuel
+//   'inputReq'   flashing red: fuelled, but no water (Pipe Lanes missing, or no pump)
+//   'outputFull' amber: ready, but no power demand yet (user's choice, 2026-12-16)
+export const boilerStatus = (state, site) => {
     if (site.machines < 1) return '';
     if (!fuelToBurn(site)) return 'fuelReq';
-    return 'inputReq';
+    if (!hasWater(state, site.id)) return 'inputReq';
+    return 'outputFull';
+};
+
+// Why a power site's boilers are waiting, for the panel and the glow's tooltip.
+export const powerSiteNote = (state, site) => {
+    if (!isPiped(state, site.id)) return 'No water: attach a Pipe Lane to connect the Water patch.';
+    if (!hasWater(state, site.id)) return 'No water: place an Offshore Pump on the Water patch.';
+    return 'Ready: no power demand yet.';
 };
 
 export const machineStep = (siteId) => (dispatch, getState) => {

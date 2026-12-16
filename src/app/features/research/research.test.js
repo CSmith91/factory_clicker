@@ -51,7 +51,7 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   drill2: [], inserters2: [], redPack: [],   // gaps, ported as-is (D17)
   // Deliberate departures from the old game, accepted by the user (D25 proposal 7, Q8.9):
   boiler:     [{ unlock: 'Pipe' }, { unlock: 'Boiler' }, { unlock: 'Steam Engine' }, { reveal: 'water' }],
-  water:      [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }],
+  water:      [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }, { unlock: 'Pipe Lane' }],   // + Pipe Lane (8.5)
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {

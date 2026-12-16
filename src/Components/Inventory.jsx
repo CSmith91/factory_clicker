@@ -8,10 +8,12 @@ import { useUiPref } from '../hooks/useUiPref';
 import { selectOres, selectIngredients, selectResearch, selectStorage, selectIncoming, getStorageLimit } from '../app/selectors';
 import { queueCraft, FAIL_MESSAGES } from '../app/features/crafting/craftingThunks';
 import { planCraft, usableCount } from '../app/features/crafting/planner';
+import { changeReserve, reserveOf, RESERVE_STEP } from '../app/features/reserves/reservesSlice';
 
 // =====================================================================
 // INVENTORY (restyle 3c, D24): two panels side by side, like Factorio.
-//   Stock: everything you have, with counts. Nothing to click.
+//   Stock: everything you have, with counts. Each tile's lock sets a minimum that
+//          inserters won't take below (e.g. keep Wood for repairs).
 //   Craft: the recipes, by tab. Each lists its cost as have/need, so you can see
 //          at a glance whether you can make it. Collapsible.
 // Items you can both own and craft (Gear, Stone Furnace...) appear in both.
@@ -24,12 +26,15 @@ import { planCraft, usableCount } from '../app/features/crafting/planner';
 // =====================================================================
 
 // Inventory tabs and the item groups (data/items.js `group`) each one holds.
+// Tab order as in the old game (and Factorio): Logistics, Production, Intermediate Products.
+// Intermediate Products is still the tab open at the start.
 const TABS = [
-    { name: 'Intermediate Products', groups: ['i3', 'i5'] },
-    { name: 'Production', groups: ['p2', 'p3', 'p4'] },   // p2: Boiler, Steam Engine (stage 8.1)
     { name: 'Logistics', groups: ['l2', 'l3', 'l4'] },    // l4: Pipe (stage 8.1)
+    { name: 'Production', groups: ['p2', 'p3', 'p4'] },   // p2: Boiler, Steam Engine (stage 8.1)
+    { name: 'Intermediate Products', groups: ['i3', 'i5'] },
 ];
-const ALL_GROUPS = TABS.flatMap(t => t.groups);
+// Stock lists items in this order (unchanged by the tab order): intermediates, then production, then logistics.
+const ALL_GROUPS = ['i3', 'i5', 'p2', 'p3', 'p4', 'l2', 'l3', 'l4'];
 
 // Which groups the player can see yet (the same research gates as before 3c).
 const visibleGroups = (research) => ({
@@ -49,20 +54,45 @@ const NO_INCOMING = {};
 // ---------------------------------------------------------------------
 // Stock: one tile per item you have unlocked
 // ---------------------------------------------------------------------
-const StockTile = ({ name, data, limit, incoming, debug }) => (
-    <div className="stock-item" title={name}>
-        <img src={getImage(name)} alt={name} className="ingredient-image" />
-        <div className="ingredient-count">
-            {Math.max(0, data.count)} / {limit} {debug && incoming !== 0 && `(${incoming})`}
-        </div>
-        {data.idleCount !== undefined && (
-            <div className="stock-idle muted">
-                {data.idleCount > 0 && `${data.idleCount} idle`}
-                {data.idleCount === 0 && data.count > 0 && 'all in use'}
+const StockTile = ({ name, data, limit, incoming, debug }) => {
+    const dispatch = useDispatch();
+    const reserve = useSelector(state => reserveOf(state, name));
+    const [editing, setEditing] = useState(false);
+    const change = (amount) => dispatch(changeReserve({ itemName: name, amount }));
+
+    return (
+        <div className="stock-item" title={name}>
+            {/* Minimum: inserters only take what is above it (user's request, 2026-12-16) */}
+            <button
+                className={`reserve-toggle ${reserve > 0 ? 'set' : ''}`}
+                aria-label={`Minimum for ${name}`}
+                aria-expanded={editing}
+                title={reserve > 0 ? `Inserters keep at least ${reserve} ${name} for you` : `Set a minimum of ${name} that inserters won't take`}
+                onClick={() => setEditing(open => !open)}
+            >
+                🔒{reserve > 0 && <span className="reserve-amount">{reserve}</span>}
+            </button>
+            <img src={getImage(name)} alt={name} className="ingredient-image" />
+            <div className="ingredient-count">
+                {Math.max(0, data.count)} / {limit} {debug && incoming !== 0 && `(${incoming})`}
             </div>
-        )}
-    </div>
-);
+            {data.idleCount !== undefined && (
+                <div className="stock-idle muted">
+                    {data.idleCount > 0 && `${data.idleCount} idle`}
+                    {data.idleCount === 0 && data.count > 0 && 'all in use'}
+                </div>
+            )}
+            {editing && (
+                <div className="reserve-editor">
+                    <span className="muted">Keep</span>
+                    <button aria-label={`Lower minimum for ${name}`} onClick={() => change(-RESERVE_STEP)} disabled={reserve === 0}>−</button>
+                    <span aria-label={`Minimum ${name}`}>{reserve}</span>
+                    <button aria-label={`Raise minimum for ${name}`} onClick={() => change(RESERVE_STEP)}>+</button>
+                </div>
+            )}
+        </div>
+    );
+};
 
 // ---------------------------------------------------------------------
 // Craft: one button per recipe, with have/need for each ingredient

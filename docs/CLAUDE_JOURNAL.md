@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-15 |
-| **Current phase** | Phase 8 (D26): **8.0–8.4 done.** Next: 8.5 pipes (gate question Q8.12). |
+| **Current phase** | Phase 8 (D26): **8.0–8.5 done.** Next: 8.6 power network and the Power screen (gate question Q8.2). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **203/203 pass**. The dev server compiles. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **220/220 pass**. The dev server compiles. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Stage 8.4 (Power site: Boilers + Steam Engines, boiler fuel). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.4. Then 8.5: ask Q8.12 (Pipes per connection), then pipes as the first attachment, so a power site's boilers can draw water.
+| **Uncommitted work** | Stage 8.5 (Pipe Lanes, the attachments slice), the Craft tab order, research unlock sync on load, the Pipe Lane sprite key, and stock minimums. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.5 (and may map the Pipe Lane sprite, D10). Then 8.6: ask Q8.2, then the power balance (tick step 3), the ⚡ gauge and the Power screen.
 
 ---
 
@@ -120,9 +120,9 @@ Still open, each asked at its stage:
 | 8.2 | ✅ **Q8.9** *(answered 2026-12-15: two steps. `boiler` reveals `water`; `water` unlocks Water + Offshore Pump.)* What becomes of the `water` research ("Pump water", 40 Stone), now that `boiler` unlocks Water? Remove it, or repurpose it (e.g. it unlocks the Offshore Pump)? |
 | 8.3 | ✅ **Q8.10** *(answered 2026-12-15: neither; and no pump cap)* Do offshore pumps need power or fuel? (Factorio: neither.) |
 | 8.4 | ✅ **Q8.11** *(answered 2026-12-15: 10 of each type; boiler fuel 10 per boiler)* Does the site machine cap (10) count Boilers + Steam Engines together, or each type separately? |
-| 8.5 | **Q8.12** How many Pipes connect the Water patch to a site? |
+| 8.5 | ✅ **Q8.12** *(answered 2026-12-16: 1 Pipe Lane = 100 Pipes per Power site; per site; no throughput cap)* How many Pipes connect the Water patch to a site? |
 | 8.6 | **Q8.2** With too little power, do machines slow in proportion (Factorio) or stop? |
-| 8.7 | **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection (~20?). **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
+| 8.7 | **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection *(user, 2026-12-16: **50**, as a lane like Pipe Lane; upgraded poles lower it)*. **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
 | 8.8 | **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
 | 8.9 | **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
 | 8.10 | **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
@@ -204,6 +204,86 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-16: Craft tab order restored; stage 8.5 design questions
+**Intent.** The user reported that restyle 3c had changed the Craft tab order. Restore the original order. Then start 8.5.
+
+**Outcome (tabs).**
+- `Inventory.jsx` `TABS` is now **Logistics, Production, Intermediate Products**: the pre-3c order (`git show 827e571^`) and Factorio's.
+- Intermediate Products is still the tab open at the start, as it was before.
+- The Stock order is unchanged (`ALL_GROUPS` is now its own list).
+- An App test checks the order. 203/203, ESLint clean.
+
+**Stage 8.5 answers so far (pop-up, 2026-12-16):**
+- **Q8.12:** a connection takes **50 pipes**, like a Belt Lane's 50 belts. **Poles are also 50** (this corrects the earlier "~20").
+- Base size will raise these costs (8.9). Upgraded poles will lower the pole requirement.
+- The user proposes a **"pipe bus"**: a crafted lane item akin to the Belt Lane, using the underground-pipe sprite.
+- Attached items use the **idle pool**. The Boiler glow while ready with no demand is **amber**, with the tooltip "Ready: no power demand yet".
+- Open design questions (item name, how the requirement grows, per-site versus shared bus, throughput) were put to the user before any 8.5 code.
+
+### 2026-12-16: Stock minimums (keep Wood for repairs)
+**Intent.** The user found that inserters take Wood faster than they can keep enough to repair the Hammer. They asked for a way to protect stock. This is a deviation from the stage plan, made at the user's request and included in the 8.5 commit.
+- Answers (pop-up): a **minimum** per item, not an all-or-nothing lock.
+- It is respected by **inserters feeding machines** and **Burner Inserters refuelling themselves**. Hand crafting, hand-loading and repairs ignore it.
+- Set with a **stepper in steps of 5**, **saved** with the game.
+
+**Outcome.**
+- New saved `reserves` slice (`{ Wood: 10 }`; 0 removes the entry; `RESERVE_STEP = 5`).
+- `insertersThunks`: `spareForAutomation(state, item)` = count − minimum. It is used by `chooseLoad`'s carry and by the self-refuel choice.
+- `Inventory.jsx` Stock tile: a 🔒 in the corner (faint, brightening on hover; orange with the amount once set). It opens a "Keep − n +" stepper. `App.css` styles.
+- `reserves.test.js`: 7 tests covering feeding, self-refuel, no minimum, hand-loading and a Hammer repair still using protected Wood, saves, and the UI. **220/220**, ESLint clean. Headless screenshot taken (server stopped by PID, temp files deleted).
+- Why this is good practice: automation games separate *the player's stock* from *what machines may draw on*. Factorio does this with requests and limits. Putting the rule in the one place inserters ask "how much can I take?" means every inserter obeys it, with no special cases.
+
+### 2026-12-16: Pipe Lane sprite key
+- The user mapped `pipe_to_ground.png` as `pipeLane` under the key "Underground Pipe Line". `getImage` looks sprites up by item name, so the placeholder showed instead.
+- Claude challenged renaming the item. The user chose to **fix the key**: `"Pipe Lane": pipeLane` in `images.js`. The variable name was already fine.
+- A test checks that every lane item has a real sprite. All tests pass, ESLint clean.
+
+### 2026-12-16: Fix: new research unlocks reach old saves
+**Intent.** The user couldn't see the Pipe Lane in Stock or Craft. Cause: their save had already researched "Pump water". Effects only run when research completes, so proposal 3's new `unlock: 'Pipe Lane'` never ran in that save.
+
+**Outcome.**
+- New pure function `features/research/syncUnlocks.js` `syncResearchUnlocks(state)`. `loadSave` runs it after `mergeSaved`.
+- For every finished research it re-applies the **idempotent** effects (`unlock`, `unlockTool`, `reveal` plus its `onReveal`). Stacking effects (`addStorage`, `mineTime`) are never repeated.
+- This covers any future data change that adds an unlock to existing research.
+- 1 persistence test (an old save gains Pipe Lane; storage is not added twice). 212/212, ESLint clean.
+- Why this is good practice: definitions belong to the game, not the save (ARCHITECTURE §5). Re-deriving them on load is what makes data updates reach players who are already past that point. Re-running only effects that can't stack keeps it safe.
+
+### 2026-12-16: Stage 8.5 Pipe Lanes (the first attachment)
+**Intent.** Pipe Lanes connect a Power site to the Water patch. Design answers (pop-up):
+- the item is named **Pipe Lane** (Factorio's "Pipe to Ground" stays free);
+- base growth means **more lanes**;
+- **per site**;
+- **no throughput cap**.
+
+Files: data (by proposal), a new `features/attachments/`, `sitesThunks.js`, `Site.jsx`, `inventory.js`, `planner.js`, `selectors.js`, `store.js`, `persistence.js`, and tests.
+
+**Outcome.** D25 proposal log:
+
+| # | Change | File | Answer |
+|---|---|---|---|
+| 1 | The user added `Pipe Lane` themselves (cost **100 Pipe**, craft 10 s, **max 4**, `isBelt`, `beltOf: "Pipe"`). Review: `isBelt` would have put it on the belt bus with an undefined speed. Revised to `isPipeLane: true, max: 4` (no `beltOf`) | `items.js` | Accept |
+| 2 | Slice entry `Pipe Lane: { count: 0, unlocked: testMode, idleCount: 0 }` after Pipe (prevents an F15-style crash) | `ingredientsSlice.js` | Accept |
+| 3 | `water` ("Pump water") also unlocks Pipe Lane | `research.js` | Accept ("Pump water") |
+| 4 | `BASE_PIPE_LANES_PER_POWER_SITE = 1`, read through `selectPipeLanesNeeded` | `sites.js` | Accept |
+
+- **Q8.12 answered:** a connection is 1 Pipe Lane = 100 Pipes (this replaces the earlier "50 pipes").
+- **Poles:** 50 per connection, later as a pole lane (Q8.14); upgraded poles lower the requirement, like the lane tiers. The user corrected the earlier "~20".
+- **Code:**
+  - `inventory.js` `hasIdlePool(name)` (machines, Belt Lanes, Pipe Lanes) is used by `changeInventory` and `planner.usableCount`;
+  - `getStorageLimit` applies `max` to `isPipeLane`;
+  - `BELT_TYPES` is still `isBelt` only.
+- **New `attachments` slice** (`state['site:1'] = { 'Pipe Lane': 1 }`, saved, an old save loads `{}`) and `attachmentsThunks`:
+  - `attachPipeLane` / `detachPipeLane` (idle pool; Power sites only; no more than needed: "This site already has the 1 Pipe Lane it needs.");
+  - `isPiped` and `hasWater` (piped **and** at least one pump).
+- **Boiler glow:** `fuelReq` → `inputReq` (no water) → **`outputFull` amber, "Ready: no power demand yet."** (`powerSiteNote` explains which part is missing).
+- Repurpose now also requires the Pipe Lanes removed. `Site.jsx` gets a "Water connection" stepper (x / 1, idle).
+- Sprite: Pipe Lane uses the placeholder until the user maps the underground-pipe image in `images.js` (D10).
+- **Watch for 8.9:** `max: 4` caps Pipe Lanes owned in total, so with 1 lane per site that's 4 Power sites, and 2 once expansion needs 2 lanes per site.
+- Verified:
+  - new `pipeLanes.test.js` (8 tests, including the 8.5 acceptance and that the item is not a belt), plus the golden research table and alert texts updated;
+  - **211/211**, ESLint clean;
+  - headless screenshot of a piped, pumped, fuelled site (amber; server stopped by PID, temp files deleted).
 
 ### 2026-12-15: Stage 8.4 power site
 **Intent.** Make the "Power" purpose real: a site holding Boilers (`machines`, `machineType: 'Boiler'`) **and** Steam Engines (a new `engines` count).

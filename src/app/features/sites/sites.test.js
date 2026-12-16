@@ -325,7 +325,7 @@ describe('banking and repurposing', () => {
     store.dispatch(simulateTicks(65));
 
     store.dispatch(repurposeSite(1));
-    expect(lastAlert(store)).toBe('Remove every machine and inserter from this site first.');
+    expect(lastAlert(store)).toBe('Remove every machine, inserter and Pipe Lane from this site first.');
     store.dispatch(removeMachineFromSite(1));
     store.dispatch(repurposeSite(1));
     expect(lastAlert(store)).toBe('Bank this site\'s output before repurposing it.');

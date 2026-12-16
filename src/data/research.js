@@ -73,7 +73,7 @@ export const RESEARCH_DEFS = {
                effects: [],   // gap (D17): no effect yet (Electric Drill, Phase 8 stage 8.7)
                visibleWhen: [{ patchSizeAtMost: ['Coal', 344850] }] },
     water: { cost: { Stone: 40 }, title: 'Pump water', desc: 'We need water for our boilers...',
-               effects: [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }] },   // revealed by 'boiler' (Q8.9, 2026-12-15)
+               effects: [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }, { unlock: 'Pipe Lane' }] },   // revealed by 'boiler' (Q8.9, 2026-12-15)
     inserters2: { cost: { "Copper Ore": 30 }, title: 'Electric Inserters', desc: 'The standard inserter. You will grow to love them.',
                effects: [] },   // gap (D17): no effect, and never revealed
     redPack: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',

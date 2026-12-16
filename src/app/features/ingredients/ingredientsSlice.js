@@ -15,6 +15,7 @@ export const ingredientsSlice = createSlice({
         "Fast Inserter":          { count: 0, unlocked: testMode, idleCount: 0 },
         "Stack Inserter":         { count: 0, unlocked: testMode, idleCount: 0 },
         "Pipe":                   { count: 0, unlocked: testMode },
+        "Pipe Lane":              { count: 0, unlocked: testMode, idleCount: 0 },
         "Boiler":                 { count: 0, unlocked: testMode, idleCount: 0 },
         "Steam Engine":           { count: 0, unlocked: testMode, idleCount: 0 },
         "Burner Drill":           { count: 0, unlocked: testMode, idleCount: 0 },

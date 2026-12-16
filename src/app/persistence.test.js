@@ -100,3 +100,21 @@ test('wipeSave deletes the save, reloads, and stops the close-tab save re-creati
   saveGame(store, storage);        // e.g. the 'pagehide' save firing during the reload
   expect(storage.getItem(SAVE_KEY)).toBeNull();
 });
+
+test('unlocks added to finished research reach old saves on load (Pipe Lane, 8.5), but stacking effects are not repeated', () => {
+  const storage = fakeStorage();
+  const store = makeStore();
+  // An old save: "Pump water" and "Wooden Crates" researched before Pipe Lane existed in its effects
+  store.dispatch({ type: 'unlockables/unlockItem', payload: 'water' });
+  store.dispatch({ type: 'unlockables/unlockItem', payload: 'storage1' });
+  // Written directly: an earlier test's wipeSave turns saveGame off for this file
+  const state = serialize(store.getState());
+  expect(state.ingredients['Pipe Lane'].unlocked).toBe(false);
+  storage.setItem(SAVE_KEY, JSON.stringify({ saveVersion: SAVE_VERSION, savedAt: 0, state }));
+
+  const loaded = loadSave(initialState(), storage);
+  expect(loaded.ingredients['Pipe Lane'].unlocked).toBe(true);
+  expect(loaded.ingredients['Offshore Pump'].unlocked).toBe(true);
+  expect(loaded.ores['Water'].unlocked).toBe(true);
+  expect(loaded.storage).toEqual(store.getState().storage);   // addStorage is not applied again
+});

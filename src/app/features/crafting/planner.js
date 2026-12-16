@@ -20,6 +20,7 @@
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 import { TOOL_DEFS } from '../../../data/tools';
 import { getStorageLimit } from '../../selectors';
+import { hasIdlePool } from '../../inventory';
 
 const add = (map, name, amount) => { map[name] = (map[name] || 0) + amount; };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -33,7 +34,7 @@ export const usableCount = (state, name) => {
     if (ORE_DEFS[name]) return state.ores[name]?.count || 0;
     const ing = state.ingredients[name];
     if (!ing) return 0;
-    return (INGREDIENT_DEFS[name]?.isMachine || INGREDIENT_DEFS[name]?.isBelt) ? (ing.idleCount || 0) : ing.count;
+    return hasIdlePool(name) ? (ing.idleCount || 0) : ing.count;
 };
 
 // Plan ONE unit of `product` on top of the running batch plan `p` (mutated).

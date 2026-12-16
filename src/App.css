@@ -947,6 +947,50 @@ button:not(:disabled):hover {
 }
 
 .stock-item .ingredient-count { margin-top: 3px; font-size: 12px; }
+
+/* Stock minimum (inserters won't take below it): a small lock in the tile's corner.
+   Faint until set; set minimums show in the accent colour with their amount. */
+.stock-item { position: relative; }
+
+.reserve-toggle {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  opacity: 0.35;
+  cursor: pointer;
+}
+
+.stock-item:hover .reserve-toggle,
+.reserve-toggle:focus-visible { opacity: 0.8; }
+
+.reserve-toggle.set {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.reserve-amount { margin-left: 1px; font-weight: 600; }
+
+.reserve-editor {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.reserve-editor button {
+  padding: 0 5px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
 .stock-idle { font-size: 11px; }
 
 .craft-grid {

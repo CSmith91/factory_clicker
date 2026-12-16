@@ -185,12 +185,12 @@ fuel burned  = output / 1000 MJ per second (boilers are 100% efficient)
 ### Attachments (Phase 8, D26; replaces the belt bus in stage 8.8)
 One shape for everything bolted onto a patch or site:
 ```js
-state.attachments['site:2'] = { Inserter: 2, Pipe: 10, 'Small Electric Pole': 20 }
+state.attachments['site:2'] = { 'Pipe Lane': 1 }   // built in 8.5; poles (8.7) and belts (8.8) join it
 state.attachments['patch:Stone'] = { 'Belt Lane': 1 }
 ```
 - **Inserters** feed machines from the inventory. They exist today, in their own slice, and will move here.
 - **Belts** carry the bank to the inventory.
-- **Pipes** connect to the water network.
+- **Pipe Lanes** (8.5) connect a Power site to the Water patch: 1 lane (100 Pipes) per site, from the idle pool. A crafted "lane" item, like the Belt Lane, so one connection = one count.
 - **Poles** connect to the power network.
 - A connection works only with its **required count** (Q8.12, Q8.14, Q8.15). The requirement grows with base expansion, and an expansion breaks connections until they are topped up (stage 8.9).
 

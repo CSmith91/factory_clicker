@@ -116,7 +116,7 @@ test('removing a boiler refunds fuel over the new limit (D18); repurposing needs
   expect(store.getState().ores.Wood.count).toBe(10);
 
   store.dispatch(repurposeSite(1));
-  expect(lastAlert(store)).toBe('Remove every machine and inserter from this site first.');
+  expect(lastAlert(store)).toBe('Remove every machine, inserter and Pipe Lane from this site first.');
   store.dispatch(removeEngineFromSite(1));
   store.dispatch(repurposeSite(1));
   expect(site1(store)).toMatchObject({ status: 'empty', purpose: null, engines: 0 });

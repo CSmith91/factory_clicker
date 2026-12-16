@@ -34,6 +34,12 @@ export const BUFFER_PER_MACHINE = 10;
 // 0.2 × 10 per machine = 2 per machine. Hand-loading can still fill to 100%.
 export const INSERTER_FILL_FRACTION = 0.2;
 
+// Pipe Lanes a Power site needs attached to take water from the
+// Water patch (Q8.12, 2026-12-16). One lane = 100 Pipes. Base
+// expansion raises this in stage 8.9; read it through
+// selectPipeLanesNeeded (src/app/selectors.js), never directly.
+export const BASE_PIPE_LANES_PER_POWER_SITE = 1;
+
 // Once no site is blocked, the Wood patch returns as "Find Wood", taking this many
 // times as long as the old "Get Wood" (D7).
 export const FIND_WOOD_TIME_MULTIPLIER = 2;
