@@ -20,7 +20,6 @@ import AudioPlayer from './Components/AudioPlayer';
 import RepairTools from './Components/RepairTools';
 import Debug from './Components/Debug';
 import Sites from './Components/Sites'
-import Bus from './Components/Bus'
 import ResetGameButton from './Components/ResetGameButton'
 
 // Extras imported
@@ -66,14 +65,13 @@ function App() {
                     <PowerScreen />
                 </div>
 
-                {/* Three columns: patches | sites and bus | inventory with tools (3b, D24) */}
+                {/* Three columns: patches | sites | inventory with tools (3b, D24) */}
                 <div className="columns">
                     <div className='section section-patches'>
                         <Patches />
                     </div>
                     <div className='section section-sectors'>
                         <Sites />
-                        <Bus />
                     </div>
                     <div className='section section-inventory'>
                         <Inventory />

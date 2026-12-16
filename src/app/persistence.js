@@ -10,15 +10,16 @@
 // =====================================================================
 
 import { syncResearchUnlocks } from './features/research/syncUnlocks';
+import { ORE_DEFS } from '../data/items';
 
 export const SAVE_KEY = 'factory-clicker-save';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
 
 // Which slices are saved. Not saved: debug and notifications (UI-only).
 // The craft queue IS saved (since version 2): its jobs already hold the resources
 // they took, so dropping the queue on reload would destroy those resources.
-const SAVED_SLICES = ['game', 'ores', 'ingredients', 'unlockables', 'tools', 'storage', 'patches', 'craftQueue', 'modifiers', 'sites', 'drills', 'inserters', 'bus', 'pumps', 'attachments', 'reserves'];
+const SAVED_SLICES = ['game', 'ores', 'ingredients', 'unlockables', 'tools', 'storage', 'patches', 'craftQueue', 'modifiers', 'sites', 'drills', 'inserters', 'pumps', 'attachments', 'reserves'];
 
 // migrations[n] turns a version n-1 save into a version n save.
 // They must be pure: take the old saved state, return the new one.
@@ -38,6 +39,28 @@ export const migrations = {
         ores: stripTempCount(state.ores),
         ingredients: stripTempCount(state.ingredients),
     }),
+    // v3 (stage 8.8): the 8-lane bus is retired; Belt Lanes are now attachments.
+    // Every belt on a lane goes back to its idle pool, and an item mid-trip is
+    // delivered to the inventory, so nothing is lost. Lane clearing is gone (OQ4).
+    3: (state) => {
+        const { bus, ...rest } = state;
+        if (!Array.isArray(bus?.lanes)) return rest;
+        const ores = { ...rest.ores };
+        const ingredients = { ...rest.ingredients };
+        for (const lane of bus.lanes) {
+            if (lane.belt) {
+                const item = ingredients[lane.belt] || {};
+                ingredients[lane.belt] = { ...item, idleCount: (item.idleCount || 0) + 1 };
+            }
+            const carried = lane.trip?.item;
+            if (carried) {
+                const group = ORE_DEFS[carried] ? ores : ingredients;
+                const item = group[carried] || {};
+                group[carried] = { ...item, count: (item.count || 0) + 1 };
+            }
+        }
+        return { ...rest, ores, ingredients };
+    },
 };
 
 let saveDisabled = false; // set by wipeSave so the close-tab save doesn't immediately re-save

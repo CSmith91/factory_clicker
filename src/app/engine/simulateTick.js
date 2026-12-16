@@ -14,7 +14,7 @@ import { checkResearchVisibility } from '../features/research/researchThunks';
 import { advanceTreeClearing, advanceSites } from '../features/sites/sitesThunks';
 import { advanceDrills } from '../features/drills/drillsThunks';
 import { advanceInserters } from '../features/inserters/insertersThunks';
-import { advanceBus } from '../features/bus/busThunks';
+import { advanceBelts } from '../features/belts/beltsThunks';
 import { advancePower } from '../features/power/powerThunks';
 
 export const simulateTick = () => (dispatch, getState) => {
@@ -40,8 +40,8 @@ export const simulateTick = () => (dispatch, getState) => {
     // 5. Machines: every site runs machineStep (furnaces), and every patch its drills
     dispatch(advanceSites());
     dispatch(advanceDrills());
-    // 6. Belts: each bus lane carries from its origin bank to the inventory
-    dispatch(advanceBus());
+    // 6. Belts: Belt Lanes attached to a patch or site carry its bank to the inventory (stage 8.8)
+    dispatch(advanceBelts());
     // 7. Unlock checks: reveal research whose visibleWhen conditions now hold
     dispatch(checkResearchVisibility());
 

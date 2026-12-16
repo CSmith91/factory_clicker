@@ -4,6 +4,7 @@ import OreButton from './OreButton';
 import PatchDrills from './PatchDrills';
 import PatchPumps from './PatchPumps';
 import PowerConnection from './PowerConnection';
+import BeltConnection from './BeltConnection';
 import { getImage } from './Images/images';
 import { useUiPref } from '../hooks/useUiPref';
 
@@ -115,6 +116,7 @@ const PatchCard = ({ ore }) => {
             </div>
             {oreData.canDrill && <PatchDrills ore={ore} />}
             {oreData.canDrill && <PowerConnection loc={`patch:${ore}`} />}
+            {oreData.canBus && <BeltConnection loc={`patch:${ore}`} />}
             {isFluid && <PatchPumps fluid={ore} />}
         </div>
     );

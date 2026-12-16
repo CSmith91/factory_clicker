@@ -9,6 +9,7 @@ import { treesForSite } from '../data/sites';
 import { fillFraction } from './progress';
 import Inserters from './Inserters';
 import PowerConnection from './PowerConnection';
+import BeltConnection from './BeltConnection';
 import { siteKey } from '../app/features/inserters/locations';
 import { showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
 import { Stepper, SlotRow, IconPicker } from './MachineControls';
@@ -208,6 +209,7 @@ const FurnaceSite = ({ site }) => {
 
             <Inserters loc={siteKey(site.id)} />
             <PowerConnection loc={siteKey(site.id)} />
+            <BeltConnection loc={siteKey(site.id)} />
 
             {site.recipeId && (
                 <progress className="machine-progress" max={1} value={progress} aria-label={`Site ${site.id} progress`} />

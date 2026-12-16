@@ -33,6 +33,7 @@ Factory Clicker is an incremental (clicker) game that pays tribute to **Factorio
   - Before adding one, Claude **halts coding** and asks the user in a pop-up, offering a **written alternative** (e.g. "Power" instead of ⚡). The user reviews it and decides.
   - Emojis Claude finds already in the UI are reported with a written alternative, not silently kept or changed.
 - **Sprites (D10).** Missing sprites get the default placeholder icon. Never source, extract or add sprite files. The user wires real sprites in by hand and is responsible for them.
+- **Sprite mapping report (D29).** When something has no image (or a mapping isn't confirmed working), tell the user: **what** key needs mapping (the exact item name), **where** (`src/Components/Images/images.js`: the `import` and the `images` entry), the **convention** in use (snake_case PNG in `src/Components/Images/`, camelCase import, key = item name in `src/data/items.js`), and **how to rename** (key must match `items.js`; file name and import change together). Details: journal protocol step 4.
 - **Never invent a gameplay mechanic or number.** Ask the user.
 - **Branches (D1).** Never touch `main` or deploy (`npm run build` goes to the live site) unless the user asks. Work happens on feature branches. `power` is the current Redux branch.
 - **Claude NEVER commits or pushes (D12), even if asked to in passing.** At each milestone, Claude *prompts* the user to commit: it says what changed and suggests a commit message, and the user reviews the diff and commits it themselves.

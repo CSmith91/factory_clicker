@@ -13,11 +13,11 @@ import modifiersReducer from './features/modifiers/modifiersSlice'
 import sitesReducer from './features/sites/sitesSlice'
 import drillsReducer from './features/drills/drillsSlice'
 import insertersReducer from './features/inserters/insertersSlice'
-import busReducer from './features/bus/busSlice'
 import pumpsReducer from './features/pumps/pumpsSlice'
 import attachmentsReducer from './features/attachments/attachmentsSlice'
 import reservesReducer from './features/reserves/reservesSlice'
 import powerReducer from './features/power/powerSlice'
+import beltsReducer from './features/belts/beltsSlice'
 import { loadSave } from './persistence';
 
 export const rootReducer = combineReducers({
@@ -35,11 +35,11 @@ export const rootReducer = combineReducers({
     sites: sitesReducer,
     drills: drillsReducer,
     inserters: insertersReducer,
-    bus: busReducer,
     pumps: pumpsReducer,
     attachments: attachmentsReducer,
     reserves: reservesReducer,
-    power: powerReducer   // not saved: recomputed every tick
+    power: powerReducer,  // not saved: recomputed every tick
+    belts: beltsReducer   // not saved: part-carried items (stage 8.8)
 });
 
 // Factory so tests can create a fresh, isolated store (optionally from a given state)

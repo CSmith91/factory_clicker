@@ -29,7 +29,7 @@ import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap }
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
-import { hasWater, isPiped, attachedCount, PIPE_LANE, POLE_LANE_ITEM } from '../attachments/attachmentsThunks';
+import { hasWater, isPiped } from '../attachments/attachmentsThunks';
 import { defOf, FUELS, fuelToBurn as firstFuel, loadedFuel, slotTakenAlert } from '../machines/common';
 
 export { FUELS };   // the Site UI imports it from here
@@ -155,8 +155,7 @@ export const repurposeSite = (siteId) => (dispatch, getState) => {
     if (!site || site.status !== 'active') return;
     const inserters = getState().inserters[`site:${siteId}`] || {};
     if (site.machines > 0 || (site.engines || 0) > 0 || Object.values(inserters).some(group => group.count > 0)
-        || attachedCount(getState(), `site:${siteId}`, PIPE_LANE) > 0
-        || attachedCount(getState(), `site:${siteId}`, POLE_LANE_ITEM) > 0) {
+        || Object.values(getState().attachments[`site:${siteId}`] || {}).some(n => n > 0)) {
         dispatch(addAlert('Remove every machine, inserter and lane from this site first.'));
         return;
     }

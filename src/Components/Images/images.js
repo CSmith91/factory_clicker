@@ -35,11 +35,13 @@ import steamEngine from './steam_engine.png'
 import pipe from './pipe.png'
 import offshorePump from './offshore_pump.png'
 import steam from './steam.png'
+import smallElectricPole from './small_electric_pole.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
 import beltLane3 from './express_underground_belt.png'
 import pipeLane from './pipe_to_ground.png'
+import poleLane1 from './power_switch.png'
 // scenery (not items)
 import tree from './tree.png'
 import landfill from './landfill.png'
@@ -89,12 +91,14 @@ const images = {
     "Electronic Circuit": chip1,
     "Advanced Circuit": chip2,
     'Steam': steam,
+    'Small Electric Pole': smallElectricPole,
 
     // Networks
     "Belt Lane": beltLane1,
     "Fast Belt Lane": beltLane2,
     "Express Belt Lane": beltLane3,
     "Pipe Lane": pipeLane,
+    'Pole Lane': poleLane1,
 
     // Menu Items
     "Logistics": group1,

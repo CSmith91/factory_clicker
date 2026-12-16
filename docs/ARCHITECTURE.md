@@ -46,7 +46,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 3. **Power** (Phase 8, D20): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch. Priority (D21): own fuel, then the machine's single fuel slot (the loaded fuel, or the best fuel in stock), then input. They fill only to `INSERTER_FILL_FRACTION` (20%) of the limit, leaving the rest in the inventory.
 5. **Machines**: run `machineStep` for every active site (`advanceSites`) and `drillStep` for every patch drill (`advanceDrills`).
-6. **Belts** (Phase 7c, built: `advanceBus`): each bus lane carries one item at a time from its origin bank (a patch or a site's output) into the inventory, at `beltSpeed` items per second.
+6. **Belts** (stage 8.8, built: `advanceBelts`): the Belt Lanes attached to each patch or site carry its bank into the inventory at the sum of their `beltSpeed`s (items per second).
 7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
 8. `tickCount += 1`.
 
@@ -96,14 +96,13 @@ state.inserters['patch:Stone']['Burner Inserter'] = { count: 1, fuel: { Wood: 0.
 - `state.inserters[location][type] = { count, fuel, swing }`, where location is `site:<id>` or `patch:<ore>`.
 - `features/inserters/locations.js` is the only code that knows what a location holds (`feedTarget`) and how to fill it (`deliver`). A new kind of location (a lab in Phase 9, an assembler in Phase 10) is one more branch there.
 
-### Belt bus (Phase 7c, built; to be replaced by belt attachments in stage 8.8)
+### Belts (stage 8.8; the Phase 7c bus is retired)
 ```js
-state.bus.lanes[0] = { no: 1, unlocked: true, clear: true, belt: 'Belt Lane',
-                       origin: 'patch:Stone',            // or 'site:2'
-                       trip: { item: 'Stone', progress: 0.4 },   // already out of its bank
-                       carry: 0 }                         // leftover progress, so the rate is exact
+state.attachments['patch:Stone'] = { 'Belt Lane': 2, 'Fast Belt Lane': 1 }   // saved: 7.5 items/s
+state.belts.progress['patch:Stone'] = 0.4                                    // NOT saved: part of the next item
 ```
-- The lanes' costs and gains are in `src/data/bus.js`. Each lane's speed is `beltSpeed` of the Belt Lane's `beltOf` belt.
+- `features/belts/beltsThunks.js`. Lanes stack: rate = Σ count × `beltSpeed` of the lane's `beltOf` belt. Where: patches whose ore has `canBus`, and furnace sites (assemblers in Phase 10).
+- Save v3 migrates old `bus.lanes`: belts back to the idle pool, items mid-trip delivered.
 
 ### Recipe (static)
 ```js
@@ -190,10 +189,10 @@ state.attachments['site:2'] = { 'Pipe Lane': 1 }   // built in 8.5; poles (8.7) 
 state.attachments['patch:Stone'] = { 'Belt Lane': 1 }
 ```
 - **Inserters** feed machines from the inventory. They exist today, in their own slice, and will move here.
-- **Belts** carry the bank to the inventory.
+- **Belts** (8.8) carry the bank to the inventory. They **stack** for speed instead of having a required count (Q8.15, D28).
 - **Pipe Lanes** (8.5) connect a Power site to the Water patch: 1 lane (100 Pipes) per site, from the idle pool. A crafted "lane" item, like the Belt Lane, so one connection = one count.
 - **Poles** connect to the power network.
-- A connection works only with its **required count** (Q8.12, Q8.14, Q8.15). The requirement grows with base expansion, and an expansion breaks connections until they are topped up (stage 8.9).
+- Pipes and poles work only with their **required count** (Q8.12, Q8.14). The requirement grows with base expansion, and an expansion breaks connections until they are topped up (stage 8.9).
 
 ### Time of day (Phase 8.10)
 - `state.game.timeOfDay` in 0…1 (24h = 10 min = 12,000 ticks), advanced in `gameTick`, so it is saved and offline progress can replay it.
@@ -203,7 +202,7 @@ state.attachments['patch:Stone'] = { 'Belt Lane': 1 }
 ## 5. Saving (Phase 2)
 ```js
 localStorage['factory-clicker-save'] = JSON.stringify({
-  saveVersion: 2, savedAt: Date.now(), state: { /* only the changing slices */ } })
+  saveVersion: 3, savedAt: Date.now(), state: { /* only the changing slices */ } })
 // v2 (Phase 4): saves the craft queue; the migration removes `tempCount` from v1 saves.
 ```
 - **When:** every N seconds and on `beforeunload`.

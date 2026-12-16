@@ -328,7 +328,8 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 **Acceptance:** an electric drill on a pole-connected patch runs at `speed × satisfaction` (or stops, per Q8.2).
 
-### 8.8 Belts as attachments (bus overhaul)
+### 8.8 Belts as attachments (bus overhaul) ✅ (2026-12-16)
+> Belt Lanes attach to canBus patches and furnace sites from the idle pool and stack (each adds its belt's beltSpeed). Lane clearing and `data/bus.js` are gone (OQ4 closed, D28). Save v3 returns lane belts to the idle pool.
 - Retire the 8-lane bus. Belt Lane attachments on a patch or site carry its bank to the inventory (Q8.15).
 - A save migration returns lane belts to the idle pool.
 

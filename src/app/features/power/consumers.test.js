@@ -13,7 +13,7 @@ import { addInserter, inserterGroup } from '../inserters/insertersThunks';
 import { applyResearch } from '../research/researchThunks';
 import { chooseMachineType, chooseRecipe, addMachineToSite, repurposeSite } from '../sites/sitesThunks';
 import { attachPoleLane, detachPoleLane } from '../attachments/attachmentsThunks';
-import { BELT_TYPES } from '../bus/busThunks';
+import { BELT_TYPES } from '../belts/beltsThunks';
 import { changeTestLoad } from './powerSlice';
 import { isPowered, consumerDemand } from './consumers';
 import Patches from '../../../Components/Patches';

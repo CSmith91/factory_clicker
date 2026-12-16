@@ -12,7 +12,7 @@ import { unlock as unlockOre } from '../ores/oresSlice';
 import { unlockItem } from '../research/researchSlice';
 import { choosePower, addMachineToSite, loadSite, repurposeSite, siteStatus } from '../sites/sitesThunks';
 import { addPump } from '../pumps/pumpsThunks';
-import { BELT_TYPES } from '../bus/busThunks';
+import { BELT_TYPES } from '../belts/beltsThunks';
 import { attachPipeLane, detachPipeLane, isPiped, hasWater } from './attachmentsThunks';
 import Site from '../../../Components/Site';
 

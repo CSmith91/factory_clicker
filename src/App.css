@@ -8,7 +8,7 @@
 
   /* Surfaces, darkest to lightest */
   --bg: #282728;            /* the page */
-  --inset: #1e1d1e;         /* sunken panels: inventory, bus, inserters */
+  --inset: #1e1d1e;         /* sunken panels: inventory, inserters */
   --slot: #403e3f;          /* item slots, tiles */
   --slot-hover: #5b5859;    /* a slot under the mouse */
   --border: #4d4a4b;        /* panel outlines */
@@ -389,17 +389,6 @@ button:not(:disabled):hover {
   background: radial-gradient(circle, var(--full), var(--slot)); 
 }
 
-.bus-div {
-  background-color: var(--inset);
-  padding: 5px;
-  border-radius: 10px;
-  display: flex;
-  justify-content: center;  /* Center lanes within bus-div */
-  flex-wrap: wrap;
-  /* gap: 2px; */
-  align-items: center;
-}
-
 .inserters-div {
   background-color: var(--inset);
   padding: 5px 20px;
@@ -475,17 +464,9 @@ button:not(:disabled):hover {
   color: var(--text);
 }
 
-.bus-lane, .inserters-lane {
+.inserters-lane {
   border-radius: 10px;
   flex: 0 1 20px;
-  min-width: 32px;
-  text-align: center;
-  /* margin: 1px; */
-}
-
-.bus-lane-debug {
-  border-radius: 10px;
-  flex: 0 1 55px;
   min-width: 32px;
   text-align: center;
   /* margin: 1px; */
@@ -860,7 +841,7 @@ button:not(:disabled):hover {
 .power-sites th:first-child,
 .power-sites td:first-child { text-align: left; }
 
-/* Three columns: patches | sites and bus | inventory with tools */
+/* Three columns: patches | sites | inventory with tools */
 .columns {
   width: 100%;
   display: flex;
@@ -1149,7 +1130,7 @@ button:not(:disabled):hover {
 }
 
 /* ===================================================================
-   Tools & Repairs and the bus (restyle 3d, D24)
+   Tools & Repairs (restyle 3d, D24)
    =================================================================== */
 .tools {
   margin-top: 16px;
@@ -1195,19 +1176,3 @@ button:not(:disabled):hover {
 .condition-worn > div { background-color: var(--full); }
 .condition-bad > div { background-color: var(--problem); }
 
-.bus-div {
-  gap: 6px;
-  padding: 8px;
-}
-
-.bus-div .site-tile {
-  min-width: 110px;
-}
-
-.lane-locked {
-  opacity: 0.6;
-}
-
-.lane-origin {
-  font-size: 12px;
-}

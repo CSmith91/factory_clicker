@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-15 |
-| **Current phase** | Phase 8 (D26): **8.0–8.7 done.** Next: 8.8 belts as attachments (gate question Q8.15). |
+| **Last updated** | 2026-12-16 |
+| **Current phase** | Phase 8 (D26): **8.0–8.8 done.** Next: 8.9 expansion (gate question Q8.16). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **238/238 pass**. The dev server compiles. |
-| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and now the **belt bus**: every system of the live game. |
-| **Uncommitted work** | Stage 8.7 (poles, Pole Lanes, electric drills and inserters as consumers). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.7 (and may map the Small Electric Pole / Pole Lane sprites, D10). Then 8.8: ask Q8.15 (Belt Lanes per connection, carry rate), then retire the 8-lane bus with a save migration.
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **238/238 pass** (the 12 bus tests replaced by 12 belt tests). The dev server compiles. |
+| **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power and poles. |
+| **Uncommitted work** | Stage 8.8 (Belt Lanes as attachments, bus retired, save v3). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
+| **Next action** | User commits 8.8 (and may map the Small Electric Pole / Pole Lane sprites, D10). Then 8.9 Expansion: ask Q8.16 (what triggers an expansion; how requirements grow; the max-4 lane caps against more locations).
 
 ---
 
@@ -26,6 +26,12 @@
 2. **Write an Intent entry** in the session log. It says what will be done, why, which files will be touched, and includes a **"Why this is good practice"** note (D11). The same note goes in the reply to the user.
 3. **Ask the always-ask questions** (section 3). If a phase is starting, also ask its phase-gate questions (section 4).
 4. **Do the work.** Keep steps small, and leave the game compiling and playable after each one.
+   - **Sprite mapping report (D29):** whenever something new needs an image, or an image doesn't show (placeholder or error), tell the user in the reply, for each one:
+     1. **what** needs mapping: the exact item name used as the key (e.g. `'Pole Lane'`);
+     2. **where:** `src/Components/Images/images.js`: an `import` at the top (in its group: patches / ingredients / networks / scenery) and an entry in the `images` object;
+     3. **the convention in use:** PNG files in `src/Components/Images/`, named in snake_case after Factorio's sprite (`small_electric_pole.png`); the import variable is camelCase (`smallElectricPole`), or numbered per tier (`beltLane1`); the object key is the item's exact display name from `src/data/items.js`;
+     4. **how to rename:** the key must match the item name in `items.js` (renaming an item is a D25 proposal); the file name and import variable can be anything, but change both the file and its `import` line together.
+     If the user has mapped images, Claude checks they compile and resolve (no missing file, key matches an item) and reports the result. Claude still never sources sprites (D10).
    - **Data files (D25):** a change to `src/data/*.js` or a slice `initialState` is *proposed*, one per pop-up with a before/after preview (Accept / Reject / Change it). Only accepted changes are applied, and each is logged in the session entry.
 5. **Write an Outcome entry:** what changed, how it was verified, what is left over, and any new questions.
 6. **Update the status snapshot.**
@@ -123,7 +129,7 @@ Still open, each asked at its stage:
 | 8.5 | ✅ **Q8.12** *(answered 2026-12-16: 1 Pipe Lane = 100 Pipes per Power site; per site; no throughput cap)* How many Pipes connect the Water patch to a site? |
 | 8.6 | ✅ **Q8.2** *(answered 2026-12-16: slow in proportion; gauge = load on one scale, red over 100%)* With too little power, do machines slow in proportion (Factorio) or stop? |
 | 8.7 | ✅ *(answered 2026-12-16: first capacity; drill2/inserters2 as above; no grace; research 50 Wire + Factorio pole recipe)* **Q8.13** What counts as "a first successful power setup" (it reveals the Small Electric Pole research)? **Q8.14** Poles per connection *(user, 2026-12-16: **50**, as a lane like Pipe Lane; upgraded poles lower it)*. **Q8.8** Existing electric machines in old saves: is a grace period needed? **Q8.5** The effects of `drill2` and `inserters2`, and when `inserters2` becomes visible. |
-| 8.8 | **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
+| 8.8 | ✅ *(answered 2026-12-16, D28)* **Q8.15** Belt Lanes per connection, and the carry rate per Belt Lane. |
 | 8.9 | **Q8.16** What triggers a base expansion, and how do connection requirements grow? |
 | 8.10 | **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
   > **Why this is good practice:** asking each question at the stage that needs it keeps decisions close to the code they shape. Answers given months early tend to be forgotten or overtaken. The answered ones are logged with their reasons, so they don't get re-asked.
@@ -178,6 +184,8 @@ Still open, each asked at its stage:
 | D24 | 2026-12-14 | **Restyle step 3, split into 3a–3d.** (3a) Bank tiles become sunken slots (dark inset, beige border, orange on hover, amber when full). Each resource patch becomes a card with a coloured left edge per ore (UI colours only) and a header (icon, name, amount left), collapsible to a thumbnail: icon and bank count, click to bank, a glow while drills work, state remembered outside the game save. (3b) Research moves to its own screen (button, T key, a "ready" badge); Tools & Repairs moves under the Inventory; the page becomes 3 columns. (3c) Inventory split into Stock (all owned items, counts) beside a collapsible Craft panel (recipes by tab), and each craft tile lists its cost as have/need (red when short); craftable items appear in both. (3d) Remaining type sizes, buttons, bus. | User | Factorio-style separation (research screen, inventory beside the crafting grid, have/need tooltips) answers "can I craft this?" without clicking around. |
 | D25 | 2026-12-15 | **Data changes by proposal (amends D9).** Claude may edit `src/data/*.js` and slice `initialState` entries only by proposal: one change per AskUserQuestion pop-up with a before/after preview (Accept / Reject / Change it); only accepted changes are applied, one at a time, each logged in the journal. Never batched or silent; never relying on the editor's accept prompt (auto mode can skip it). Errors found outside a proposal are still only reported. | User | The user keeps control of the game's balance, which is their design, while the slow relay of "add it yourself in this format" is avoided. |
 | D27 | 2026-12-16 | **No emojis without review.** Claude never adds an emoji to the game, its UI text or tests on its own: it halts coding, asks in a pop-up, and offers a written alternative. The user decides. Existing emojis are reported with a written alternative. The user replaced the ⚡ gauge label with the word "Power" themselves. | User | Emojis render differently on each system and font, can clash with the Factorio look, and are read aloud oddly by screen readers. The user reviews each one like any other design choice. |
+| D28 | 2026-12-16 | Stage 8.8 answers. **Q8.15:** Belt Lanes **stack**: one connects a location, and each extra lane adds its belt's speed (no required count). The carry rate stays the `beltSpeed` of the lane's `beltOf` belt (1.875 / 3.75 / 5.625 items/s). **Lane clearing is dropped and OQ4 closed**; `src/data/bus.js` deleted (D25 proposal accepted). **Where:** any location with a bankable resource: ore patches with `canBus` (so not Wood or Water) and furnace sites; assemblers join in Phase 10; Power sites and Labs never. Save v3 returns every lane belt to the idle pool and delivers items mid-trip. | User | Belts carry at a rate, so more belts = faster is a real choice; one attachment model for pipes, poles and belts. |
+| D29 | 2026-12-16 | **Sprite mapping report.** If no image exists for something (or the user's mapping isn't confirmed to work), Claude tells the user what image needs mapping, where, the naming convention used, and where to change the naming (protocol step 4). | User | The user wires sprites by hand (D10), so they need the exact key, file and place, not a guess. |
 | D26 | 2026-12-15 | **Phase 8 restaged into 8.0–8.10** (see ROADMAP). (1) **Numbers:** Factorio's with the **pre-2.0.7 water ratio** (user's choice; current Factorio is 6 water → 60 steam): offshore pump 1200 water/s; boiler burns 1.8 MW, 60 water/s → 60 steam/s; steam engine 30 steam/s → up to 900 kW; **1 pump : 20 boilers : 40 engines**. Units: power kW, fuel MJ, fluids units/s; steam temperature dropped for now. (2) **Water tile:** live spare capacity /s (1200 × pumps − current draw), not clickable. (3) **Power section:** a top-bar ⚡ gauge (green/amber/red) next to Research; it or **P** opens a Power screen (generated, demand, satisfaction, boilers, engines, water); page stays 3 columns. (4) **Attachments:** belts, pipes and poles bolt onto patches and sites like inserters; the 8-lane bus is retired (with save migration); connections have required counts that grow with base expansion, which breaks connections until topped up. (5) **Night:** 24h = 10 min; at darkest only 30px around the mouse is visible, plus a "Softer nights" accessibility setting. (6) **Phases 9–11 unchanged**, they follow Phase 8. | User | One balance at the top of the tick makes "only burn what is needed" exact; one attachment model replaces three systems; the older water ratio keeps offshore pumps a real decision. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
@@ -199,12 +207,48 @@ Still open, each asked at its stage:
 - **OQ2** Data errors found (reported per D9, not fixed by Claude):
   - ~~In `ingredientsSlice.js`, "Express Transport Belt" costs `"Advanced Transport Belt"`~~. **Fixed by the user on 2026-12-13** (it now costs Fast Transport Belt; not yet committed).
   - In `ingredientsSlice.js`, "Plastic" costs `"Petroleum"`. Factorio calls it Petroleum Gas, and there is no Petroleum item in the data yet. **Still open.**
-- **OQ4** Belt bus lanes 3–8: what unlocks them? (The old game only unlocked them in testMode.) Shown locked until decided (D19).
+- ~~**OQ4** Belt bus lanes 3–8: what unlocks them?~~ **Closed 2026-12-16 (D28):** the bus and lane clearing are retired in 8.8.
 - ~~**OQ3** Should the docs be committed?~~ **Resolved:** the user committed them to `power` (`c98028b`).
 
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-16: Rule D29, sprite mapping report; sprite check before the 8.8 commit
+**Intent.** The user mapped `Small Electric Pole` and `Pole Lane` sprites and saw an error. Find it, and record the new rule D29.
+
+**Outcome.**
+- The mapping is correct: `small_electric_pole.png` and `power_switch.png` are real 32×32 PNGs in `src/Components/Images/`, imported and keyed by the exact item names. The dev server says "Compiled successfully", 238/238 tests pass, lint is clean, and VS Code shows no problems.
+- Likely cause of the error: a stale webpack "Module not found" from while the files were still in `unsorted-images/` (the old copies there are deleted). It clears on the next save or a dev server restart.
+- Checked every item in `items.js` (ores, fluids, ingredients) against `images.js`: **none falls back to the placeholder now.**
+- D29 added to the decision log and protocol step 4; a matching line added to `CLAUDE.md`.
+
+> **Why this is good practice:** an asset pipeline lives on conventions: name the file one way, register it in one place, key it by one ID. Writing the convention down where it's checked every time means a missing or misnamed asset gets a precise "put X here, named Y" instead of a vague "the image is broken", and that turns a bug hunt into a one-line fix.
+
+### 2026-12-16: Stage 8.8 belts as attachments
+**Intent.** Retire the 8-lane bus. Belt Lanes become attachments on patches and sites (the Pipe/Pole Lane pattern), each carrying its location's bank to the inventory. A save migration (SAVE_VERSION 3) returns lane belts to the idle pool and delivers any item mid-trip. Gate question Q8.15 and the design questions are asked first; any data change goes through D25 proposals.
+
+> **Why this is good practice:** asking the gate questions before writing code means the mechanic is the designer's, not the programmer's guess. And writing the migration as part of the same stage, not later, keeps the promise that no player ever loses items to an update.
+
+**Answers (D28).** Q8.15: lanes stack for speed; carry rate = the belt's beltSpeed. Lane clearing dropped, OQ4 closed. Where: "any site that has a bankable resource" (user): canBus patches and furnace sites, later assemblers; never Water, Power sites or Labs.
+
+**D25 log.**
+1. Delete `src/data/bus.js` (BUS_LANES clearing costs; reference kept in `pre-redux/OldApp.js` 74–81 and git history): **Accepted**, applied.
+
+**Outcome.**
+- New `features/belts/`: `beltsThunks.js` (BELT_TYPES, beltSpeed, beltTarget, beltRate, attachBeltLane, detachBeltLane, waitingAt, beltStep, advanceBelts as tick step 6) and `beltsSlice.js` (part-carried progress per location, **not saved**). Lane counts live in the saved `attachments` slice.
+- Carrying: progress += rate ÷ 20 each tick; each whole item is taken from the bank and delivered at once, only if the inventory has room (counting the craft queue). With nothing waiting, progress resets, so an empty bank never builds up speed.
+- New `BeltConnection.jsx`: a row per unlocked Belt Lane tier with a stepper and idle count, and the total rate. Shown on canBus patch cards and furnace sites.
+- Repurposing a site now checks every attachment (Belt Lanes included).
+- Retired: `busSlice`, `busThunks`, `Bus.jsx`, `bus.test.js`, `data/bus.js`, the bus CSS. `SAVE_VERSION` 3 with migration 3.
+- Tests: `belts.test.js` (12), including both acceptance checks. 238/238 pass; lint clean.
+- Screenshot check: 2 Belt Lanes + 1 Fast on Stone showed "7.5/s", filled the inventory to its 30 cap and stopped; the furnace site row showed 1.875/s; no bus section.
+
+Noticed, for later:
+- The max-4 ownership cap per Belt Lane tier (like Pipe/Pole Lanes) limits how many locations can be belted. Raise it in 8.9 with expansion (Q8.16).
+- Wood has no `canBus`, so the Wood bank can't be belted (the old game's rule). Add `canBus` to Wood by D25 proposal if you want it.
+
+> **Why this is good practice:** the belt count lives in the one saved `attachments` slice, and the part-carried fraction in a small unsaved slice. Keeping *what the player built* apart from *where the simulation is mid-step* keeps saves small and stable. And a numbered, pure migration (v2 → v3) is how real games change their save format without breaking old saves: each step is tested on its own, and they run in order on load.
 
 ### 2026-12-16: Stage 8.7 poles and the first consumers
 **Intent.** Pole Lanes connect patches and sites to the power network, and electric machines (Inserter, Electric Drill) draw power and slow with satisfaction.
