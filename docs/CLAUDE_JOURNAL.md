@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-16 |
-| **Current phase** | Phase 8 (D26): **all stages 8.0–8.10 done.** Next: Phase 9 labs and first science (its gate questions). |
+| **Last updated** | 2026-12-18 |
+| **Current phase** | Phase 9 (D32), staged 9.1–9.4. **9.1 data and unlocks: done.** Next: 9.2 Lab sites. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **255/255 pass**. The dev server compiles. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **256/256 pass**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 8.10 (day/night overlay, Softer nights) plus the follow-up (100px torch, lit headers and Power button, day/night HUD). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release.
-| **Next action** | User commits 8.10 (and may map the Radar / Military sprites, D29 report in the 8.9 entry). Then Phase 9: ask its gate questions (labs, red science).
+| **Uncommitted work** | Stage 9.1 (D25 proposals 1-8, Inventory groups, research tests, docs) plus the user's own `research.js` edits. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 9.1 (and may map the Lab / Red Science sprites, D29). Then 9.2 Lab sites. |
 
 ---
 
@@ -134,7 +134,7 @@ Still open, each asked at its stage:
 | 8.10 | ✅ *(answered 2026-12-16, D31)* **Q8.17** Dawn and dusk lengths and the darkness curve; where the light sits for keyboard or touch players. |
   > **Why this is good practice:** asking each question at the stage that needs it keeps decisions close to the code they shape. Answers given months early tend to be forgotten or overtaken. The answered ones are logged with their reasons, so they don't get re-asked.
 
-### Phase 9: labs and first science
+### Phase 9: labs and first science *(answered 2026-12-18: D32)*
 - **Q9.1** Naming. The `redPack` research costs `"Red Science"`, but Factorio calls the item **Automation science pack**. Which name goes in the data (D9 prompt), and should `redPack`'s cost follow it?
 - **Q9.2** How labs research. Factorio style: each research needs N units, each unit costs packs and takes T seconds, and lab speed scales it. Or is a lab simply something that consumes packs? Do the current resource-cost researches stay instant, with only new ones needing labs?
 - **Q9.3** Do labs need power? In Factorio a lab draws 60 kW. If so, labs are unusable until Phase 8 power works (which is why they come after it).
@@ -193,6 +193,7 @@ Still open, each asked at its stage:
 | D30 | 2026-12-16 | Stage 8.9 answers (Q8.16). **What:** an expansion finds a **new row of 3 sites**, blocked by trees (treesForSite). **Trigger:** player-led, on a separate **Expansion** screen that appears with the **Radar** research; Radar research appears when **all sites are active** and costs 50 Electronic Circuits. Radar is a craftable item (Factorio recipe) in a new **Military** craft tab. Finding row n+2 costs **5 × 2ⁿ Radars** (5, 10, 20...). **Later (Phase 11):** each new row is guarded by biter nests of rising strength; the player clears them with equipment from the military inventory (spent win or lose); a loss returns to the base at **quarter speed for 30 s**; a map view (dwarf-fortress meets Factorio, may be scaled down). **Requirements:** *per site distance*: a location in row r needs r Pipe, Pole **and Belt** Lanes; patches are row 1; nothing already connected breaks. **Lane caps:** research doubles every lane type's cap when any lane type is maxed out: `lanes1` 100 Brick (4→8), `lanes2` 500 Brick (8→16), `lanes3` 100 Concrete (earmarked: Concrete doesn't exist yet), further rows with Refined Concrete (cost undecided). | User | A player-paced, visible growth loop that later hooks into combat; distance makes far sites cost more without breaking the home row. |
 | D31 | 2026-12-16 | Stage 8.10 answers (Q8.17). **Split:** Factorio's: day 50%, dusk 20%, night 10%, dawn 20% of the 10-minute day. **Darkness:** near black (95%) outside the 30px light, with S-curve (smoothstep) dusk and dawn. **No mouse:** the light follows keyboard focus, or the last tap on touch. **Softer nights:** never more than 50% dark, a top-bar toggle remembered per browser. Numbers in `src/data/daylight.js` (D25 accepted). | User | Factorio's rhythm, readable nights for those who need them, and a light that is always where the player is acting. |
 | D26 | 2026-12-15 | **Phase 8 restaged into 8.0–8.10** (see ROADMAP). (1) **Numbers:** Factorio's with the **pre-2.0.7 water ratio** (user's choice; current Factorio is 6 water → 60 steam): offshore pump 1200 water/s; boiler burns 1.8 MW, 60 water/s → 60 steam/s; steam engine 30 steam/s → up to 900 kW; **1 pump : 20 boilers : 40 engines**. Units: power kW, fuel MJ, fluids units/s; steam temperature dropped for now. (2) **Water tile:** live spare capacity /s (1200 × pumps − current draw), not clickable. (3) **Power section:** a top-bar ⚡ gauge (green/amber/red) next to Research; it or **P** opens a Power screen (generated, demand, satisfaction, boilers, engines, water); page stays 3 columns. (4) **Attachments:** belts, pipes and poles bolt onto patches and sites like inserters; the 8-lane bus is retired (with save migration); connections have required counts that grow with base expansion, which breaks connections until topped up. (5) **Night:** 24h = 10 min; at darkest only 30px around the mouse is visible, plus a "Softer nights" accessibility setting. (6) **Phases 9–11 unchanged**, they follow Phase 8. | User | One balance at the top of the tick makes "only burn what is needed" exact; one attachment model replaces three systems; the older water ratio keeps offshore pumps a real decision. |
+| D32 | 2026-12-18 | Phase 9 gate answers. **Q9.1:** the pack is called **Red Science**. **Chain (user's `research.js`):** `redScience` (20 Copper Plate + 20 Brick) unlocks crafting Red Science; `labs` (was `redPack`; 1 Red Science, **visible from the start**) is paid **instantly** from the inventory (the one bootstrap exception) and unlocks crafting the **Lab and the Lab site purpose**. **Q9.2:** Factorio units: a pack research needs N units, each costing packs and T seconds; each lab on a site works its own unit; old resource-cost researches stay instant. **One active pack research at a time,** chosen with a Start button on the Research screen (switching keeps progress); labs idle with none active. **Tree:** pack researches list `requires: [ids]` and appear once all are researched; roots (Automation, Logistics, Military...) appear once `labs` is researched. The user writes the pack researches from a template Claude provides. **Q9.3:** labs draw **60 kW** and follow the existing low-power rule. **Q9.4:** Factorio's recipes: Red Science = 1 Copper Plate + 1 Gear, 5 s, hand-craftable even after assemblers; Lab = 10 Electronic Circuit + 10 Gear + 4 Transport Belt, 2 s. **Q9.5:** packs go in by **hand (+) and inserters** (20% inserter fill, D21); no fuel, no output bank, no belts. **Removing a lab mid-unit** loses that unit (as D18 Q6.3); loaded packs are refunded; the research keeps finished units. **Q9.6:** answered by the chain above. **Q9.7:** covered by D30 (Radar finds new rows). | User | Factorio's own science loop: one research target, labs as parallel workers, packs as the currency, so later tiers are just data. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -219,6 +220,41 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-18: Phase 9 start: labs and first science
+**Intent.** The user committed 8.10 (`2276959`) and asked to start Phase 9, building on their own uncommitted `research.js` edits: a `redScience` research and a `labs` research (each 20 Copper Plate + 20 Brick, titled "Labs"), and a comment on `redPack` ("unlocks labs as a site option").
+1. Ask the Phase 9 gate questions (Q9.1–Q9.7), with the user's edits folded in so nothing they already decided is asked again.
+2. Then make D25 proposals, one per pop-up: the science pack and Lab items, their slice entries, and the research fixes below.
+3. Then build in small steps: the Lab site purpose, labs consuming packs, inserters feeding labs, `redPack`.
+
+**Data review of the user's edit (reported, not fixed, D9):**
+- **F23.** `redScience` has the effect `{ unlock: 'redScience' }`, which is not an item name. Researching it would crash (the unlock sets `.unlocked` on an item that doesn't exist). The same crash as F15.
+- **F24.** Both new researches use `patchSizeAtMost: ['Copper', 339965]`, but the ore is `'Copper Ore'`, so the condition is never true and neither research appears. (`chip1` already uses `['Copper Ore', 339965]`.)
+- **F25.** No Lab and no science pack item exists in `items.js` or `ingredientsSlice`.
+- `redScience` and `labs` share the title "Labs" (probably a copy). `researchSlice` has no entries for them yet. The research golden test fails (254/255) until the table learns the two new entries.
+
+> **Why this is good practice:** starting a phase by reading the designer's latest data and listing what doesn't line up yet is cheap. A wrong name in a data file fails silently (a research that never appears) or loudly (a crash on unlock). Catching both before building on top means the new code isn't written around a typo.
+
+**Gate answers:** D32 (three pop-up rounds). The user edited `research.js` twice during the questions: `redPack` became `labs` (cost 1 Red Science, unlocks Lab and the Lab site, visible from the start), and `redScience` got the title "Red Science" and a new description (this settled proposal 3 their way).
+
+**D25 log (each its own pop-up):**
+1. `redScience` effect `'redScience'` → `'Red Science'` (F23). **Accepted.**
+2. `patchSizeAtMost: ['Copper', …]` → `['Copper Ore', …]` (F24). **Accepted.**
+3. Retitle `redScience` from "Labs". **Done by the user** in `research.js` ("Red Science").
+4. `items.js`: `"Red Science"` (group `i6`, 1 Copper Plate + 1 Gear, 5 s, `isSciencePack`). **Accepted.**
+5. `items.js`: `"Lab"` (group `p5`, 10 Electronic Circuit + 10 Gear + 4 Transport Belt, 2 s, `isMachine`, `isLab`, `researchSpeed: 1`, `energy` idle 0 / active 60). **Accepted.**
+6. `ingredientsSlice`: `Lab` (with `idleCount`) and `Red Science`. **Accepted.**
+7. `researchSlice`: `redPack` removed; `redScience` (hidden) and `labs` (visible) added. **Accepted.**
+8. `research.js` header: the pack-research template (`units`, `unitCost`, `unitTime`, `requires`). **Accepted.**
+
+**Outcome: stage 9.1 (data and unlocks).**
+- Inventory: groups `i6` (Intermediate Products, after `redScience`) and `p5` (Production, after `labs`).
+- Tests: the research golden table knows `redScience` and `labs`; the old `redPack` gap test now checks `labs`; a new test walks the chain (copper condition → Red Science → 1 pack → Lab). **256/256 pass, lint clean.**
+- No save migration: every research list is built from `RESEARCH_DEFS`, so an old save's leftover `redPack` key is ignored.
+- ROADMAP: Phase 9 staged 9.1–9.4. ARCHITECTURE: "Lab research".
+- **Sprites (D29):** `'Lab'` and `'Red Science'` have no mapping (placeholder). The user has `32px-Lab.png` and `32px-Automation_science_pack.png` in `src/Components/Images/unsorted-images/`.
+- **Implementation note for 9.3 (to confirm then):** the furnace model runs one shared cycle per site (work += machines per tick). For labs this gives the same pack use and the same units per second as one unit per lab; it differs only in that units finish one at a time.
+
 
 ### 2026-12-16: Day/night follow-up: 100px torch, what stays lit, the HUD
 **Intent.** User requests: a 100px torch; keep the section headers (Resource Patches, Sectors, Inventory, Tools & Repairs) and the Power button fully visible at night while every other menu button darkens; and a top-bar HUD showing where we are in the day.

@@ -372,18 +372,36 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 ## Phase 9: labs and first science
 *(Was Phase 10 before D20. **Labs are a new, fourth site purpose:** Furnace, Power, Lab, Assembler.)*
-Gate: **Q9.1–Q9.7**, then the **D9 prompt** for the Lab and the Automation (red) science pack.
+Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playable and the user commits.
 
-Tasks:
-1. **"Lab" in the site menu,** next to Furnace, Power and Assembler. It follows the Phase 6 site model: one machine type per site, the shared machine cap, +/- from the idle pool, repurposing (D8).
-2. **The red science recipe.** It is hand-craftable (assemblers don't exist yet, Q9.4), via the D9 prompt.
-3. **Labs consume science packs to research,** with the rules from Q9.2. Labs draw power (Phase 8).
-4. **Inserters can feed labs.** That means one more branch in `features/inserters/locations.js`.
-5. **`redPack`** ("End of Stage 1"): its cost item and its effect (Q9.1, Q9.6).
+**The chain (user's `research.js`):** `redScience` (20 Copper Plate + 20 Brick, appears at the Green Chips point) unlocks crafting **Red Science** (1 Copper Plate + 1 Gear, 5 s). `labs` ("Advanced Research", was `redPack`, visible from the start) is paid **instantly** with 1 Red Science and unlocks the **Lab** (10 Electronic Circuit + 10 Gear + 4 Transport Belt, 2 s, 60 kW) and the Lab site purpose. After that, **pack researches** are done by labs, Factorio style.
 
-**Acceptance:** the player can craft red science, feed a powered lab site, and complete `redPack`.
+### 9.1 Data and unlocks ✅ (2026-12-18)
+- D25 proposals 1–8 (journal): the F23/F24 fixes, the Red Science and Lab items and slice entries, the research slice entries, and the pack-research **template** in the `research.js` header.
+- Inventory tabs: `i6` (science packs) under Intermediate Products once `redScience` is done; `p5` (Lab) under Production once `labs` is done.
 
-> **Why this is good practice:** a lab is just another site whose "recipe" turns packs into research progress. Reusing the site and machine model means the new purpose is mostly an adapter, not a new system. Labs before assemblers matches Factorio's own tech tree, where Automation (assemblers) is the first research a lab completes.
+**Acceptance:** a player can research Red Science, craft it, research Advanced Research with one pack, and craft a Lab.
+
+### 9.2 Lab sites
+- "Lab" in the site menu once `labs` is researched. Phase 6 site model: Labs from the idle pool, the shared machine cap, repurposing (D8).
+- Input: science packs only, by hand (+) and by inserters (one more branch in `features/inserters/locations.js`, 20% fill, D21). No fuel, no output bank, no belts (D28).
+- Power: 60 kW per working lab, via Pole Lanes like other electric machines; slows with satisfaction (Q8.2).
+
+**Acceptance:** a Lab site can be built, fed and powered (it has nothing to research until 9.3).
+
+### 9.3 The lab research engine
+- **One active pack research**, picked with a Start button on the Research screen; switching keeps progress; labs idle with none active.
+- A research needs `units`; each unit costs `unitCost` packs and takes `unitTime` s at lab speed 1. Labs take a unit's packs when they start it; more labs = more units at once. Progress and the active choice live in a new saved slice.
+- Removing a lab mid-unit loses that unit (D18 Q6.3); loaded packs above the new limit are refunded; finished units are kept.
+- Research screen: a progress bar (units done / units) and the per-unit cost.
+
+### 9.4 The tree and the first pack research
+- `requires: [ids]`: a pack research appears once all are researched; roots appear once `labs` is done.
+- The user writes the first pack researches (Automation first; Factorio's roots: Automation, Logistics, Military, Optics, Stone Walls, Turrets...) from the template.
+
+**Phase acceptance:** the player can craft Red Science, feed a powered Lab site, and complete a pack research such as Automation.
+
+> **Why this is good practice:** a lab is just another site whose "recipe" turns packs into research progress. Reusing the site and machine model means the new purpose is mostly an adapter, not a new system. Labs before assemblers matches Factorio's own tech tree, where Automation (assemblers) is the first research a lab completes. Staging it keeps each commit small enough to read.
 
 ---
 

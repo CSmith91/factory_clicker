@@ -37,6 +37,8 @@ import offshorePump from './offshore_pump.png'
 import steam from './steam.png'
 import smallElectricPole from './small_electric_pole.png'
 import radar from './radar.png'
+import redSciencePack from './red_science_pack.png'
+import lab from './lab.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
@@ -95,6 +97,10 @@ const images = {
     'Steam': steam,
     'Small Electric Pole': smallElectricPole,
     'Radar': radar,
+    'Lab': lab,
+
+    // Science Packs
+    'Red Science': redSciencePack,
 
     // Networks
     "Belt Lane": beltLane1,

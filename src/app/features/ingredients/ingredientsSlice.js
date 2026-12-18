@@ -27,6 +27,7 @@ export const ingredientsSlice = createSlice({
         "Stone Furnace":          { count: 0, unlocked: testMode, idleCount: 0 },
         "Steel Furnace":          { count: 0, unlocked: testMode, idleCount: 0 },
         "Electric Furnace":       { count: 0, unlocked: testMode, idleCount: 0 },
+        "Lab":                    { count: 0, unlocked: testMode, idleCount: 0 },
         "Brick":                  { count: 0, unlocked: testMode },
         "Iron Plate":             { count: 0, unlocked: testMode },
         "Copper Plate":           { count: 0, unlocked: testMode },
@@ -36,6 +37,7 @@ export const ingredientsSlice = createSlice({
         "Gear":                   { count: 0, unlocked: testMode },
         "Electronic Circuit":     { count: 0, unlocked: testMode },
         "Advanced Circuit":       { count: 0, unlocked: testMode },
+        "Red Science":            { count: 0, unlocked: testMode },
         // Belt Lanes
         "Belt Lane":         { count: 0, unlocked: testMode, idleCount: 0 },
         "Fast Belt Lane":    { count: 0, unlocked: testMode, idleCount: 0 },

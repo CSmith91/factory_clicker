@@ -37,6 +37,8 @@ const OLD_VISIBILITY = {             // pre-redux/snippets.js
   radar:      { allSitesActive: true },            // stage 8.9 (Q8.16)
   lanes1:     { laneCapReached: true },
   lanes2:     [{ researched: 'lanes1' }, { laneCapReached: true }],   // two conditions: listed as-is
+  // Phase 9 (user's research.js, D25 proposal 2): the same point as Green Chips
+  redScience: { patchSizeAtMost: ['Copper Ore', 339965] },
 };
 const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   furnace1:   [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }],
@@ -54,7 +56,6 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   inserters1: [{ unlock: 'Burner Inserter' }],
   wire1:      [{ unlock: 'Wire' }],
   chip1:      [{ unlock: 'Electronic Circuit' }],
-  redPack: [],   // gap, ported as-is (D17)
   // Deliberate departures from the old game, accepted by the user (D25 proposal 7, Q8.9):
   boiler:     [{ unlock: 'Pipe' }, { unlock: 'Boiler' }, { unlock: 'Steam Engine' }, { reveal: 'water' }],
   water:      [{ unlock: 'Water' }, { unlock: 'Offshore Pump' }, { unlock: 'Pipe Lane' }],   // + Pipe Lane (8.5)
@@ -65,6 +66,9 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   radar:      [{ unlock: 'Radar' }],
   lanes1:     [{ laneCap: 2 }],
   lanes2:     [{ laneCap: 2 }],
+  // Phase 9 (D32): redPack became 'labs', paid instantly with 1 Red Science
+  redScience: [{ unlock: 'Red Science' }],
+  labs:       [{ unlock: 'Lab' }],
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {
@@ -213,10 +217,27 @@ test('crafting the first Stone Furnace reveals Furnace Stack and unlocks Brick',
   expect(store.getState().ingredients['Brick'].unlocked).toBe(true);
 });
 
-test('gap entries are ported as-is: Advanced Research is visible but needs Red Science', () => {
+test('Advanced Research (labs) is visible from the start and needs Red Science (D32)', () => {
   const store = makeStore();
-  expect(research(store, 'redPack').isVisible).toBe(true);
-  expect(store.dispatch(applyResearch('redPack'))).toBe(false);
+  expect(research(store, 'labs').isVisible).toBe(true);
+  expect(store.dispatch(applyResearch('labs'))).toBe(false);
+});
+
+test('the Phase 9 chain: Red Science research, then labs paid instantly with 1 Red Science (D32)', () => {
+  const store = makeStore();
+  expect(research(store, 'redScience').isVisible).toBe(false);
+  store.dispatch(decrementPatchSize({ itemName: 'Copper Ore', amount: 35 }));   // 339965 left, as Green Chips
+  store.dispatch(checkResearchVisibility());
+  expect(research(store, 'redScience').isVisible).toBe(true);
+
+  give(store, { 'Copper Plate': 20, Brick: 20 });
+  expect(store.dispatch(applyResearch('redScience'))).toBe(true);
+  expect(store.getState().ingredients['Red Science'].unlocked).toBe(true);
+
+  give(store, { 'Red Science': 1 });
+  expect(store.dispatch(applyResearch('labs'))).toBe(true);
+  expect(store.getState().ingredients['Lab'].unlocked).toBe(true);
+  expect(store.getState().ingredients['Red Science'].count).toBe(0);   // paid instantly, the bootstrap exception
 });
 
 // ---------------------------------------------------------------------

@@ -18,6 +18,19 @@
 //                  { patchSizeAtMost: ['Stone', 119988] }  the patch has shrunk to n or less (here: 12 mined)
 //                  { countAtLeast: ['Stone Furnace', 1] }  you own at least n
 //
+// Lab (pack) researches, Phase 9 (D32). Researched by labs, one unit at a
+// time per lab; one active research, chosen on the Research screen.
+//   automation: { title: 'Automation', desc: 'Assemblers...',
+//       units: 10,                         // how many units
+//       unitCost: { "Red Science": 1 },    // packs per unit
+//       unitTime: 10,                      // seconds per unit (lab speed 1)
+//       requires: [],                      // ids researched first;
+//                                          // [] = appears once 'labs' is done
+//       effects: [] },                     // same effect types as above
+// No 'cost' and no visibleWhen: 'requires' decides when it appears.
+// Also add  automation: { isVisible: false, unlocked: false }  to
+// src/app/features/research/researchSlice.js.
+//
 // RULE (decision D9): Claude never adds or edits entries here. The user does.
 // Exception (D17): effects/visibleWhen/onReveal were transcribed by Claude from the old code,
 // values unchanged; research.test.js checks them against the old code's numbers.
@@ -93,6 +106,9 @@ export const RESEARCH_DEFS = {
                effects: [{ laneCap: 2 }],               // every lane type: 8 -> 16
                visibleWhen: [{ researched: 'lanes1' }, { laneCapReached: true }] },
     // lanes3 (100 Concrete, 16 -> 32) waits for Concrete (earmarked, Q8.16d)
-    redPack: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
-               effects: [] }   // gap (D17): visible from the start, but 'Red Science' doesn't exist yet (Phase 9)
+    redScience: { cost: { "Copper Plate": 20, "Brick": 20 }, title: 'Red Science', desc: 'The first of a beautiful colourful bottle of magic science juice.',
+            effects: [{ unlock: 'Red Science' }],
+            visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
+    labs: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
+               effects: [{ unlock: 'Lab' }] },   // unlocks labs as an ingredient (machine) and also the site
 };

@@ -57,6 +57,7 @@ export const INGREDIENT_DEFS = {
     "Stone Furnace":          { group: 'p4', cost: { "Stone": 5 },                                                                           isCraftable: true,  craftTime: 0.5, isMachine: true, isFurnace: true, isBurner: true,                      machineSpeed: 1 },
     "Steel Furnace":          { group: 'p4', cost: { "Steel": 6, "Brick": 10 },                                                              isCraftable: true,  craftTime: 3,   isMachine: true, isFurnace: true, isBurner: true,                      machineSpeed: 2 },
     "Electric Furnace":       { group: 'p4', cost: { "Advanced Circuit": 5, "Steel": 10, "Brick": 10 },                                     isCraftable: true,  craftTime: 5,   isMachine: true, isFurnace: true, isBurner: false,                      machineSpeed: 2, energy: { "idle": 6, "active": 180 } },
+    "Lab":                    { group: 'p5', cost: { "Electronic Circuit": 10, "Gear": 10, "Transport Belt": 4 },                         isCraftable: true,  craftTime: 2,   isMachine: true, isLab: true,                                          researchSpeed: 1, energy: { "idle": 0, "active": 60 } },
     "Brick":                  { group: 'i3', cost: { "Stone": 2 },                                                                           isCraftable: false, craftTime: 3.2, canBus: true, isRaw: true },
     "Iron Plate":             { group: 'i3', cost: { "Iron Ore": 1 },                                                                        isCraftable: false, craftTime: 3.2, canFurnace: true, canBus: true, isRaw: true },
     "Copper Plate":           { group: 'i3', cost: { "Copper Ore": 1 },                                                                      isCraftable: false, craftTime: 3.2, canBus: true, isRaw: true },
@@ -66,6 +67,8 @@ export const INGREDIENT_DEFS = {
     "Gear":                   { group: 'i5', cost: { "Iron Plate": 2 },                                                                      isCraftable: true,  craftTime: 0.5 },
     "Electronic Circuit":     { group: 'i5', cost: { "Wire": 3, "Iron Plate": 1 },                                                           isCraftable: true,  craftTime: 0.5 },
     "Advanced Circuit":       { group: 'i5', cost: { "Wire": 4, "Electronic Circuit": 2, "Plastic": 2 },                                    isCraftable: true,  craftTime: 6 },
+    // Science packs (Phase 9): labs take anything with isSciencePack
+    "Red Science":            { group: 'i6', cost: { "Copper Plate": 1, "Gear": 1 },                                                        isCraftable: true,  craftTime: 5, isSciencePack: true },
     // Military
     "Radar":                  { group: 'm1', cost: { "Electronic Circuit": 5, "Gear": 5, "Iron Plate": 10 },                               isCraftable: true,  craftTime: 0.5 },
     // Lanes

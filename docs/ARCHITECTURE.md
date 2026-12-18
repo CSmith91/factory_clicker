@@ -202,6 +202,12 @@ state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2);
 - `features/expansion/expansionThunks.js`: `findRow` spends `radarsToFindRow(rowsFound)` Radars (5 × 2ⁿ) and adds a row blocked by trees. The Expansion screen appears with the `radar` research.
 - Later (Phase 11): each row gets biter nests to clear before its trees.
 
+### Lab research (Phase 9, D32; 9.1 data built, engine in 9.3)
+- **Two kinds of research.** Instant ones have a `cost`, paid from the inventory (as since Phase 5; `labs` is the last, the bootstrap). **Pack researches** have `units`, `unitCost` and `unitTime` instead, and are worked by labs.
+- **One active pack research** at a time. A Lab site takes `unitCost` packs from its input when it starts a unit, and finishes it after `unitTime ÷ researchSpeed` s, slowed by power satisfaction. Progress lives in a saved slice (`unitsDone` per research, plus the active id), so switching keeps it.
+- **Visibility:** `requires: [ids]`; no requirements = appears once `labs` is researched. No `visibleWhen`.
+- **Packs** are any item with `isSciencePack`, so later colours are just data.
+
 ### Time of day (Phase 8.10)
 - Built in 8.10 (D31). `timeOfDay = (state.game.tickCount mod 12,000) / 12,000`, derived, not stored: the tick count is already saved and advances with debug speed and (later) offline catch-up. 0 = start of the day.
 - `features/daylight/daylight.js`: `darknessAt(t)` (pure, smoothstep fades), `shownDarkness(t, softer)`. Numbers in `src/data/daylight.js`.

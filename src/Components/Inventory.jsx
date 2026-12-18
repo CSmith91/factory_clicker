@@ -30,12 +30,12 @@ import { changeReserve, reserveOf, RESERVE_STEP } from '../app/features/reserves
 // Intermediate Products is still the tab open at the start.
 const TABS = [
     { name: 'Logistics', groups: ['l2', 'l3', 'l4'] },    // l4: Pipe (stage 8.1)
-    { name: 'Production', groups: ['p2', 'p3', 'p4'] },   // p2: Boiler, Steam Engine (stage 8.1)
-    { name: 'Intermediate Products', groups: ['i3', 'i5'] },
+    { name: 'Production', groups: ['p2', 'p3', 'p4', 'p5'] },   // p2: Boiler, Steam Engine (stage 8.1); p5: Lab (Phase 9)
+    { name: 'Intermediate Products', groups: ['i3', 'i5', 'i6'] },   // i6: science packs (Phase 9)
     { name: 'Military', groups: ['m1'] },                 // m1: Radar (stage 8.9)
 ];
 // Stock lists items in this order (unchanged by the tab order): intermediates, then production, then logistics, then military.
-const ALL_GROUPS = ['i3', 'i5', 'p2', 'p3', 'p4', 'l2', 'l3', 'l4', 'm1'];
+const ALL_GROUPS = ['i3', 'i5', 'i6', 'p2', 'p3', 'p4', 'p5', 'l2', 'l3', 'l4', 'm1'];
 
 // Which groups the player can see yet (the same research gates as before 3c).
 const visibleGroups = (research) => ({
@@ -50,6 +50,9 @@ const visibleGroups = (research) => ({
     l4: research.boiler.unlocked,
     // Military: Radar, with the Radar research (stage 8.9)
     m1: research.radar.unlocked,
+    // Science packs with the Red Science research, the Lab with Advanced Research (Phase 9, D32)
+    i6: research.redScience.unlocked,
+    p5: research.labs.unlocked,
 });
 
 const NO_INCOMING = {};
