@@ -202,10 +202,11 @@ state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2);
 - `features/expansion/expansionThunks.js`: `findRow` spends `radarsToFindRow(rowsFound)` Radars (5 × 2ⁿ) and adds a row blocked by trees. The Expansion screen appears with the `radar` research.
 - Later (Phase 11): each row gets biter nests to clear before its trees.
 
-### Lab research (Phase 9, D32; 9.1 data built, engine in 9.3)
+### Lab research (Phase 9, D32/D33; built in 9.1-9.3)
 - **Two kinds of research.** Instant ones have a `cost`, paid from the inventory (as since Phase 5; `labs` is the last, the bootstrap). **Pack researches** have `units`, `unitCost` and `unitTime` instead, and are worked by labs.
-- **One active pack research** at a time. A Lab site takes `unitCost` packs from its input when it starts a unit, and finishes it after `unitTime ÷ researchSpeed` s, slowed by power satisfaction. Progress lives in a saved slice (`unitsDone` per research, plus the active id), so switching keeps it.
-- **Visibility:** `requires: [ids]`; no requirements = appears once `labs` is researched. No `visibleWhen`.
+- **One active pack research** at a time (`labResearch.active`). A Lab site takes `unitCost` packs from its store when it starts a unit, and runs **one shared cycle** (D33): each tick adds `machines × power satisfaction` work, and a unit needs `unitTime ÷ researchSpeed` s of work. The cycle remembers its research, so switching never loses a started unit. Sites never start more units than are left (units in progress elsewhere count). Progress (`labResearch.unitsDone`) is saved.
+- **Engine:** `features/labs/labsThunks.js` `labStep`, called by `machineStep` (tick step 5). Completing applies the research's `effects` like an instant research.
+- **Visibility:** roots appear once a Lab site exists (`labSitePlaced`), the rest once everything in `requires` is done (D33). No `visibleWhen`.
 - **Packs** are any item with `isSciencePack`, so later colours are just data.
 
 ### Time of day (Phase 8.10)

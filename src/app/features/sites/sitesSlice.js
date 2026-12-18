@@ -147,6 +147,17 @@ const sitesSlice = createSlice({
         startCycle: (state, action) => {
             findSite(state, action.payload).cycle = { work: 0 };
         },
+        // Lab sites (stage 9.3): the unit remembers its research (D33), and the
+        // work per tick depends on the power satisfaction, so it is passed in.
+        startLabCycle: (state, action) => {
+            const { siteId, research } = action.payload;
+            findSite(state, siteId).cycle = { work: 0, research };
+        },
+        advanceLabCycle: (state, action) => {
+            const { siteId, amount } = action.payload;
+            const site = findSite(state, siteId);
+            if (site.cycle) site.cycle.work += amount;
+        },
         advanceCycle: (state, action) => {
             const site = findSite(state, action.payload);
             if (site.cycle) site.cycle.work += site.machines;
@@ -162,7 +173,7 @@ export const {
     setPurpose, setRecipe, clearPurpose, addSiteRow,
     placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeFuel, changePacks, changeOutput,
-    startCycle, advanceCycle, endCycle,
+    startCycle, advanceCycle, endCycle, startLabCycle, advanceLabCycle,
 } = sitesSlice.actions;
 
 export default sitesSlice.reducer;

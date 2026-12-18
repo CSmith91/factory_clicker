@@ -111,4 +111,10 @@ export const RESEARCH_DEFS = {
             visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
     labs: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
                effects: [{ unlock: 'Lab' }] },   // unlocks labs as an ingredient (machine) and also the site
+    // conventional Factorio research tree below
+    automation: { title: 'Automation',
+        desc: 'Machines that craft for you. Assemblers arrive soon.',
+        units: 10, unitCost: { "Red Science": 1 }, unitTime: 10,
+        requires: [],
+        effects: [] },   // Phase 10: { unlock: 'Assembling Machine 1' }
 };

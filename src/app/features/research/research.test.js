@@ -69,6 +69,7 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   // Phase 9 (D32): redPack became 'labs', paid instantly with 1 Red Science
   redScience: [{ unlock: 'Red Science' }],
   labs:       [{ unlock: 'Lab' }],
+  automation: [],   // 9.3 (D25): a pack research; assemblers come in Phase 10
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {

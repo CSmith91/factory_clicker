@@ -41,7 +41,7 @@ const reveal = (dispatch, key) => {
     for (const effect of RESEARCH_DEFS[key]?.onReveal || []) applyEffect(dispatch, effect);
 };
 
-const applyEffect = (dispatch, effect) => {
+export const applyEffect = (dispatch, effect) => {
     if (effect.unlock) {
         dispatch(ORE_DEFS[effect.unlock]
             ? unlockOre({ itemName: effect.unlock })
@@ -80,6 +80,8 @@ const CONDITIONS = {
     // Stage 8.9 (Q8.16d): the player owns as many of some lane type as its cap allows
     laneCapReached:   (state) => LANE_TYPES.some(name =>
         (state.ingredients[name]?.count || 0) >= getStorageLimit(state.storage, name)),
+    // Stage 9.3 (D33): a site has been set to Lab
+    labSitePlaced:    (state) => state.sites.list.some(site => site.purpose === 'lab'),
     // Another research is done, e.g. { researched: 'lanes1' }
     researched:       (state, key) => Boolean(state.unlockables[key]?.unlocked),
 };
@@ -93,19 +95,26 @@ export const conditionMet = (state, condition) =>
         return CONDITIONS[type](state, args);
     });
 
+// Pack researches (D32/D33) have no visibleWhen: they appear once a Lab site exists
+// and everything in `requires` is researched.
+const visibilityOf = (def) => (def.units
+    ? [{ labSitePlaced: true }, ...(def.requires || []).map(key => ({ researched: key }))]
+    : def.visibleWhen);
+
 export const checkResearchVisibility = () => (dispatch, getState) => {
     const state = getState();
     for (const [key, def] of Object.entries(RESEARCH_DEFS)) {
         const r = state.unlockables[key];
-        if (!r || r.isVisible || r.unlocked || !def.visibleWhen?.length) continue;
-        if (def.visibleWhen.every(c => conditionMet(state, c))) reveal(dispatch, key);
+        const conditions = visibilityOf(def);
+        if (!r || r.isVisible || r.unlocked || !conditions?.length) continue;
+        if (conditions.every(c => conditionMet(state, c))) reveal(dispatch, key);
     }
 };
 
 // ---------------------------------------------------------------------
 // Player actions
 // ---------------------------------------------------------------------
-export const canAfford = (state, cost) =>
+export const canAfford = (state, cost = {}) =>
     Object.entries(cost).every(([item, quantity]) => itemCount(state, item) >= quantity);
 
 export const applyResearch = (key) => (dispatch, getState) => {
@@ -113,6 +122,7 @@ export const applyResearch = (key) => (dispatch, getState) => {
     const def = RESEARCH_DEFS[key];
     const r = state.unlockables[key];
     if (!def || !r || r.unlocked || !r.isVisible) return false;
+    if (def.units) return false;   // pack researches are done by labs (stage 9.3)
 
     if (!canAfford(state, def.cost)) {
         dispatch(addAlert('Not enough resources to unlock this item.'));

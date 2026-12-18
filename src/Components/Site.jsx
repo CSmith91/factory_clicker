@@ -22,6 +22,7 @@ import {
     FUELS, recipeInput, cycleWork, bufferLimit, isBurner, availableRecipes, siteStatus,
     chooseLab, isLabSite, labSiteNote, sitePacks, SCIENCE_PACKS, LAB,
 } from '../app/features/sites/sitesThunks';
+import { unitWork } from '../app/features/labs/labsThunks';
 
 // One site in the Sectors grid. What it shows depends on its status:
 // blocked (trees to clear) → empty (choose what to build) → active (a furnace, power or lab site).
@@ -260,6 +261,7 @@ const LabSite = ({ site }) => {
     const hasPoleLane = useSelector(state => attachedCount(state, siteKey(site.id), 'Pole Lane') > 0);
     const limit = bufferLimit(site);
     const loaded = sitePacks(site);
+    const progress = site.cycle ? Math.min(1, site.cycle.work / unitWork(site.cycle.research)) : 0;
 
     return (
         <div className="site-tile site-active">
@@ -287,6 +289,9 @@ const LabSite = ({ site }) => {
             <Inserters loc={siteKey(site.id)} />
             <PowerConnection loc={siteKey(site.id)} />
 
+            {site.machines > 0 && (
+                <progress className="machine-progress" max={1} value={progress} aria-label={`Site ${site.id} unit progress`} />
+            )}
             {site.machines > 0 && <p className="muted">{note}</p>}
 
             {site.machines === 0 && !hasInserters && !hasPoleLane && (

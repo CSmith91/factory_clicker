@@ -97,7 +97,7 @@ test('glow and note: no power, then no packs, then ready (amber)', () => {
   changeInventory(store.dispatch, 'Red Science', 1);
   store.dispatch(loadSite(1, 'Red Science'));
   expect(siteStatus(store.getState(), site1(store))).toBe('outputFull');
-  expect(labSiteNote(store.getState(), site1(store))).toBe('Ready: nothing to research yet.');
+  expect(labSiteNote(store.getState(), site1(store))).toBe('Ready: choose a research on the Research screen.');
 });
 
 test('a connected Lab draws 60 kW only while working (0 idle, from the data)', () => {

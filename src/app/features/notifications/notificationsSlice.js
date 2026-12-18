@@ -7,7 +7,7 @@ export const ALERT_MS = 4000;       // each alert disappears 4 s after it appear
 const initialState = {
   messages: [],       // [{ id, text, createdAt }], oldest first
   nextId: 1,          // a counter, so two alerts in the same millisecond never share an id
-  playAudio: false
+  playAudio: false   // false, or the sound to play: 'cannot' (default) or 'unlock' (research complete)
 };
 
 const notificationsSlice = createSlice({
@@ -18,14 +18,16 @@ const notificationsSlice = createSlice({
     // so the reducer itself stays pure.
     addAlert: {
       reducer: (state, action) => {
-        state.messages.push({ id: state.nextId, ...action.payload });
+        const { sound, ...message } = action.payload;
+        state.messages.push({ id: state.nextId, ...message });
         state.nextId += 1;
         if (state.messages.length > MAX_ALERTS) {
           state.messages.splice(0, state.messages.length - MAX_ALERTS);   // drop the oldest
         }
-        state.playAudio = true;
+        state.playAudio = sound;
       },
-      prepare: (text) => ({ payload: { text, createdAt: Date.now() } }),
+      // addAlert('text') plays the 'cannot' sound; addAlert('text', 'unlock') the unlock sound.
+      prepare: (text, sound = 'cannot') => ({ payload: { text, sound, createdAt: Date.now() } }),
     },
     removeAlert: (state, action) => {
       state.messages = state.messages.filter(msg => msg.id !== action.payload);

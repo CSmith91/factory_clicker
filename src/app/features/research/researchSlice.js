@@ -26,7 +26,8 @@ const initialState = {
   lanes1: { isVisible: false, unlocked: false },
   lanes2: { isVisible: false, unlocked: false },
   redScience: { isVisible: false, unlocked: false },
-  labs: { isVisible: true, unlocked: false }
+  labs: { isVisible: true, unlocked: false },
+  automation: { isVisible: false, unlocked: false }
 };
 
 const unlockablesSlice = createSlice({

@@ -390,14 +390,15 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** a Lab site can be built, fed and powered (it has nothing to research until 9.3).
 
-### 9.3 The lab research engine
+### 9.3 The lab research engine ✅ (2026-12-18)
+> D33: shared cycle per site; a started unit finishes for its own research; roots appear once a Lab site is placed. Automation added (D25). The `requires` rule moved here from 9.4.
 - **One active pack research**, picked with a Start button on the Research screen; switching keeps progress; labs idle with none active.
 - A research needs `units`; each unit costs `unitCost` packs and takes `unitTime` s at lab speed 1. Labs take a unit's packs when they start it; more labs = more units at once. Progress and the active choice live in a new saved slice.
 - Removing a lab mid-unit loses that unit (D18 Q6.3); loaded packs above the new limit are refunded; finished units are kept.
 - Research screen: a progress bar (units done / units) and the per-unit cost.
 
-### 9.4 The tree and the first pack research
-- `requires: [ids]`: a pack research appears once all are researched; roots appear once `labs` is done.
+### 9.4 The tree
+- *(The `requires` rule was built in 9.3: roots appear once a Lab site is placed, D33; the rest once everything in `requires` is done.)*
 - The user writes the first pack researches (Automation first; Factorio's roots: Automation, Logistics, Military, Optics, Stone Walls, Turrets...) from the template.
 
 **Phase acceptance:** the player can craft Red Science, feed a powered Lab site, and complete a pack research such as Automation.

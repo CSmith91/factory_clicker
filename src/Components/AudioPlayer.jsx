@@ -1,22 +1,33 @@
 import React, { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import noise from './Audio/cannot.wav'
+import cannot from './Audio/cannot.wav'
+import unlock from './Audio/unlock.wav'
+
+// Which file each alert sound plays. addAlert(text) asks for 'cannot';
+// a finished lab research asks for 'unlock' (user's choice, 2026-12-18).
+const SOUNDS = { cannot, unlock };
 
 const AudioPlayer = () => {
-  // addAlert sets playAudio to true; useAlerts sets it back to false shortly afterwards
+  // addAlert sets playAudio to a sound name; useAlerts sets it back to false shortly afterwards
   const play = useSelector(state => state.notifications.playAudio);
-  const audioRef = useRef(null);
+  const audioRefs = useRef({});
 
   useEffect(() => {
-    if (play && audioRef.current) {
-      audioRef.current.play().catch(error => {
+    const audio = play && audioRefs.current[play];
+    if (audio) {
+      audio.currentTime = 0;
+      audio.play().catch(error => {
         console.error('Error playing audio:', error);
       });
     }
   }, [play]);
 
   return (
-    <audio ref={audioRef} src={noise} />
+    <>
+      {Object.entries(SOUNDS).map(([name, src]) => (
+        <audio key={name} ref={el => { audioRefs.current[name] = el; }} src={src} />
+      ))}
+    </>
   );
 };
 

@@ -3,6 +3,7 @@ import { useScreenToggle } from '../hooks/useScreenToggle';
 import { useSelector } from 'react-redux';
 import { selectResearch } from '../app/selectors';
 import { canAfford } from '../app/features/research/researchThunks';
+import { RESEARCH_DEFS } from '../data/research';
 import Research from './Research';
 import CompletedResearch from './CompletedResearch';
 import Cheats from './Cheats';
@@ -14,21 +15,30 @@ import { testMode, speedMode } from '../config';
 // so the player is told when something is ready instead of having to watch a list.
 
 // How many visible, not-yet-done research entries the player can afford right now.
-const selectReadyCount = (state) => Object.values(selectResearch(state))
-    .filter(r => r.isVisible && !r.unlocked && canAfford(state, r.cost)).length;
+export const selectReadyCount = (state) => Object.values(selectResearch(state))
+    .filter(r => r.isVisible && !r.unlocked && r.cost && canAfford(state, r.cost)).length;   // pack researches (labs) aren't "ready" here
+
+// Labs are standing idle: a Lab site exists, a pack research is on offer, and none is chosen.
+export const selectNoResearchChosen = (state) =>
+    state.sites.list.some(site => site.purpose === 'lab') && !state.labResearch.active &&
+    Object.entries(RESEARCH_DEFS).some(([key, def]) =>
+        def.units && state.unlockables[key]?.isVisible && !state.unlockables[key]?.unlocked);
 
 const ResearchScreen = () => {
     const [open, setOpen, openButton, closeButton] = useScreenToggle('t');
     const ready = useSelector(selectReadyCount);
+    const idleLabs = useSelector(selectNoResearchChosen);
+    // The button flashes amber when there is something to do here (user's choice, 2026-12-18).
+    const attention = ready > 0 || idleLabs;
 
-    const label = ready > 0 ? `Research (${ready} ready)` : 'Research';
+    const label = [ready > 0 && `${ready} ready`, idleLabs && 'no research selected'].filter(Boolean).join(', ');
 
     return (
         <>
             <button
                 ref={openButton}
                 className="research-open"
-                aria-label={label}
+                aria-label={label ? `Research (${label})` : 'Research'}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 title="Research (T)"
@@ -36,6 +46,8 @@ const ResearchScreen = () => {
             >
                 Research
                 {ready > 0 && <span className="badge">{ready} ready</span>}
+                {/* An amber ring above the night layer: the button darkens at night, the flash doesn't */}
+                {attention && <span className="attention-ring" data-testid="research-attention" aria-hidden="true" />}
             </button>
 
             {open && (

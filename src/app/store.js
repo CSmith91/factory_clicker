@@ -18,6 +18,7 @@ import attachmentsReducer from './features/attachments/attachmentsSlice'
 import reservesReducer from './features/reserves/reservesSlice'
 import powerReducer from './features/power/powerSlice'
 import beltsReducer from './features/belts/beltsSlice'
+import labResearchReducer from './features/labs/labResearchSlice'
 import { loadSave } from './persistence';
 
 export const rootReducer = combineReducers({
@@ -39,7 +40,8 @@ export const rootReducer = combineReducers({
     attachments: attachmentsReducer,
     reserves: reservesReducer,
     power: powerReducer,  // not saved: recomputed every tick
-    belts: beltsReducer   // not saved: part-carried items (stage 8.8)
+    belts: beltsReducer,   // not saved: part-carried items (stage 8.8)
+    labResearch: labResearchReducer,   // saved: the active pack research and units done (stage 9.3)
 });
 
 // Factory so tests can create a fresh, isolated store (optionally from a given state)

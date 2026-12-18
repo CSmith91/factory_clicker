@@ -871,6 +871,31 @@ button:not(:disabled):hover {
 
 .research-open {
   font-weight: 600;
+  position: relative;   /* anchors the attention ring */
+}
+
+/* Research needs the player (user's choice, 2026-12-18): something is affordable, or labs
+   stand idle with no research chosen. The ring is its own layer above the night (850 > 800),
+   so the button darkens at night but the amber flash stays visible. Clicks pass through. */
+.attention-ring {
+  position: absolute;
+  inset: -3px;
+  z-index: 850;
+  border: 2px solid var(--full);
+  border-radius: inherit;
+  box-shadow: 0 0 10px var(--full);
+  pointer-events: none;
+  animation: attention-pulse 1s ease-in-out infinite;
+}
+
+@keyframes attention-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+/* No flashing for players who ask their system for less motion: a steady ring instead. */
+@media (prefers-reduced-motion: reduce) {
+  .attention-ring { animation: none; }
 }
 
 /* Night (stage 8.10). A fixed layer over the factory: above the columns, below the
@@ -994,6 +1019,22 @@ button:not(:disabled):hover {
 
 .screen .research-card {
   width: 100%;
+}
+
+/* Pack researches (stage 9.3): done by labs, picked with Start. Orange edge = the active one. */
+.research-card.pack-research {
+  background-color: var(--slot);
+  border-left: 4px solid transparent;
+  text-align: center;
+}
+.research-card.pack-research.active {
+  border-left-color: var(--accent);
+}
+.pack-research-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
 }
 
 .completed-list p {

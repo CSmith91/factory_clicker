@@ -31,6 +31,8 @@ import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data
 
 import { hasWater, isPiped } from '../attachments/attachmentsThunks';
 import { isPowered } from '../power/consumers';
+import { labStep, activeResearch, unitsDone, hasPacksFor, unitsLeftToStart } from '../labs/labsThunks';
+import { RESEARCH_DEFS } from '../../../data/research';
 import { defOf, FUELS, fuelToBurn as firstFuel, loadedFuel, slotTakenAlert } from '../machines/common';
 
 export { FUELS };   // the Site UI imports it from here
@@ -383,21 +385,33 @@ export const boilerStatus = (state, site) => {
     return (state.power?.sites[site.id]?.output || 0) > 0 ? 'active' : 'outputFull';
 };
 
-// A lab site's glow (stage 9.2; 'active' arrives with the research engine in 9.3).
+// A lab site's glow (stages 9.2-9.3).
 //   'fuelReq'    flashing red: no power connection (no Pole Lane)
-//   'inputReq'   flashing red: no science packs loaded
-//   'outputFull' amber: ready, nothing to research yet
+//   'active'     green: researching a unit
+//   'inputReq'   flashing red: no packs at all, or not enough for the active research's next unit
+//   'outputFull' amber: ready, but no active research (or none of its units left to start)
 export const labStatus = (state, site) => {
     if (site.machines < 1) return '';
     if (!isPowered(state, `site:${site.id}`)) return 'fuelReq';
-    if (!Object.values(sitePacks(site)).some(n => n > 0)) return 'inputReq';
-    return 'outputFull';
+    if (site.cycle) return 'active';
+    if (!Object.values(sitePacks(site)).some(n => n > 0)) return 'inputReq';   // 9.2 layout: red with no packs
+    const key = activeResearch(state);
+    if (!key || unitsLeftToStart(state, key) < 1) return 'outputFull';
+    return hasPacksFor(site, key) ? 'active' : 'inputReq';
 };
+
+const packCostText = (key) => Object.entries(RESEARCH_DEFS[key].unitCost).map(([p, n]) => `${n} ${p}`).join(', ');
 
 export const labSiteNote = (state, site) => {
     if (!isPowered(state, `site:${site.id}`)) return 'No power: attach a Pole Lane to connect this site.';
-    if (!Object.values(sitePacks(site)).some(n => n > 0)) return 'No science packs: add some by hand or with inserters.';
-    return 'Ready: nothing to research yet.';
+    if (!site.cycle && !Object.values(sitePacks(site)).some(n => n > 0)) return 'No science packs: add some by hand or with inserters.';
+    const key = site.cycle?.research || activeResearch(state);
+    if (!key) return 'Ready: choose a research on the Research screen.';
+    const progress = `${RESEARCH_DEFS[key].title}: ${unitsDone(state, key)} / ${RESEARCH_DEFS[key].units} units`;
+    if (!site.cycle && unitsLeftToStart(state, key) >= 1 && !hasPacksFor(site, key)) {
+        return `${progress}. Each unit needs ${packCostText(key)}.`;
+    }
+    return `Researching ${progress}.`;
 };
 
 // Why a power site's boilers are waiting, for the panel and the glow's tooltip.
@@ -415,7 +429,10 @@ export const machineStep = (siteId) => (dispatch, getState) => {
     let site = siteOf(getState(), siteId);
     if (site.status !== 'active') return;
     if (isPowerSite(site)) return;   // power sites run in the power balance (tick step 3, stage 8.6)
-    if (isLabSite(site)) return;     // labs research in stage 9.3
+    if (isLabSite(site)) {           // labs research (stage 9.3)
+        dispatch(labStep(siteId));
+        return;
+    }
 
     if (site.cycle) {
         dispatch(advanceCycle(siteId));
