@@ -4,9 +4,9 @@
 // Inserters only talk to this file, so they work unchanged for sites,
 // patches, and later assemblers (Phase 10).
 // =====================================================================
-import { changeInput, changeFuel } from '../sites/sitesSlice';
+import { changeInput, changeFuel, changePacks } from '../sites/sitesSlice';
 import { changeDrillFuel } from '../drills/drillsSlice';
-import { recipeInput, bufferLimit, isBurner } from '../sites/sitesThunks';
+import { recipeInput, bufferLimit, isBurner, isLabSite, sitePacks, SCIENCE_PACKS } from '../sites/sitesThunks';
 import { BUFFER_PER_MACHINE } from '../../../data/sites';
 
 export const siteKey = (id) => `site:${id}`;
@@ -21,7 +21,8 @@ const parse = (loc) => {
     return kind === 'site' ? { kind, id: Number(name) } : { kind, ore: name };
 };
 
-// { machines, inputName, input, limit, takesFuel, fuel } or null if there is nothing to feed.
+// { machines, inputName, input, limit, takesFuel, fuel, packs } or null if there is nothing to feed.
+// packs (lab sites only, stage 9.2): { 'Red Science': 4 }, one entry per pack type it accepts.
 export const feedTarget = (state, loc) => {
     const where = parse(loc);
     if (where.kind === 'site') {
@@ -34,6 +35,9 @@ export const feedTarget = (state, loc) => {
             limit: bufferLimit(site),
             takesFuel: isBurner(site.machineType),
             fuel: site.fuel,
+            packs: isLabSite(site)
+                ? Object.fromEntries(SCIENCE_PACKS.map(p => [p, sitePacks(site)[p] || 0]))
+                : null,
         };
     }
     const g = state.drills[where.ore]?.[FED_DRILL] || { machines: 0, fuel: {} };
@@ -47,13 +51,13 @@ export const feedTarget = (state, loc) => {
     };
 };
 
-// Put `amount` of `item` into the location's input or fuel.
+// Put `amount` of `item` into the location's input, fuel or (lab sites) packs.
 export const deliver = (dispatch, loc, target, item, amount) => {
     const where = parse(loc);
     if (where.kind === 'site') {
-        dispatch(target === 'input'
-            ? changeInput({ siteId: where.id, amount })
-            : changeFuel({ siteId: where.id, fuelName: item, amount }));
+        if (target === 'packs') dispatch(changePacks({ siteId: where.id, itemName: item, amount }));
+        else if (target === 'input') dispatch(changeInput({ siteId: where.id, amount }));
+        else dispatch(changeFuel({ siteId: where.id, fuelName: item, amount }));
         return;
     }
     dispatch(changeDrillFuel({ ore: where.ore, type: FED_DRILL, fuelName: item, amount }));

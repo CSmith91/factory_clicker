@@ -52,7 +52,7 @@ const inHand = (state, loc, target, item) =>
 //   1. fuel first, if the machines need it: the fuel already in the slot (single slot), or,
 //      if the slot is empty, the BEST fuel the inventory has (Coal), falling back to the next
 //      best only if the inventory has none of it. Never a second fuel type.
-//   2. then input.
+//   2. then input; on a lab site, each science pack in data order (stage 9.2).
 //   Both are topped up only to INSERTER_FILL_FRACTION (20%) of the limit, so the rest of
 //   the inventory (e.g. Wood for repairs) stays with the player.
 // (The inserter's own fuel is checked before any of this, in inserterStep.)
@@ -78,6 +78,10 @@ const chooseLoad = (state, loc, type) => {
         const n = carry(t.inputName);
         if (n >= 1 && fits(t.input, 'input', t.inputName, n)) return { target: 'input', item: t.inputName, amount: n };
     }
+    for (const [pack, have] of Object.entries(t.packs || {})) {
+        const n = carry(pack);
+        if (n >= 1 && fits(have, 'packs', pack, n)) return { target: 'packs', item: pack, amount: n };
+    }
     return null;
 };
 
@@ -99,7 +103,10 @@ export const inserterStep = (loc, type) => (dispatch, getState) => {
             // Room was checked when the swing started; if a machine was removed meanwhile,
             // whatever no longer fits goes back to the inventory instead of vanishing.
             const t = feedTarget(getState(), loc);
-            const current = t ? (target === 'input' ? t.input : (t.fuel[item] || 0)) : 0;
+            const current = !t ? 0
+                : target === 'input' ? t.input
+                : target === 'packs' ? (t.packs?.[item] || 0)
+                : (t.fuel[item] || 0);
             const fits = t ? Math.max(0, Math.min(amount, Math.floor(t.limit - current))) : 0;
             if (fits > 0) deliver(dispatch, loc, target, item, fits);
             changeInventory(dispatch, item, amount - fits);

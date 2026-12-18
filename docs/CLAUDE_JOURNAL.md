@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-18 |
-| **Current phase** | Phase 9 (D32), staged 9.1–9.4. **9.1 data and unlocks: done.** Next: 9.2 Lab sites. |
+| **Current phase** | Phase 9 (D32), staged 9.1–9.4. 9.1 committed (`3dbd070`). **9.2 Lab sites: done.** Next: 9.3 the lab research engine. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **256/256 pass**. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **264/264 pass**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 9.1 (D25 proposals 1-8, Inventory groups, research tests, docs) plus the user's own `research.js` edits. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 9.1 (and may map the Lab / Red Science sprites, D29). Then 9.2 Lab sites. |
+| **Uncommitted work** | Stage 9.2 (Lab sites). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 9.2. Then 9.3: confirm the shared-cycle lab model (9.1 note), then build the research engine. |
 
 ---
 
@@ -220,6 +220,26 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-18: Stage 9.2 Lab sites
+**Intent.** The user committed 9.1 (`3dbd070`) and mapped the sprites themselves (`'Lab'` → `lab.png`, `'Red Science'` → `red_science_pack.png`). Build Lab sites (ROADMAP 9.2):
+- "Lab" in the site menu once `labs` is researched; Labs from the idle pool, the shared machine cap, repurposing (D8).
+- A science-pack store per site (`site.packs`, every `isSciencePack` item): hand + and inserters (20% fill, D21). **Limit: 10 per lab, per pack type** (user's choice, 2026-12-18: the furnace input rule, `BUFFER_PER_MACHINE`). Removing a lab refunds packs above the new limit.
+- Power: Labs are electric consumers (60 kW working, 0 idle, from the data); a Pole Lane connects the site.
+- Layout accepted as previewed: Lab tile + stepper, pack slots, inserters, power connection, a note; no recipe, fuel, bank or Belt Lanes (D28). Glow: red = no power / no packs, amber = ready (nothing to research until 9.3).
+- Files: `sitesSlice.js`, `sitesThunks.js`, `inserters/locations.js`, `insertersThunks.js`, `power/consumers.js`, `Site.jsx`, a new `labs.test.js`.
+
+> **Why this is good practice:** the inserter code never asks "is this a furnace or a lab?". It asks the location adapter what it can take. Adding a new kind of target therefore means one new branch in the adapter, not edits scattered through the inserter logic. That is the payoff of the adapter written in Phase 7b.
+
+**Outcome.**
+- `sitesSlice`: `packs` on every site, plus a `changePacks` reducer (old saves read `packs || {}`; no migration).
+- `sitesThunks`: `chooseLab`, `LAB`, `isLabSite`, `SCIENCE_PACKS` (every `isSciencePack` item), `sitePacks`, hand-loading via `loadSite` (packs only, 10 per lab per pack), refunds on removal, `labStatus` and `labSiteNote`. `machineStep` skips lab sites until 9.3.
+- Inserters: `feedTarget` gives a lab site's `packs`; `chooseLoad` feeds each pack type to 20%; `deliver` has a `packs` target.
+- Power: lab sites count in `consumerDemand` (60 kW per Lab while the site's cycle runs, idle 0, from the data) and in `hasElectricMachines`.
+- `Site.jsx`: "Lab" in the menu after `labs`; the `LabSite` panel as previewed. The menu now takes its one-step choices (Power, Lab) from the `PURPOSES` list.
+- Tests: new `labs.test.js` (8 tests). **264/264 pass, lint clean.** Screenshot: a 2-lab site with 4 Red Science, a Burner Inserter and a Pole Lane shows the amber glow and "Ready: nothing to research yet". The user's `lab.png` and `red_science_pack.png` mappings render (D29 check passed).
+- Dev server (PID 19780) stopped; temp seed files deleted.
+
 
 ### 2026-12-18: Phase 9 start: labs and first science
 **Intent.** The user committed 8.10 (`2276959`) and asked to start Phase 9, building on their own uncommitted `research.js` edits: a `redScience` research and a `labs` research (each 20 Copper Plate + 20 Brick, titled "Labs"), and a comment on `redPack` ("unlocks labs as a site option").

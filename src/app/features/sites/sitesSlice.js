@@ -9,7 +9,7 @@ import { STARTING_SITES } from '../../../data/sites';
 // A site:
 //   status:        'blocked' (trees) → 'empty' (cleared, no purpose) → 'active' (has a purpose)
 //   clearProgress: tree-clearing clicks made so far (kept if clearing stops, D18)
-//   purpose:       'furnace' or 'power' (stage 8.4); assembler comes in Phase 10
+//   purpose:       'furnace', 'power' (stage 8.4) or 'lab' (stage 9.2); assembler comes in Phase 10
 //   machineType:   e.g. 'Stone Furnace'; one type per site (D18). A power site's is 'Boiler'.
 //   machines:      how many are placed on the site (a power site: its Boilers)
 //   engines:       a power site's Steam Engines, its second machine type (Q8.11: capped
@@ -18,6 +18,8 @@ import { STARTING_SITES } from '../../../data/sites';
 //   (inserters live in insertersSlice under the key 'site:<id>', Phase 7)
 //   input:         how much of the recipe's input is loaded
 //   fuel:          { Wood: 3.5, Coal: 2 } loaded fuel (fractions are fuel already part-burnt)
+//   packs:         a lab site's science packs, { 'Red Science': 4 } (stage 9.2). Missing in
+//                  older saves, so read it as `packs || {}`.
 //   output:        { 'Iron Plate': 4 } made and waiting in the site's bank
 //   cycle:         null, or { work } for the smelt in progress. Its input and fuel are
 //                  already taken, so removing a machine mid-cycle loses them (Q6.3).
@@ -35,6 +37,7 @@ export const newSite = ({ id, blocked }) => ({
     recipeId: null,
     input: 0,
     fuel: {},
+    packs: {},
     output: {},
     cycle: null,
 });
@@ -128,6 +131,12 @@ const sitesSlice = createSlice({
             const site = findSite(state, siteId);
             site.fuel[fuelName] = Math.max(0, tidy((site.fuel[fuelName] || 0) + amount));
         },
+        changePacks: (state, action) => {
+            const { siteId, itemName, amount } = action.payload;
+            const site = findSite(state, siteId);
+            site.packs = site.packs || {};
+            site.packs[itemName] = Math.max(0, (site.packs[itemName] || 0) + amount);
+        },
         changeOutput: (state, action) => {
             const { siteId, itemName, amount } = action.payload;
             const site = findSite(state, siteId);
@@ -152,7 +161,7 @@ export const {
     startClearing, advanceClearing, countClearingClick, stopClearing,
     setPurpose, setRecipe, clearPurpose, addSiteRow,
     placeMachine, takeMachine, placeEngine, takeEngine,
-    changeInput, changeFuel, changeOutput,
+    changeInput, changeFuel, changePacks, changeOutput,
     startCycle, advanceCycle, endCycle,
 } = sitesSlice.actions;
 

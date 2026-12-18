@@ -20,7 +20,7 @@ import {
     startClearing, advanceClearing, countClearingClick, stopClearing,
     setPurpose, setRecipe, clearPurpose,
     placeMachine, takeMachine, placeEngine, takeEngine,
-    changeInput, changeFuel, changeOutput,
+    changeInput, changeFuel, changePacks, changeOutput,
     startCycle, advanceCycle, endCycle,
 } from './sitesSlice';
 import { itemCount, changeInventory } from '../../inventory';
@@ -30,6 +30,7 @@ import { INGREDIENT_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
 import { hasWater, isPiped } from '../attachments/attachmentsThunks';
+import { isPowered } from '../power/consumers';
 import { defOf, FUELS, fuelToBurn as firstFuel, loadedFuel, slotTakenAlert } from '../machines/common';
 
 export { FUELS };   // the Site UI imports it from here
@@ -136,6 +137,22 @@ export const choosePower = (siteId) => (dispatch, getState) => {
     dispatch(setPurpose({ siteId, purpose: 'power', machineType: POWER_BOILER }));
 };
 
+// A Lab site (stage 9.2, D32): Labs are its only machine type. Offered once
+// "Advanced Research" (labs) is done. It holds science packs, no recipe, fuel or bank.
+export const LAB = 'Lab';
+export const isLabSite = (site) => site?.purpose === 'lab';
+// Every science pack in the data; labs accept all of them (Factorio), each with its own limit.
+export const SCIENCE_PACKS = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isSciencePack);
+export const sitePacks = (site) => site.packs || {};
+
+export const chooseLab = (siteId) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'empty') return;
+    if (!state.unlockables.labs?.unlocked) return;
+    dispatch(setPurpose({ siteId, purpose: 'lab', machineType: LAB }));
+};
+
 // The recipe can only change while nothing of the old recipe is loaded or smelting.
 export const chooseRecipe = (siteId, recipeId) => (dispatch, getState) => {
     const state = getState();
@@ -229,6 +246,12 @@ export const removeMachineFromSite = (siteId) => (dispatch, getState) => {
         changeInventory(dispatch, recipeInput(site.recipeId).name, Math.floor(excess));
         dispatch(changeInput({ siteId, amount: -excess }));
     }
+    for (const [pack, amount] of Object.entries(sitePacks(site))) {
+        if (amount > limit) {
+            changeInventory(dispatch, pack, Math.floor(amount - limit));
+            dispatch(changePacks({ siteId, itemName: pack, amount: -(amount - limit) }));
+        }
+    }
     for (const [fuelName, amount] of Object.entries(site.fuel)) {
         if (amount > limit) {
             changeInventory(dispatch, fuelName, Math.floor(amount - limit));   // the part-burnt fraction is lost
@@ -247,6 +270,10 @@ export const loadSite = (siteId, itemName) => (dispatch, getState) => {
     const site = siteOf(state, siteId);
     if (!site || site.status !== 'active') return;
 
+    if (isLabSite(site)) {
+        dispatch(loadLab(siteId, itemName));
+        return;
+    }
     const isInput = site.recipeId && recipeInput(site.recipeId).name === itemName;
     const isFuel = !isInput && isBurner(site.machineType) && FUELS.includes(itemName);
     if (!isInput && !isFuel) return;
@@ -269,6 +296,23 @@ export const loadSite = (siteId, itemName) => (dispatch, getState) => {
     dispatch(isInput
         ? changeInput({ siteId, amount: 1 })
         : changeFuel({ siteId, fuelName: itemName, amount: 1 }));
+};
+
+// "Add" on a lab site: one science pack from the inventory, up to 10 per lab per pack (user's choice).
+const loadLab = (siteId, itemName) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!SCIENCE_PACKS.includes(itemName)) return;
+    if (itemCount(state, itemName) < 1) {
+        dispatch(addAlert(`Not enough ${itemName}`));
+        return;
+    }
+    if ((sitePacks(site)[itemName] || 0) >= bufferLimit(site)) {
+        dispatch(addAlert(`Cannot add more ${itemName}, limit reached.`));
+        return;
+    }
+    changeInventory(dispatch, itemName, -1);
+    dispatch(changePacks({ siteId, itemName, amount: 1 }));
 };
 
 // Click the site's output bank: move what fits into the inventory; the rest stays.
@@ -317,6 +361,7 @@ const canStart = (state, site) => {
 //   ''           no machines placed: no glow
 export const siteStatus = (state, site) => {
     if (isPowerSite(site)) return boilerStatus(state, site);
+    if (isLabSite(site)) return labStatus(state, site);
     if (site.machines < 1) return '';
     if (site.cycle) return 'active';
     // Same order as the old checkProduction: output room, then input, then fuel.
@@ -338,6 +383,23 @@ export const boilerStatus = (state, site) => {
     return (state.power?.sites[site.id]?.output || 0) > 0 ? 'active' : 'outputFull';
 };
 
+// A lab site's glow (stage 9.2; 'active' arrives with the research engine in 9.3).
+//   'fuelReq'    flashing red: no power connection (no Pole Lane)
+//   'inputReq'   flashing red: no science packs loaded
+//   'outputFull' amber: ready, nothing to research yet
+export const labStatus = (state, site) => {
+    if (site.machines < 1) return '';
+    if (!isPowered(state, `site:${site.id}`)) return 'fuelReq';
+    if (!Object.values(sitePacks(site)).some(n => n > 0)) return 'inputReq';
+    return 'outputFull';
+};
+
+export const labSiteNote = (state, site) => {
+    if (!isPowered(state, `site:${site.id}`)) return 'No power: attach a Pole Lane to connect this site.';
+    if (!Object.values(sitePacks(site)).some(n => n > 0)) return 'No science packs: add some by hand or with inserters.';
+    return 'Ready: nothing to research yet.';
+};
+
 // Why a power site's boilers are waiting, for the panel and the glow's tooltip.
 export const powerSiteNote = (state, site) => {
     if (!isPiped(state, site.id)) return 'No water: attach a Pipe Lane to connect the Water patch.';
@@ -353,6 +415,7 @@ export const machineStep = (siteId) => (dispatch, getState) => {
     let site = siteOf(getState(), siteId);
     if (site.status !== 'active') return;
     if (isPowerSite(site)) return;   // power sites run in the power balance (tick step 3, stage 8.6)
+    if (isLabSite(site)) return;     // labs research in stage 9.3
 
     if (site.cycle) {
         dispatch(advanceCycle(siteId));

@@ -20,15 +20,17 @@ import {
     addMachineToSite, removeMachineFromSite, loadSite, bankSiteOutput,
     choosePower, addEngineToSite, removeEngineFromSite, isPowerSite, powerSiteNote, POWER_BOILER, POWER_ENGINE,
     FUELS, recipeInput, cycleWork, bufferLimit, isBurner, availableRecipes, siteStatus,
+    chooseLab, isLabSite, labSiteNote, sitePacks, SCIENCE_PACKS, LAB,
 } from '../app/features/sites/sitesThunks';
 
 // One site in the Sectors grid. What it shows depends on its status:
-// blocked (trees to clear) → empty (choose what to build) → active (a furnace or power site).
+// blocked (trees to clear) → empty (choose what to build) → active (a furnace, power or lab site).
 const Site = ({ siteId }) => {
     const site = useSelector(state => state.sites.list.find(s => s.id === siteId));
     if (site.status === 'blocked') return <BlockedSite site={site} />;
     if (site.status === 'empty') return <EmptySite site={site} />;
     if (isPowerSite(site)) return <PowerSite site={site} />;
+    if (isLabSite(site)) return <LabSite site={site} />;
     return <FurnaceSite site={site} />;
 };
 
@@ -72,11 +74,14 @@ const BlockedSite = ({ site }) => {
 const FURNACE_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isFurnace);
 
 // Site functions, and the research that reveals each (stage 8.1, D26). Only revealed ones are
-// listed: a new game offers Furnace alone. Assembler joins in Phase 10 (red science), Lab in Phase 9.
+// listed: a new game offers Furnace alone. Assembler joins in Phase 10 (red science).
+// Power and Lab have one machine layout each, so choosing them sets up the site straight away.
 const PURPOSES = [
     { name: 'Furnace', revealedBy: null },
-    { name: 'Power', revealedBy: 'boiler' },   // "Boilers, Pipes and Steam Engines"
+    { name: 'Power', revealedBy: 'boiler', choose: choosePower },   // "Boilers, Pipes and Steam Engines"
+    { name: 'Lab', revealedBy: 'labs', choose: chooseLab },         // "Advanced Research" (stage 9.2, D32)
 ];
+const CHOOSE = Object.fromEntries(PURPOSES.filter(p => p.choose).map(p => [p.name, p.choose]));
 
 const EmptySite = ({ site }) => {
     const dispatch = useDispatch();
@@ -112,9 +117,9 @@ const EmptySite = ({ site }) => {
                             <p>Select Function:</p>
                             <ul>
                                 {purposes.map(name => (
-                                    // Power has one layout (Boilers + Steam Engines), so it is chosen straight away
-                                    <li key={name} onClick={() => (name === 'Power'
-                                        ? dispatch(choosePower(site.id))
+                                    // Power and Lab have one layout each, so they are chosen straight away
+                                    <li key={name} onClick={() => (CHOOSE[name]
+                                        ? dispatch(CHOOSE[name](site.id))
                                         : setPurposeChoice(name))}>{name}</li>
                                 ))}
                             </ul>
@@ -229,6 +234,60 @@ const FurnaceSite = ({ site }) => {
                     </div>
                 ))}
             </div>
+
+            {site.machines === 0 && !hasInserters && !hasPoleLane && (
+                <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
+            )}
+        </div>
+    );
+};
+
+// ---------------------------------------------------------------------
+// Active: a lab site (stage 9.2, layout accepted by the user 2026-12-18).
+// Labs from the idle pool, science packs (10 per lab, per pack), inserters and
+// a power connection. No recipe, fuel, output bank or Belt Lanes (D28).
+// It has nothing to research until the research engine (stage 9.3).
+// ---------------------------------------------------------------------
+const LabSite = ({ site }) => {
+    const dispatch = useDispatch();
+    const cap = useSelector(selectSiteMachineCap);
+    const idle = useSelector(state => state.ingredients[LAB]?.idleCount || 0);
+    const packs = useSelector(state => SCIENCE_PACKS.filter(name => state.ingredients[name]?.unlocked),
+        (a, b) => a.join() === b.join());
+    const glow = useSelector(state => siteStatus(state, site));
+    const note = useSelector(state => labSiteNote(state, site));
+    const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
+    const hasPoleLane = useSelector(state => attachedCount(state, siteKey(site.id), 'Pole Lane') > 0);
+    const limit = bufferLimit(site);
+    const loaded = sitePacks(site);
+
+    return (
+        <div className="site-tile site-active">
+            <p className="site-tile-title">Site #{site.id}: {LAB}</p>
+            <div className={`machineOnSite ${glow}`} title={site.machines > 0 ? note : undefined}>
+                <img src={getImage(LAB)} alt={LAB} style={{ width: '48px', height: '48px' }} />
+            </div>
+            <Stepper
+                minusLabel={`Remove ${LAB}`}
+                plusLabel={`Add ${LAB}`}
+                onMinus={() => dispatch(removeMachineFromSite(site.id))}
+                onPlus={() => dispatch(addMachineToSite(site.id))}
+            >
+                {site.machines} / {cap} <span className="muted">({idle} idle)</span>
+            </Stepper>
+
+            <div className="panel-section">
+                <p className="panel-label">Science packs</p>
+                {packs.map(name => (
+                    <SlotRow key={name} item={name} amount={loaded[name] || 0} limit={limit}
+                        onAdd={() => dispatch(loadSite(site.id, name))} />
+                ))}
+            </div>
+
+            <Inserters loc={siteKey(site.id)} />
+            <PowerConnection loc={siteKey(site.id)} />
+
+            {site.machines > 0 && <p className="muted">{note}</p>}
 
             {site.machines === 0 && !hasInserters && !hasPoleLane && (
                 <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>

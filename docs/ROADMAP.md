@@ -382,7 +382,8 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** a player can research Red Science, craft it, research Advanced Research with one pack, and craft a Lab.
 
-### 9.2 Lab sites
+### 9.2 Lab sites ✅ (2026-12-18)
+> Packs: 10 per lab, per pack type (user's choice). Layout as previewed.
 - "Lab" in the site menu once `labs` is researched. Phase 6 site model: Labs from the idle pool, the shared machine cap, repurposing (D8).
 - Input: science packs only, by hand (+) and by inserters (one more branch in `features/inserters/locations.js`, 20% fill, D21). No fuel, no output bank, no belts (D28).
 - Power: 60 kW per working lab, via Pole Lanes like other electric machines; slows with satisfaction (Q8.2).
