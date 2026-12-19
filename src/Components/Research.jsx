@@ -3,7 +3,22 @@ import { useSelector, useDispatch } from 'react-redux';
 import { selectResearch } from '../app/selectors';
 import { applyResearch, canAfford } from '../app/features/research/researchThunks';
 import { startResearch } from '../app/features/labs/labsThunks';
-import { getImage } from './Images/images';
+import { getImage, getResearchImage } from './Images/images';
+
+// What a lab research unlocks, as tiles (2026-12-19): one per effect the player can see.
+// unlock / unlockTool show the item's sprite; toolWear shows the tool with "5×" (lasts 5× as long).
+// Effects with nothing to show (e.g. none yet) give no tiles.
+const unlockTiles = (effects = []) => effects.flatMap(effect => {
+    if (effect.unlock) return [{ key: effect.unlock, icon: getImage(effect.unlock), label: effect.unlock }];
+    if (effect.unlockTool) return [{ key: effect.unlockTool, icon: getImage(effect.unlockTool), label: effect.unlockTool }];
+    if (effect.toolWear) {
+        return Object.entries(effect.toolWear).map(([tool, factor]) => {
+            const times = Number((1 / factor).toFixed(2));
+            return { key: `wear-${tool}`, icon: getImage(tool), count: `${times}×`, label: `${tool} lasts ${times}× as long` };
+        });
+    }
+    return [];
+});
 
 // The list of available research (ported from pre-redux/Components/Research.jsx in Phase 5).
 // Shown inside ResearchScreen (3b). Lists research that is visible and not yet done. Green = affordable.
@@ -29,13 +44,33 @@ const Research = () => {
                     const done = labs.unitsDone[key] || 0;
                     const active = labs.active === key;
                     const action = active ? 'Researching' : done > 0 ? 'Resume' : 'Start';
+                    const unlocks = unlockTiles(r.effects);
                     return (
-                        <div key={key} className={`research-card pack-research ${active ? 'active' : ''}`} style={{ margin: '10px' }}>
-                            <b>{r.title}</b>
-                            <br />
-                            {r.desc}
-                            <br />
-                            {r.units} units, each {costText(r.unitCost)} and {r.unitTime} s in a lab
+                        <div key={key} className={`research-card pack-research ${active ? 'active' : ''}`}>
+                            {/* Factorio-style: the research's own icon beside its name and text */}
+                            <div className="pack-research-head">
+                                <img src={getResearchImage(key)} alt="" className="research-icon" />
+                                <div>
+                                    <b>{r.title}</b>
+                                    <br />
+                                    {r.desc}
+                                    <br />
+                                    <span className="muted">{r.units} units, each {costText(r.unitCost)} and {r.unitTime} s in a lab</span>
+                                </div>
+                            </div>
+                            {unlocks.length > 0 && (
+                                <div className="research-unlocks">
+                                    <span className="panel-label">Unlocks</span>
+                                    <span className="pack-tiles">
+                                        {unlocks.map(u => (
+                                            <span key={u.key} className="pack-tile" role="img" aria-label={`Unlocks ${u.label}`} title={u.label}>
+                                                {u.count && <span className="item-count">{u.count}</span>}
+                                                <img src={u.icon} alt="" className="ingredient-image" />
+                                            </span>
+                                        ))}
+                                    </span>
+                                </div>
+                            )}
                             <div className="pack-research-row">
                                 {/* One tile per pack type, styled like the craft-menu tiles: the pack's
                                     sprite with the total needed in the corner (user's choice), so a
@@ -45,7 +80,7 @@ const Research = () => {
                                         <span key={pack} className="pack-tile" role="img"
                                             aria-label={`${pack}: ${perUnit * r.units} needed`}
                                             title={`${pack}: ${perUnit * r.units} needed (${perUnit} per unit × ${r.units} units). ${done} / ${r.units} units done.`}>
-                                            <span className="pack-tile-count">{perUnit * r.units}</span>
+                                            <span className="item-count">{perUnit * r.units}</span>
                                             <img src={getImage(pack)} alt="" className="ingredient-image" />
                                         </span>
                                     ))}
@@ -62,20 +97,33 @@ const Research = () => {
                     );
                 }
                 const affordable = canAfford(affordState, r.cost);
+                // Pre-lab card (restyled 2026-12-19 to match the lab cards): the same width and
+                // left-aligned text, and the cost as item tiles (sprite, amount in the corner)
+                // in a "Requires" row, like the lab card's "Unlocks" row and science-pack tiles.
                 return (
-                    <div key={key} style={{ margin: '10px' }}>
-                        <button
-                            onClick={() => dispatch(applyResearch(key))}
-                            disabled={!affordable}
-                            // Colours live in App.css (.research-card): green = affordable, greyed with a red edge = not yet
-                            className={`research-card ${affordable ? 'affordable' : 'unaffordable'}`}>
+                    <button key={key}
+                        onClick={() => dispatch(applyResearch(key))}
+                        disabled={!affordable}
+                        // Colours live in App.css (.research-card): green = affordable, greyed with a red edge = not yet
+                        className={`research-card instant-research ${affordable ? 'affordable' : 'unaffordable'}`}>
+                        <span className="instant-research-text">
                             <b>{r.title}</b>
                             <br />
                             {r.desc}
-                            <br />
-                            {affordable ? `Use ${costText(r.cost)}` : `(Requires ${costText(r.cost)})`}
-                        </button>
-                    </div>
+                        </span>
+                        <span className="research-unlocks">
+                            <span className="panel-label">Requires</span>
+                            <span className="pack-tiles">
+                                {Object.entries(r.cost).map(([item, quantity]) => (
+                                    <span key={item} className="pack-tile" role="img"
+                                        aria-label={`${quantity} ${item}`} title={`${item}: ${quantity} needed`}>
+                                        <span className="item-count">{quantity}</span>
+                                        <img src={getImage(item)} alt="" className="ingredient-image" />
+                                    </span>
+                                ))}
+                            </span>
+                        </span>
+                    </button>
                 );
             })}
         </>

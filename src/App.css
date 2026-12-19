@@ -1024,8 +1024,28 @@ button:not(:disabled):hover {
   color: var(--text-muted);
 }
 
+/* Every card on the Research screen, pre-lab and lab alike, is the column's full width and
+   the same 10px apart (2026-12-19). border-box keeps the padding inside that width, so the
+   lab cards no longer stick out past the pre-lab ones. */
 .screen .research-card {
-  width: 100%;
+  display: block;
+  width: calc(100% - 20px);
+  margin: 10px;
+  box-sizing: border-box;
+}
+
+/* Pre-lab cards (restyled 2026-12-19): the lab card's layout and text size, still one
+   big button. The "Requires" row reuses the lab card's tile row (.research-unlocks). */
+.research-card.instant-research {
+  font-size: 15px;
+  font-weight: normal;
+  text-align: left;
+}
+.instant-research-text {
+  display: block;
+}
+.research-card.affordable .panel-label {
+  color: var(--text-on-light);   /* the muted grey is hard to read on the green card */
 }
 
 /* Pack researches (stage 9.3): done by labs, picked with Start. Orange edge = the active one. */
@@ -1044,8 +1064,35 @@ button:not(:disabled):hover {
   margin-top: 6px;
 }
 
-/* Science-pack tiles on a lab research card (2026-12-19): the craft-menu tile look
-   (slot background, 30px sprite, number in the top-right corner, 11px). */
+/* Lab research card head: the research icon beside its name and text (2026-12-19) */
+.pack-research-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.research-icon {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  padding: 4px;
+  background-color: var(--inset);
+  border-radius: 4px;
+}
+/* What it unlocks: tiles in the same style as the science-pack tiles */
+.research-unlocks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.research-unlocks .panel-label {
+  margin: 0;
+}
+
+/* Item tiles on research cards (science packs, Requires, Unlocks; 2026-12-19): a 30px
+   sprite on a sunken square. The amount uses the hand-craft queue's own .item-count
+   (bold 14px, black outline, bottom-right; user's choice), which stays readable over an icon. */
 .pack-tiles {
   display: flex;
   gap: 6px;
@@ -1059,13 +1106,6 @@ button:not(:disabled):hover {
   height: 46px;
   background-color: var(--inset);
   border-radius: 4px;
-}
-.pack-tile-count {
-  position: absolute;
-  top: 2px;
-  right: 5px;
-  font-size: 11px;
-  color: var(--text);
 }
 
 .completed-list p {

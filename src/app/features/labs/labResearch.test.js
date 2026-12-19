@@ -14,6 +14,7 @@ import { changeTestLoad } from '../power/powerSlice';
 import { RESEARCH_DEFS } from '../../../data/research';
 import { startResearch, unitWork, unitsDone } from './labsThunks';
 import Research from '../../../Components/Research';
+import { incrementOreCount } from '../ores/oresSlice';
 
 const site1 = (store) => store.getState().sites.list.find(s => s.id === 1);
 const research = (store, key) => store.getState().unlockables[key];
@@ -204,4 +205,24 @@ test('lab research cards show a pack tile with the total packs needed (2026-12-1
   render(<Provider store={store}><Research /></Provider>);
   expect(screen.getByRole('img', { name: 'Red Science: 75 needed' })).toBeInTheDocument();   // Green Science: 75 x 1
   expect(screen.getByRole('progressbar', { name: 'Green Science progress' })).toBeInTheDocument();
+});
+
+test('lab research cards show the research icon and what it unlocks (2026-12-19)', () => {
+  const store = labStore();
+  store.dispatch({ type: 'unlockables/setVisibility', payload: { key: 'steelTools', isVisible: true } });
+  render(<Provider store={store}><Research /></Provider>);
+  expect(screen.getByRole('img', { name: 'Unlocks Long Inserter' })).toBeInTheDocument();   // Automation
+  expect(screen.getByRole('img', { name: 'Unlocks Steel' })).toBeInTheDocument();           // Steel Processing
+  expect(screen.getByRole('img', { name: 'Unlocks Hammer lasts 5× as long' })).toHaveTextContent('5×');   // Steel Tools
+});
+
+test('pre-lab research cards show what they require as item tiles, like the lab cards (2026-12-19)', () => {
+  const store = makeSite1Store();
+  render(<Provider store={store}><Research /></Provider>);
+  const tile = screen.getByRole('img', { name: '5 Wood' });                     // Stone Furnace costs 5 Wood
+  expect(tile).toHaveTextContent('5');
+  const card = screen.getByRole('button', { name: /^Stone Furnace.*Requires 5 Wood$/ });   // the whole card is the button
+  expect(card).toBeDisabled();                                                  // no Wood yet
+  act(() => { store.dispatch(incrementOreCount({ itemName: 'Wood', amount: 5 })); });
+  expect(card).toBeEnabled();
 });

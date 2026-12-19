@@ -13,9 +13,9 @@
 | **Last updated** | 2026-12-18 |
 | **Current phase** | **Phase 9 done** (9.1–9.4, D32–D35). Next: **Phase 10 assemblers** (gate questions Q10.1–Q10.4). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **292/292 pass**. Save version **4**. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **294/294 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 9.4 + follow-up (user's lab researches, Steel Chests, Steel Tools, automation1 rename + save v4, pack tiles, amber flash v2, data-integrity test). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Uncommitted work** | Research icons and unlock tiles on lab research cards; user's research image mappings; pre-lab cards restyled with Requires tiles. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
 | **Next action** | User commits 9.4. Then Phase 10: ask Q10.1–Q10.4 (assemblers), with the D25 proposals for Assembling Machine 1. |
 
 ---
@@ -223,6 +223,35 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: Research tile numbers use the hand-craft queue style
+**Intent.** User: the number on each research tile is hard to read over its icon. They had asked for the hand-crafting number style. My mistake: I had copied the craft **menu** tile's corner number (11px, grey, top-right). That sits clear of the icon in an 80px menu tile, but lands on the icon in a 46px research tile. Pop-up: the user chose the **craft queue** style.
+**Outcome.** Research tiles (science packs, Requires, Unlocks) now use the queue's own `.item-count` class (bold 14px, white, black outline, bottom-right), not a copy. `.pack-tile-count` is removed. Screenshot checked: 5, 100, 1, 128 and 10 are all readable. **294/294 pass, lint clean.** Temporary seed page deleted; the dev server Claude started has been stopped.
+**Lesson.** When the user names an existing style to copy, reuse its class and check it in the new setting (here, a smaller tile). If two styles could match the name, ask which one.
+
+> **Why this is good practice:** reusing the queue's class instead of a look-alike copy means the two can't drift apart. A number drawn over a picture needs an outline or shadow to stay readable whatever colours are underneath; that is why game UIs outline their stack counts.
+
+### 2026-12-19: Pre-lab research cards restyled to match the lab cards
+**Intent.** User: make the pre-lab research cards match the lab cards: the same width, and "Requires X" shown as item images like the lab cards' Red Science tile.
+**Outcome.**
+- `Research.jsx`: the pre-lab card is still one big button (click to research; green = affordable, red edge = not yet). It drops its extra wrapper div and shows left-aligned title and text, then a **Requires** row of item tiles (sprite, amount in the top-right corner; `aria-label` "5 Wood"). The row reuses `.research-unlocks`, `.pack-tiles` and `.pack-tile`. The "Use …" / "(Requires …)" text line is gone; the colour still shows affordability. The lab card's inline 10px margin moved into CSS.
+- `App.css`: `.screen .research-card` is now `width: calc(100% - 20px)`, `margin: 10px`, `box-sizing: border-box`. Before this, the lab cards stuck out past the column, because their padding was added to `width: 100%`. `.instant-research` gives the lab card's 15px normal-weight left-aligned text. The panel label is dark on the green card. `.pack-tile-count` has `z-index: 1` and a dark text shadow, so 3-digit amounts sit above the sprite.
+- Test: Stone Furnace's "5 Wood" tile; the card is disabled until there are 5 Wood. **294/294 pass, lint clean.** Before/after screenshots checked (a temporary seed page, since deleted; the dev server Claude started has been stopped).
+
+> **Why this is good practice:** the two card types now share the same CSS classes rather than look-alike copies, so a future tweak to the tile style changes both at once. `box-sizing: border-box` is the usual fix for "width 100% plus padding overflows": the padding is counted inside the width.
+
+### 2026-12-19: Mapping code for more research images (D29)
+**Intent and outcome.** The user mapped the first six images themselves and added eight more. Gave them the import and `researchImages` lines for the four that match research in `research.js`: `electronics`, `greenScience`, `turrets`, and `steelTools` (from `steel-axe.png`). The other four (`armor-making`, `fast-inserter`, `physical-projectile-damage-1`, `weapon-shooting-speed-1`) have no research yet, so their keys are suggestions only. No code changed by Claude.
+
+### 2026-12-19: Research icons and unlock tiles on lab research cards
+**Intent and outcome.** User: an image inside each lab (post-labs, Factorio) research card, and icons of what it unlocks beneath the text, styled like the science-pack tiles. They added `src/Components/Images/steel-processing.png` (not mapped; D10: the user maps it).
+- `images.js`: a separate `researchImages` map keyed by **research id** (not title, not item name), empty, plus `getResearchImage(key)` falling back to the placeholder.
+- `Research.jsx` lab cards: a head with the 64px research icon beside the title, description and units line; an **Unlocks** row of tiles built from the effects (`unlock` and `unlockTool`: the item's sprite; `toolWear`: the tool with "5×"; nothing shown for researches with no effects yet); then the pack tiles and button; the progress bar beneath. Instant researches are unchanged.
+- Test: icons and unlock tiles (Long Inserter, Steel, Hammer 5×). **293/293 pass, lint clean.** Screenshot of the open Research screen (opened by sending T to the game in a frame from the temporary seed page): Automation, Steel Processing and Military cards as described.
+- **Sprites (D29):** six user images are unmapped and need entries in `researchImages` (key = research id): `automation1` → `automation-1.png`, `steel` → `steel-processing.png`, `military1` → `military-1.png`, `logistics1` → `logistics-1.png`, `optics` → `optics.png`, `walls` → `stone-walls.png`. Still with no image: `greenScience`, `turrets`, `electronics`, `steelTools`; `'Hammer'` (shown in Steel Tools' unlock tile) has no image in `images`. The file names are kebab-case, while the convention is snake_case: it works, but `steel_processing.png` would match.
+
+> **Why this is good practice:** research icons get their own map keyed by research id, because "Steel" the item and "Steel Processing" the research are different things that would otherwise fight over one key. Building the unlock tiles from the `effects` data, not a hand-written list, means a research shows its unlocks the moment its effects are filled in, with no UI change.
+
 
 ### 2026-12-19: 9.4 follow-up: Steel Chests trigger, automation1, Steel Tools, pack tiles, amber flash
 **User feedback (fair, logged):** the user had asked to be told if their Steel Chests design broke the pattern. I flagged the new trigger in the proposal and the reply, but built it anyway. **Lesson:** when the user says "tell me if this breaks the pattern", stop and ask *before* building, not after. They then chose to keep the inventory-cap trigger, without the Steel Processing requirement ("so the player sees a reason to aim for steel").

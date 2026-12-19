@@ -55,6 +55,18 @@ import group1 from './logistics.png'
 import group2 from './production.png'
 import group3 from './intermediate_products.png'
 import group4 from './military.png'
+// research tiles
+import automation1Img from './automation-1.png';
+import steelProcessing from './steel-processing.png';
+import military1Img from './military-1.png';
+import logistics1Img from './logistics-1.png';
+import opticsImg from './optics.png';
+import stoneWalls from './stone-walls.png';
+import electronicsImg from './electronics.png';
+import greenScienceImg from './green-science-pack.png';
+import turretsImg from './turrets.png';
+import steelAxe from './steel-axe.png';
+
 
 const images = {
     // Ores
@@ -122,5 +134,24 @@ const images = {
   // Use this instead of images[name]: it falls back to the placeholder when an item has no sprite yet.
   // To give an item a real sprite, import the file above and add it to the map (the user does this, per D10).
   export const getImage = (name) => images[name] || placeholder;
+
+  // Research icons (2026-12-19): the picture on each lab (Factorio) research card, keyed by the
+  // research's id in src/data/research.js (e.g. steel, automation1), NOT its title.
+  // The user adds them by hand (D10): import the file at the top, then add  id: importName  here.
+  export const researchImages = {
+      automation1: automation1Img,
+      steel: steelProcessing,
+      military1: military1Img,
+      logistics1: logistics1Img,
+      optics: opticsImg,
+      walls: stoneWalls,
+      electronics: electronicsImg,
+      greenScience: greenScienceImg,
+      turrets: turretsImg,
+      steelTools: steelAxe,
+  };
+
+  // Falls back to the placeholder until a research has its own icon.
+  export const getResearchImage = (key) => researchImages[key] || placeholder;
 
   export default images;
