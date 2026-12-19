@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { selectResearch } from '../app/selectors';
 import { applyResearch, canAfford } from '../app/features/research/researchThunks';
 import { startResearch } from '../app/features/labs/labsThunks';
+import { getImage } from './Images/images';
 
 // The list of available research (ported from pre-redux/Components/Research.jsx in Phase 5).
 // Shown inside ResearchScreen (3b). Lists research that is visible and not yet done. Green = affordable.
@@ -27,6 +28,7 @@ const Research = () => {
                 if (r.units) {
                     const done = labs.unitsDone[key] || 0;
                     const active = labs.active === key;
+                    const action = active ? 'Researching' : done > 0 ? 'Resume' : 'Start';
                     return (
                         <div key={key} className={`research-card pack-research ${active ? 'active' : ''}`} style={{ margin: '10px' }}>
                             <b>{r.title}</b>
@@ -34,15 +36,28 @@ const Research = () => {
                             {r.desc}
                             <br />
                             {r.units} units, each {costText(r.unitCost)} and {r.unitTime} s in a lab
-                            <progress className="machine-progress" max={r.units} value={done}
-                                aria-label={`${r.title} progress`} />
                             <div className="pack-research-row">
-                                <span>{done} / {r.units} units</span>
+                                {/* One tile per pack type, styled like the craft-menu tiles: the pack's
+                                    sprite with the total needed in the corner (user's choice), so a
+                                    research needing several colours can be read at a glance. */}
+                                <span className="pack-tiles">
+                                    {Object.entries(r.unitCost).map(([pack, perUnit]) => (
+                                        <span key={pack} className="pack-tile" role="img"
+                                            aria-label={`${pack}: ${perUnit * r.units} needed`}
+                                            title={`${pack}: ${perUnit * r.units} needed (${perUnit} per unit × ${r.units} units). ${done} / ${r.units} units done.`}>
+                                            <span className="pack-tile-count">{perUnit * r.units}</span>
+                                            <img src={getImage(pack)} alt="" className="ingredient-image" />
+                                        </span>
+                                    ))}
+                                </span>
                                 <button className="small-button" disabled={active}
+                                    aria-label={`${action} ${r.title}`}   // one button per card: say which
                                     onClick={() => dispatch(startResearch(key))}>
-                                    {active ? 'Researching' : done > 0 ? 'Resume' : 'Start'}
+                                    {action}
                                 </button>
                             </div>
+                            <progress className="machine-progress" max={r.units} value={done}
+                                aria-label={`${r.title} progress`} title={`${done} / ${r.units} units`} />
                         </div>
                     );
                 }

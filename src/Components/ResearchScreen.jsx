@@ -46,8 +46,16 @@ const ResearchScreen = () => {
             >
                 Research
                 {ready > 0 && <span className="badge">{ready} ready</span>}
-                {/* An amber ring above the night layer: the button darkens at night, the flash doesn't */}
-                {attention && <span className="attention-ring" data-testid="research-attention" aria-hidden="true" />}
+                {/* The flash: an amber copy of the button's face, laid exactly over it on a layer above
+                    the night (user's choice, 2026-12-19). It fades in and out, so the button seems to turn
+                    amber and back. At night the grey button beneath darkens, but the amber copy doesn't.
+                    It is decoration (aria-hidden, clicks pass through): the real button stays the one control. */}
+                {attention && (
+                    <span className="attention-flash" data-testid="research-attention" aria-hidden="true">
+                        Research
+                        {ready > 0 && <span className="badge">{ready} ready</span>}
+                    </span>
+                )}
             </button>
 
             {open && (

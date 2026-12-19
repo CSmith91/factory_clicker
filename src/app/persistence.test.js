@@ -1,5 +1,5 @@
 import { makeStore, rootReducer } from './store';
-import { serialize, mergeSaved, loadSave, saveGame, wipeSave, SAVE_KEY, SAVE_VERSION } from './persistence';
+import { serialize, mergeSaved, loadSave, saveGame, wipeSave, migrations, SAVE_KEY, SAVE_VERSION } from './persistence';
 import { incrementOreCount } from './features/ores/oresSlice';
 import { incrementBankCount, incrementPendingOutput } from './features/patches/patchesSlice';
 import { addAlert } from './features/notifications/notificationsSlice';
@@ -117,4 +117,18 @@ test('unlocks added to finished research reach old saves on load (Pipe Lane, 8.5
   expect(loaded.ingredients['Offshore Pump'].unlocked).toBe(true);
   expect(loaded.ores['Water'].unlocked).toBe(true);
   expect(loaded.storage).toEqual(store.getState().storage);   // addStorage is not applied again
+});
+
+test('migration v4 moves the renamed automation research (and its lab progress) to automation1', () => {
+  const v3 = {
+    unlockables: { labs: { isVisible: true, unlocked: true }, automation: { isVisible: true, unlocked: false } },
+    labResearch: { active: 'automation', unitsDone: { automation: 4 } },
+    sites: { list: [{ id: 1, purpose: 'lab', cycle: { work: 50, research: 'automation' } }, { id: 2, cycle: null }] },
+  };
+  const v4 = migrations[4](v3);
+  expect(v4.unlockables).toEqual({ labs: { isVisible: true, unlocked: true }, automation1: { isVisible: true, unlocked: false } });
+  expect(v4.labResearch).toEqual({ active: 'automation1', unitsDone: { automation1: 4 } });
+  expect(v4.sites.list[0].cycle).toEqual({ work: 50, research: 'automation1' });
+  expect(v4.sites.list[1].cycle).toBe(null);
+  expect(migrations[4]({ game: {} })).toEqual({ game: {} });   // older saves without labs pass through
 });

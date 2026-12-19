@@ -18,8 +18,7 @@
 // =====================================================================
 
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
-import { TOOL_DEFS } from '../../../data/tools';
-import { getStorageLimit } from '../../selectors';
+import { getStorageLimit, selectCorrodeRate } from '../../selectors';
 import { hasIdlePool } from '../../inventory';
 
 const add = (map, name, amount) => { map[name] = (map[name] || 0) + amount; };
@@ -105,7 +104,7 @@ export const planCraft = (state, product, maxUnits = 1, alreadyIncoming = 0) => 
     const mult = multiplierOf(product);
     const limit = getStorageLimit(state.storage, product);
     const hammer = state.tools.Hammer;
-    const corrodeRate = TOOL_DEFS.Hammer.corrodeRate;
+    const corrodeRate = selectCorrodeRate(state, 'Hammer');   // Steel Tools: × 0.2
 
     let p = { consumed: {}, surplus: {}, crafts: {}, order: [] };
     const prefix = [];

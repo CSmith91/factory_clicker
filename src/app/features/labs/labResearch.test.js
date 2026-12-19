@@ -18,7 +18,7 @@ import Research from '../../../Components/Research';
 const site1 = (store) => store.getState().sites.list.find(s => s.id === 1);
 const research = (store, key) => store.getState().unlockables[key];
 const lastAlert = (store) => store.getState().notifications.messages.at(-1)?.text;
-const UNIT = unitWork('automation');   // 10 s = 200 ticks at speed 1
+const UNIT = unitWork('automation1');   // 10 s = 200 ticks at speed 1
 
 // A powered Lab site on site 1 with `labs` Labs and `packs` Red Science loaded.
 const labStore = ({ labs = 1, packs = 10 } = {}) => {
@@ -35,7 +35,7 @@ const labStore = ({ labs = 1, packs = 10 } = {}) => {
 };
 
 test('Automation data: 10 units of 1 Red Science and 10 s each (D25)', () => {
-  expect(RESEARCH_DEFS.automation).toMatchObject({ units: 10, unitCost: { 'Red Science': 1 }, unitTime: 10, requires: [] });
+  expect(RESEARCH_DEFS.automation1).toMatchObject({ units: 10, unitCost: { 'Red Science': 1 }, unitTime: 10, requires: [] });
   expect(UNIT).toBe(200);
 });
 
@@ -43,19 +43,19 @@ test('root pack researches appear once a Lab site is placed (D33), not before', 
   const store = makeSite1Store();
   store.dispatch(unlockItem('labs'));
   store.dispatch(checkResearchVisibility());
-  expect(research(store, 'automation').isVisible).toBe(false);
+  expect(research(store, 'automation1').isVisible).toBe(false);
   store.dispatch(chooseLab(1));
   store.dispatch(checkResearchVisibility());
-  expect(research(store, 'automation').isVisible).toBe(true);
+  expect(research(store, 'automation1').isVisible).toBe(true);
 });
 
 test('a pack research cannot be bought instantly, and cannot start before it is visible', () => {
   const store = makeSite1Store();
-  expect(store.dispatch(startResearch('automation'))).toBe(false);
+  expect(store.dispatch(startResearch('automation1'))).toBe(false);
   const lab = labStore();
-  expect(lab.dispatch(applyResearch('automation'))).toBe(false);
-  expect(lab.dispatch(startResearch('automation'))).toBe(true);
-  expect(lab.getState().labResearch.active).toBe('automation');
+  expect(lab.dispatch(applyResearch('automation1'))).toBe(false);
+  expect(lab.dispatch(startResearch('automation1'))).toBe(true);
+  expect(lab.getState().labResearch.active).toBe('automation1');
 });
 
 test('with no active research the labs idle (amber) and spend nothing', () => {
@@ -67,34 +67,35 @@ test('with no active research the labs idle (amber) and spend nothing', () => {
 
 test('one lab: a unit takes 1 pack and 10 s, and draws 60 kW while it runs', () => {
   const store = labStore();
-  store.dispatch(startResearch('automation'));
+  store.dispatch(startResearch('automation1'));
   store.dispatch(simulateTicks(1));
   expect(site1(store).packs['Red Science']).toBe(9);
-  expect(site1(store).cycle.research).toBe('automation');
+  expect(site1(store).cycle.research).toBe('automation1');
   expect(consumerDemand(store.getState())).toBe(60);
   expect(siteStatus(store.getState(), site1(store))).toBe('active');
   store.dispatch(simulateTicks(UNIT - 1));
-  expect(unitsDone(store.getState(), 'automation')).toBe(0);
+  expect(unitsDone(store.getState(), 'automation1')).toBe(0);
   store.dispatch(simulateTicks(1));
-  expect(unitsDone(store.getState(), 'automation')).toBe(1);
+  expect(unitsDone(store.getState(), 'automation1')).toBe(1);
 });
 
 test('two labs share one cycle and finish a unit twice as fast (D33)', () => {
   const store = labStore({ labs: 2 });
-  store.dispatch(startResearch('automation'));
+  store.dispatch(startResearch('automation1'));
   store.dispatch(simulateTicks(UNIT / 2 + 1));
-  expect(unitsDone(store.getState(), 'automation')).toBe(1);
+  expect(unitsDone(store.getState(), 'automation1')).toBe(1);
 });
 
 test('completing all units unlocks the research, applies it, idles the labs and says so', () => {
   const store = labStore({ labs: 10 });
   changeInventory(store.dispatch, 'Red Science', 5);   // in the inventory, not loaded
-  store.dispatch(startResearch('automation'));
+  store.dispatch(startResearch('automation1'));
   store.dispatch(simulateTicks(10 * (UNIT / 10 + 1) + 5));
-  expect(research(store, 'automation').unlocked).toBe(true);
+  expect(research(store, 'automation1').unlocked).toBe(true);
   expect(store.getState().labResearch.active).toBe(null);
   expect(lastAlert(store)).toBe('Research complete: Automation');
   expect(site1(store).packs['Red Science']).toBe(0);   // exactly 10 used
+  expect(store.getState().ingredients['Long Inserter'].unlocked).toBe(true);   // its effect (D25, 9.4)
   expect(store.getState().ingredients['Red Science'].count).toBe(5);   // the spare 5 never taken
   expect(siteStatus(store.getState(), site1(store))).toBe('inputReq');   // empty: red, as the 9.2 layout
 });
@@ -108,26 +109,26 @@ test('without power nothing starts; at half power a unit takes twice as long (Q8
   changeInventory(unpowered.dispatch, 'Red Science', 1);
   unpowered.dispatch(loadSite(1, 'Red Science'));
   unpowered.dispatch(checkResearchVisibility());
-  unpowered.dispatch(startResearch('automation'));
+  unpowered.dispatch(startResearch('automation1'));
   unpowered.dispatch(simulateTicks(50));
   expect(site1(unpowered).cycle).toBe(null);
 
   const store = labStore();
   store.dispatch(changeTestLoad(1740));   // 1800 kW wanted of 900: satisfaction 0.5
-  store.dispatch(startResearch('automation'));
+  store.dispatch(startResearch('automation1'));
   store.dispatch(simulateTicks(UNIT + 20));
-  expect(unitsDone(store.getState(), 'automation')).toBe(0);
+  expect(unitsDone(store.getState(), 'automation1')).toBe(0);
   expect(site1(store).cycle.work).toBeGreaterThan(UNIT / 2 - 10);
   expect(site1(store).cycle.work).toBeLessThan(UNIT / 2 + 20);
 });
 
 test('removing a lab mid-unit loses that unit (D18 Q6.3)', () => {
   const store = labStore({ labs: 2 });
-  store.dispatch(startResearch('automation'));
+  store.dispatch(startResearch('automation1'));
   store.dispatch(simulateTicks(20));
   store.dispatch(removeMachineFromSite(1));
   expect(site1(store).cycle).toBe(null);
-  expect(unitsDone(store.getState(), 'automation')).toBe(0);
+  expect(unitsDone(store.getState(), 'automation1')).toBe(0);
   expect(site1(store).packs['Red Science']).toBe(9);
 });
 
@@ -135,13 +136,13 @@ test('switching mid-unit: the started unit finishes for the research it started 
   RESEARCH_DEFS.zzTest = { title: 'Test', desc: '', units: 5, unitCost: { 'Red Science': 1 }, unitTime: 10, requires: [], effects: [] };
   try {
     const store = labStore();
-    store.dispatch({ type: 'unlockables/setVisibility', payload: { key: 'automation', isVisible: true } });
-    store.dispatch(startResearch('automation'));
+    store.dispatch({ type: 'unlockables/setVisibility', payload: { key: 'automation1', isVisible: true } });
+    store.dispatch(startResearch('automation1'));
     store.dispatch(simulateTicks(UNIT / 2));
     // Switch to another pack research (test-only entry, set active directly)
     store.dispatch({ type: 'labResearch/setActiveResearch', payload: 'zzTest' });
     store.dispatch(simulateTicks(UNIT / 2 + 1));
-    expect(unitsDone(store.getState(), 'automation')).toBe(1);
+    expect(unitsDone(store.getState(), 'automation1')).toBe(1);
     expect(site1(store).cycle.research).toBe('zzTest');
   } finally {
     delete RESEARCH_DEFS.zzTest;
@@ -150,23 +151,24 @@ test('switching mid-unit: the started unit finishes for the research it started 
 
 test('progress and the active research are saved', () => {
   const store = labStore();
-  store.dispatch(startResearch('automation'));
+  store.dispatch(startResearch('automation1'));
   store.dispatch(simulateTicks(UNIT + 1));
-  expect(serialize(store.getState()).labResearch).toEqual({ active: 'automation', unitsDone: { automation: 1 } });
+  expect(serialize(store.getState()).labResearch).toEqual({ active: 'automation1', unitsDone: { automation1: 1 } });
 });
 
 test('the Research screen lists Automation with its unit cost and a Start button', () => {
   const store = labStore();
   render(<Provider store={store}><Research /></Provider>);
-  expect(screen.getByText(/10 units, each 1 Red Science and 10 s in a lab/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-  expect(store.getState().labResearch.active).toBe('automation');
-  expect(screen.getByRole('button', { name: 'Researching' })).toBeDisabled();
+  expect(screen.getAllByText(/10 units, each 1 Red Science and 10 s in a lab/).length).toBeGreaterThan(0);
+  expect(screen.getByRole('progressbar', { name: 'Automation progress' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Start Automation' }));
+  expect(store.getState().labResearch.active).toBe('automation1');
+  expect(screen.getByRole('button', { name: 'Researching Automation' })).toBeDisabled();
 });
 
 test('alerts play cannot.wav, but a finished research plays unlock.wav (user\'s choice)', () => {
   const store = labStore({ labs: 10 });
-  store.dispatch(startResearch('automation'));
+  store.dispatch(startResearch('automation1'));
   store.dispatch({ type: 'notifications/addAlert', payload: { text: 'x', sound: 'cannot', createdAt: 0 } });
   expect(store.getState().notifications.playAudio).toBe('cannot');
   store.dispatch(simulateTicks(10 * (UNIT / 10 + 1) + 5));
@@ -192,7 +194,14 @@ describe('the Research button flashes amber when it needs the player (2026-12-18
     render(<Provider store={store}><ResearchScreen /></Provider>);
     expect(ring()).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Research (no research selected)' })).toBeInTheDocument();
-    act(() => { store.dispatch(startResearch('automation')); });
+    act(() => { store.dispatch(startResearch('automation1')); });
     expect(ring()).toBeNull();
   });
+});
+
+test('lab research cards show a pack tile with the total packs needed (2026-12-19)', () => {
+  const store = labStore();
+  render(<Provider store={store}><Research /></Provider>);
+  expect(screen.getByRole('img', { name: 'Red Science: 75 needed' })).toBeInTheDocument();   // Green Science: 75 x 1
+  expect(screen.getByRole('progressbar', { name: 'Green Science progress' })).toBeInTheDocument();
 });

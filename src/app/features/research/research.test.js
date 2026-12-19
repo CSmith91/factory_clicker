@@ -1,7 +1,7 @@
 // Research, unlocks, repairs and cheats (Phase 5).
 import { makeStore, rootReducer } from '../../store';
 import { RESEARCH_DEFS } from '../../../data/research';
-import { applyResearch, checkResearchVisibility, repairTool, cheatAdd } from './researchThunks';
+import { applyResearch, applyEffect, checkResearchVisibility, repairTool, cheatAdd } from './researchThunks';
 import { simulateTick, simulateTicks } from '../../engine/simulateTick';
 import { selectMineTime } from '../../selectors';
 import { clearTrees } from '../sites/sitesThunks';
@@ -9,7 +9,7 @@ import { queueCraft } from '../crafting/craftingThunks';
 import { setVisibility } from './researchSlice';
 import { incrementOreCount, incrementHarvested, decrementPatchSize } from '../ores/oresSlice';
 import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
-import { decrementDurability } from '../tools/toolsSlice';
+import { decrementDurability, unlockTool } from '../tools/toolsSlice';
 import { serialize, mergeSaved } from '../../persistence';
 
 // ---------------------------------------------------------------------
@@ -39,6 +39,8 @@ const OLD_VISIBILITY = {             // pre-redux/snippets.js
   lanes2:     [{ researched: 'lanes1' }, { laneCapReached: true }],   // two conditions: listed as-is
   // Phase 9 (user's research.js, D25 proposal 2): the same point as Green Chips
   redScience: { patchSizeAtMost: ['Copper Ore', 339965] },
+  // Stage 9.4 (user's design, D25): Steel Chests once an ore in the inventory is at its cap
+  storage3:   { oreAtStorageCap: true },   // user's choice: the inventory cap alone
 };
 const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   furnace1:   [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }],
@@ -69,11 +71,12 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   // Phase 9 (D32): redPack became 'labs', paid instantly with 1 Red Science
   redScience: [{ unlock: 'Red Science' }],
   labs:       [{ unlock: 'Lab' }],
-  automation: [],   // 9.3 (D25): a pack research; assemblers come in Phase 10
+  storage3:   [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000, 1,000 -> 10,000
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {
   for (const [key, def] of Object.entries(RESEARCH_DEFS)) {
+    if (def.units) continue;   // lab (pack) researches are the user's new tree, checked in researchData.test.js
     const old = OLD_VISIBILITY[key];
     expect([key, def.visibleWhen || []]).toEqual([key, Array.isArray(old) ? old : old ? [old] : []]);
     expect([key, def.effects]).toEqual([key, OLD_EFFECTS[key]]);
@@ -273,4 +276,51 @@ test('research upgrades survive save and load', () => {
   const loaded = makeStore(mergeSaved(rootReducer(undefined, { type: '@@test/init' }), saved));
   expect(selectMineTime(loaded.getState(), 'Wood')).toBe(0.25);
   expect(loaded.getState().unlockables.axe2.unlocked).toBe(true);
+});
+
+// ---------------------------------------------------------------------
+// Stage 9.4: Steel Chests (user's design) and the first real lab-research effects
+// ---------------------------------------------------------------------
+test('Steel Chests: appears once an ore is at its cap (no Steel Processing needed), costs 128 Steel, caps 5,000 / 10,000', () => {
+  const store = makeStore();
+  // Reach the Iron Chests caps the way a player would have: Wooden Crates then Iron Chests
+  for (const key of ['storage1', 'storage2']) {
+    store.dispatch(setVisibility({ key, isVisible: true }));
+    give(store, RESEARCH_DEFS[key].cost);
+    expect(store.dispatch(applyResearch(key))).toBe(true);
+  }
+  expect(store.getState().storage).toMatchObject({ Ores: 500, Ingredients: 1000 });
+
+  give(store, { Stone: 499 });
+  store.dispatch(checkResearchVisibility());
+  expect(research(store, 'storage3').isVisible).toBe(false);   // one short of the cap
+  give(store, { Stone: 1 });                                    // an ore at its cap
+  store.dispatch(checkResearchVisibility());
+  expect(research(store, 'storage3').isVisible).toBe(true);
+
+  give(store, { Steel: 128 });
+  expect(store.dispatch(applyResearch('storage3'))).toBe(true);
+  expect(store.getState().storage).toMatchObject({ Ores: 5000, Ingredients: 10000 });
+  expect(store.getState().ingredients.Steel.count).toBe(0);
+});
+
+test('Steel Processing unlocks Steel; Automation unlocks Long Inserter; Steel Tools makes the Hammer last 5x (D25, 9.4)', () => {
+  expect(RESEARCH_DEFS.steel.effects).toEqual([{ unlock: 'Steel' }]);
+  expect(RESEARCH_DEFS.automation1.effects).toEqual([{ unlock: 'Long Inserter' }]);
+  expect(RESEARCH_DEFS.steelTools.effects).toEqual([{ toolWear: { Hammer: 0.2 } }]);
+  expect(RESEARCH_DEFS.steelTools.requires).toEqual(['steel']);
+  expect(RESEARCH_DEFS.electronics.requires).toEqual(['automation1']);
+});
+
+test('Steel Tools: a Gear craft wears the Hammer 0.3 instead of 1.5', () => {
+  const wearAfterGear = (withSteelTools) => {
+    const store = makeStore();
+    store.dispatch(unlockTool({ toolName: 'Hammer' }));
+    if (withSteelTools) applyEffect(store.dispatch, RESEARCH_DEFS.steelTools.effects[0]);
+    give(store, { 'Iron Plate': 2 });
+    store.dispatch(queueCraft('Gear'));
+    return 100 - store.getState().tools.Hammer.durability;
+  };
+  expect(wearAfterGear(false)).toBeCloseTo(1.5);
+  expect(wearAfterGear(true)).toBeCloseTo(0.3);
 });

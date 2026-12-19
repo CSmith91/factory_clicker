@@ -18,7 +18,7 @@ import { unlock as unlockOre } from '../ores/oresSlice';
 import { unlock as unlockIngredient } from '../ingredients/ingredientsSlice';
 import { unlockTool, resetDurability } from '../tools/toolsSlice';
 import { addStorage, multiplyStorage } from '../storage/storageSlice';
-import { multiplyMineTime } from '../modifiers/modifiersSlice';
+import { multiplyMineTime, multiplyToolWear } from '../modifiers/modifiersSlice';
 import { itemCount, changeInventory, changeAll } from '../../inventory';
 import { RESEARCH_DEFS } from '../../../data/research';
 import { TOOL_DEFS } from '../../../data/tools';
@@ -54,6 +54,8 @@ export const applyEffect = (dispatch, effect) => {
         dispatch(addStorage(effect.addStorage));
     } else if (effect.mineTime) {
         dispatch(multiplyMineTime(effect.mineTime));
+    } else if (effect.toolWear) {
+        dispatch(multiplyToolWear(effect.toolWear));   // stage 9.4 Steel Tools: { Hammer: 0.2 }
     } else if (effect.laneCap) {
         dispatch(multiplyStorage({ Lanes: effect.laneCap }));   // stage 8.9: every lane type's cap
     } else {
@@ -80,6 +82,9 @@ const CONDITIONS = {
     // Stage 8.9 (Q8.16d): the player owns as many of some lane type as its cap allows
     laneCapReached:   (state) => LANE_TYPES.some(name =>
         (state.ingredients[name]?.count || 0) >= getStorageLimit(state.storage, name)),
+    // Stage 9.4 (Steel Chests, user's design): some ore in the inventory is at its storage cap
+    oreAtStorageCap:  (state) => Object.keys(ORE_DEFS).some(name =>
+        (state.ores[name]?.count || 0) >= getStorageLimit(state.storage, name)),
     // Stage 9.3 (D33): a site has been set to Lab
     labSitePlaced:    (state) => state.sites.list.some(site => site.purpose === 'lab'),
     // Another research is done, e.g. { researched: 'lanes1' }

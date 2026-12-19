@@ -3,7 +3,7 @@ import { createSlice } from '@reduxjs/toolkit';
 // =====================================================================
 // LAB RESEARCH (Phase 9 stage 9.3, D32/D33). Saved.
 //   active:    the one pack research the labs work on, or null (labs idle)
-//   unitsDone: finished units per research, { automation: 3 }. Kept when the
+//   unitsDone: finished units per research, { automation1: 3 }. Kept when the
 //              player switches, so going back carries on where it stopped.
 // Whether a research is finished still lives in the research slice (unlocked).
 // =====================================================================

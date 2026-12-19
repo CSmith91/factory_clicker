@@ -111,10 +111,59 @@ export const RESEARCH_DEFS = {
             visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
     labs: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
                effects: [{ unlock: 'Lab' }] },   // unlocks labs as an ingredient (machine) and also the site
+    storage3: { cost: { Steel: 128 }, title: 'Steel Chests',
+        desc: 'Store vastly more ores and ingredients both at source and in your inventory.',
+        effects: [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000 and 1,000 -> 10,000
+        visibleWhen: [{ oreAtStorageCap: true }] },   // any ore in the inventory at its cap
     // conventional Factorio research tree below
-    automation: { title: 'Automation',
-        desc: 'Machines that craft for you. Assemblers arrive soon.',
+    automation1: { title: 'Automation',
+        desc: 'This is it. The end of the beginning. Machines that can craft anything you can craft. And more.',
         units: 10, unitCost: { "Red Science": 1 }, unitTime: 10,
         requires: [],
-        effects: [] },   // Phase 10: { unlock: 'Assembling Machine 1' }
+        effects: [{ unlock: 'Long Inserter' }] },   // Factorio: + Assembling Machine 1 (Phase 10)
+    steel: { title: 'Steel Processing',
+        desc: 'Stronger than iron, five times as expensive, and well worth it.',
+        units: 50, unitCost: { "Red Science": 1}, unitTime: 5,
+        requires: [],
+        effects: [{ unlock: 'Steel' }] },   // Factorio: Steel (plate); the Steel Chest is the pre-Factorio storage3 research
+    military1: { title: 'Military',
+        desc: 'Don\'t laugh, but this will let you wage war on the trees.',
+        units: 15, unitCost: { "Red Science": 1}, unitTime: 15,
+        requires: [],
+        effects: [] },   // Factorio: Submachine Gun, Shotgun, Shotgun Shells
+    logistics1: { title: 'Logistics',
+        desc: 'Sushi never tasted so good.',
+        units: 20, unitCost: { "Red Science": 1}, unitTime: 15,
+        requires: [],
+        effects: [] },   // Factorio: Underground Belt, Splitter
+    optics: { title: 'Optics',
+        desc: 'Let there be light.',
+        units: 10, unitCost: { "Red Science": 1}, unitTime: 15,
+        requires: [],
+        effects: [] },   // Factorio: Lamp
+    walls: { title: 'Stone Walls',
+        desc: 'Protect your base from uninvited guests.',
+        units: 10, unitCost: { "Red Science": 1}, unitTime: 10,
+        requires: [],
+        effects: [] },   // Factorio: Stone Wall
+    greenScience: { title: 'Green Science',
+        desc: 'The green flavour science juice will give you more logistics.',
+        units: 75, unitCost: { "Red Science": 1}, unitTime: 5,
+        requires: [],
+        effects: [] },   // Factorio: Logistic science pack (Green Science)
+    turrets: { title: 'Turrets',
+        desc: 'Automated killing. Now we\'re talking.',
+        units: 10, unitCost: { "Red Science": 1}, unitTime: 10,
+        requires: [],
+        effects: [] },   // Factorio: Gun Turret
+    electronics: { title: 'Electronics',
+        desc: 'You get nothing unlocking this, other than it\'s potential.',
+        units: 30, unitCost: { "Red Science": 1}, unitTime: 15,
+        requires: ['automation1'],
+        effects: [] },   // Factorio: None
+    steelTools: { title: 'Steel Tools',
+        desc: 'Make your hammer last longer.',
+        units: 50, unitCost: { "Red Science": 1}, unitTime: 30,
+        requires: ['steel'],
+        effects: [{ toolWear: { Hammer: 0.2 } }] },   // lasts 5x as long
 };

@@ -16,7 +16,7 @@
 | 6 | Sites, the generic machine model, recipe choice, tree-clearing | ✅ |
 | 7 | Drills, inserters and belts → **parity with live, merge to `main`** | ✅ |
 | 8 | Power, fluids, attachments, day/night (stages 8.0–8.10, D26) | ✅ after each stage |
-| 9 | Labs and first science (red science) | ✅ |
+| 9 | Labs and first science (red science) (stages 9.1–9.4, done) | ✅ |
 | 10 | Assemblers | ✅ |
 | 11 | Enemy-nest sites (military, biters, map), mobile, art. *(Offline progress removed, D34)* | ✅ |
 
@@ -397,7 +397,8 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 - Removing a lab mid-unit loses that unit (D18 Q6.3); loaded packs above the new limit are refunded; finished units are kept.
 - Research screen: a progress bar (units done / units) and the per-unit cost.
 
-### 9.4 The tree
+### 9.4 The tree ✅ (2026-12-19, D35)
+> The user wrote 7 root lab researches (effects empty with Factorio comments until their items exist). Steel Processing unlocks Steel, Automation (`automation1`) unlocks Long Inserter, Steel Tools makes the Hammer last 5×. Electronics and Steel Tools are the first researches with `requires`. **Steel Chests** (pre-Factorio, user's design): once an ore in the inventory is at its cap; 128 Steel; caps 5,000 / 10,000. A data-integrity test guards every research entry.
 - *(The `requires` rule was built in 9.3: roots appear once a Lab site is placed, D33; the rest once everything in `requires` is done.)*
 - The user writes the first pack researches (Automation first; Factorio's roots: Automation, Logistics, Military, Optics, Stone Walls, Turrets...) from the template.
 
@@ -408,6 +409,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 ---
 
 ## Phase 10: assemblers
+*(Next, D35: the user wants to build the **results** of research. Assemblers first, because everything later (ammo, walls, belts) can then be automated; light (Optics → Lamps), defences (Stone Walls, Turrets) and military follow, order to be set.)*
 *(Was Phase 8 before D20.)*
 Gate: **Q10.1–Q10.4**, then the **D9 prompt**. "Assembling machine 1/2/3" don't exist in the data yet. The user adds them; Claude gives the location and format.
 

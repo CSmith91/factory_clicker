@@ -13,7 +13,7 @@ import { syncResearchUnlocks } from './features/research/syncUnlocks';
 import { ORE_DEFS } from '../data/items';
 
 export const SAVE_KEY = 'factory-clicker-save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
 
 // Which slices are saved. Not saved: debug and notifications (UI-only).
@@ -60,6 +60,34 @@ export const migrations = {
             }
         }
         return { ...rest, ores, ingredients };
+    },
+    // v4 (stage 9.4): the user renamed the 'automation' research to 'automation1'.
+    // Its done/visible flags, lab progress, the active choice and any unit in
+    // progress on a Lab site move to the new name, so nothing is lost.
+    4: (state) => {
+        const rename = (key) => (key === 'automation' ? 'automation1' : key);
+        const out = { ...state };
+        if (state.unlockables?.automation) {
+            const { automation, ...others } = state.unlockables;
+            out.unlockables = { ...others, automation1: automation };
+        }
+        if (state.labResearch) {
+            const { automation, ...others } = state.labResearch.unitsDone || {};
+            out.labResearch = {
+                ...state.labResearch,
+                active: rename(state.labResearch.active),
+                unitsDone: automation === undefined ? others : { ...others, automation1: automation },
+            };
+        }
+        if (Array.isArray(state.sites?.list)) {
+            out.sites = {
+                ...state.sites,
+                list: state.sites.list.map(site => (site.cycle?.research === 'automation'
+                    ? { ...site, cycle: { ...site.cycle, research: 'automation1' } }
+                    : site)),
+            };
+        }
+        return out;
     },
 };
 

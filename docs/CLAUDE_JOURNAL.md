@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-18 |
-| **Current phase** | Phase 9 (D32, D33), staged 9.1–9.4. 9.1 and 9.2 committed. **9.3 lab research engine: done.** Next: 9.4 the user's tree entries. |
+| **Current phase** | **Phase 9 done** (9.1–9.4, D32–D35). Next: **Phase 10 assemblers** (gate questions Q10.1–Q10.4). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **281/281 pass**. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **292/292 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 9.3 (lab research engine, Automation via D25), the unlock sound, the amber Research-button flash, and D34 (no catch-up, hidden tab pauses). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 9.3. Then 9.4: the user adds the other root researches (Optics, Logistics, Military...) from the template; Claude checks each entry and the tree. |
+| **Uncommitted work** | Stage 9.4 + follow-up (user's lab researches, Steel Chests, Steel Tools, automation1 rename + save v4, pack tiles, amber flash v2, data-integrity test). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 9.4. Then Phase 10: ask Q10.1–Q10.4 (assemblers), with the D25 proposals for Assembling Machine 1. |
 
 ---
 
@@ -196,6 +196,7 @@ Still open, each asked at its stage:
 | D32 | 2026-12-18 | Phase 9 gate answers. **Q9.1:** the pack is called **Red Science**. **Chain (user's `research.js`):** `redScience` (20 Copper Plate + 20 Brick) unlocks crafting Red Science; `labs` (was `redPack`; 1 Red Science, **visible from the start**) is paid **instantly** from the inventory (the one bootstrap exception) and unlocks crafting the **Lab and the Lab site purpose**. **Q9.2:** Factorio units: a pack research needs N units, each costing packs and T seconds; each lab on a site works its own unit; old resource-cost researches stay instant. **One active pack research at a time,** chosen with a Start button on the Research screen (switching keeps progress); labs idle with none active. **Tree:** pack researches list `requires: [ids]` and appear once all are researched; roots (Automation, Logistics, Military...) appear once `labs` is researched. The user writes the pack researches from a template Claude provides. **Q9.3:** labs draw **60 kW** and follow the existing low-power rule. **Q9.4:** Factorio's recipes: Red Science = 1 Copper Plate + 1 Gear, 5 s, hand-craftable even after assemblers; Lab = 10 Electronic Circuit + 10 Gear + 4 Transport Belt, 2 s. **Q9.5:** packs go in by **hand (+) and inserters** (20% inserter fill, D21); no fuel, no output bank, no belts. **Removing a lab mid-unit** loses that unit (as D18 Q6.3); loaded packs are refunded; the research keeps finished units. **Q9.6:** answered by the chain above. **Q9.7:** covered by D30 (Radar finds new rows). | User | Factorio's own science loop: one research target, labs as parallel workers, packs as the currency, so later tiers are just data. |
 | D33 | 2026-12-18 | Stage 9.3 answers (amend D32). **Shared cycle:** a Lab site works one unit at a time; each Lab adds speed (`machines × researchSpeed × power satisfaction` work per tick), the furnace model. **Switching** the active research: a unit already started finishes for the research it started (nothing lost). **Roots appear once a Lab site is placed** (a site set to Lab), not when `labs` is researched; others follow `requires`. Automation added by D25 (10 units × 1 Red Science, 10 s, no effects until Phase 10); the user writes the other roots (Optics etc.) themselves. | User | One progress model for every site; switching is never punished; the tree opens when the player can actually use it. |
 | D34 | 2026-12-19 | **No catch-up, no offline progress** (supersedes D3's "offline progress comes later" and D14's background-tab catch-up). The player must be present in the game, because enemies will attack. The game **pauses while its tab is hidden** and the clock restarts when it returns; only ordinary hiccups up to `MAX_FRAME_GAP_MS` (1 s) are made up. Offline progress is removed from the plan (Phase 11). | User | An absent player can't defend the base, so time away must not pass. One rule (present = running) is easy to understand and can't be exploited. |
+| D35 | 2026-12-19 | **Phase 9 closed; research results next.** The user wrote the first lab researches (steel, military1, logistics1, optics, walls, greenScience, turrets; effects empty with Factorio comments until their items exist). Steel Processing unlocks Steel; Automation unlocks Long Inserter. **Steel Chests** (`storage3`): once an ore is at its cap (Steel Processing requirement removed in the follow-up); 128 Steel; Ores 5,000, Ingredients 10,000. **Next: assemblers (Phase 10)**, then light, defences and military (order to be set). | User | Build what research unlocks, starting with the machine everything else is automated by. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -222,6 +223,55 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: 9.4 follow-up: Steel Chests trigger, automation1, Steel Tools, pack tiles, amber flash
+**User feedback (fair, logged):** the user had asked to be told if their Steel Chests design broke the pattern. I flagged the new trigger in the proposal and the reply, but built it anyway. **Lesson:** when the user says "tell me if this breaks the pattern", stop and ask *before* building, not after. They then chose to keep the inventory-cap trigger, without the Steel Processing requirement ("so the player sees a reason to aim for steel").
+
+**Explained to the user:** research effects *add* to storage caps (`addStorage`), they don't *set* them. Crates take Ores 30 → 50, Iron Chests 50 → 500; Steel Chests adds 4,500 (→ 5,000) and 9,000 to Ingredients (1,000 → 10,000).
+
+**User edits found:** `automation` renamed `automation1`; new `electronics` (requires automation1) and `steelTools` (requires steel). **Their `requires: [automation1]` / `[steel]` were unquoted, which would have stopped `research.js` loading (the game would not start).**
+
+**D25 log:**
+1. Quote the two `requires` ids (crash fix). **Accepted.**
+2. `steelTools` effects `[{ toolWear: { Hammer: 0.2 } }]` (the Hammer lasts 5×). **Accepted.**
+3. `researchSlice`: `automation` → `automation1`; add `electronics`, `steelTools`. **Accepted.**
+4. `storage3` `visibleWhen: [{ oreAtStorageCap: true }]` (Steel Processing requirement removed). **Accepted.**
+
+**Outcome.**
+- `toolWear` modifier (`modifiersSlice.multiplyToolWear`, `selectToolWear`, `selectCorrodeRate`), used for every tool's wear: the craft planner (Hammer) and `decrementDurability` callers (Axe, Pickaxe), so later tool upgrades need only data.
+- Save **v4**: migration renames `automation` → `automation1` in `unlockables`, `labResearch` (active, unitsDone) and any Lab cycle in progress. Tested.
+- Research cards: one **pack tile** per pack type (craft-tile look: slot, 30px sprite, total needed in the top-right corner, 11px), the Start button beside it, the progress bar beneath (user's choice: total packs needed, bar kept).
+- **Amber flash, v2 (user's request):** the button itself now turns amber and back. An amber copy of the button's face (`.attention-flash`, `aria-hidden`, clicks pass through) is laid exactly over it on a layer above the night (850 > 800) and fades in and out once a second. At night the grey button beneath darkens, the amber copy doesn't. Reduced motion: steady amber. The ring is gone.
+- Tests: Steel Chests (cap alone), Steel Tools (Gear wears 0.3 not 1.5), the rename, migration v4, pack tiles. **292/292 pass, lint clean.** Screenshots: day (amber ↔ grey), night (amber over a dark button, steady amber under reduced motion).
+
+> **Why this is good practice:** renaming an id that is stored in saves is a *data migration*, not just a find-and-replace. Without one, anyone who had started Automation would silently lose their progress. Small, tested migrations are how long-lived games change their data without punishing existing players.
+
+
+### 2026-12-19: Stage 9.4 the first lab researches; Phase 9 closes
+**Intent.** The user committed D34 (`040bd83`) and added 7 root pack researches to `research.js` (`steel`, `military1`, `logistics1`, `optics`, `walls`, `greenScience`, `turrets`) and a new Automation description. They chose **empty effects with a comment** naming Factorio's unlocks (the items don't exist yet; unlocking a missing item crashes, F15/F23). They now want to flesh out the *results* of research: the new mechanics (assemblers, military/combat, light, defences) rather than more research entries.
+- **Review of the user's entries:** fields match the template; all `requires: []`; pack names correct. **Missing:** their `researchSlice` lines (no crash, but they could never appear).
+- Plan: D25 proposals (slice lines; unlock comments), then a data-integrity test (every unlock names a real item, every `requires` id exists, every research has a slice entry, pack researches have their fields), then close Phase 9 and ask how to order the new mechanics.
+
+> **Why this is good practice:** data typos have bitten this project three times (F15, F23, F24), always found by reading. A test that walks every research entry and checks its names against the real item list turns "remember to check" into "the build tells you", which matters more as the user writes more of the tree themselves.
+
+**D25 log (each its own pop-up):**
+1. `researchSlice`: lines for `steel`, `military1`, `logistics1`, `optics`, `walls`, `greenScience`, `turrets`. **Accepted.**
+2. `research.js`: a `// Factorio: …` unlock comment on each lab research. **Accepted.**
+3. `steel` effects `[{ unlock: 'Steel' }]` (Steel already existed, with its furnace recipe). **Accepted.**
+4. `research.js` `storage3` "Steel Chests" (**user's design**: after Steel Processing, once inventory hits max (500), costs 128 Steel, caps to 5,000 / 10,000; placed after `labs`, above the Factorio tree): `cost: { Steel: 128 }`, `addStorage: { Ores: 4500, Ingredients: 9000 }`, `visibleWhen: [{ researched: 'steel' }, { oreAtStorageCap: true }]`. **Accepted.**
+5. `researchSlice` `storage3: { isVisible: false, unlocked: false }`. **Accepted.**
+6. `automation` effects `[{ unlock: 'Long Inserter' }]`. **Accepted.**
+
+**Pattern notes told to the user (they asked to be told what breaks the pattern):** (a) the chest researches never had a "storage full" trigger, so a new condition `oreAtStorageCap` was added (code, like `laneCapReached`); "max (500)" read as an *ore* at its cap (ingredients cap at 1,000 then); (b) research adds to caps, so 5,000 / 10,000 are written as +4,500 / +9,000 (always correct, because 500 is only reachable after both earlier chests); (c) no chest research raises the Machines cap (20), and Steel Chests doesn't either.
+
+**Outcome.**
+- New `researchData.test.js` (6 tests): slice lines, effect names, cost names, condition names, the lab-research template, `requires` names and loops. Each lists every problem found at once.
+- `research.test.js`: the golden table now skips lab researches (the user's new tree, checked by the data test) and includes `storage3`; new tests for Steel Chests (5,000 / 10,000) and the two real effects. `labResearch.test.js`: completing Automation unlocks Long Inserter.
+- Research screen: each lab card's button is named for its research ("Start Automation"), needed once there were 8 cards, and clearer for screen readers.
+- Sprites (D29): `'Steel'` and `'Long Inserter'` are already mapped. A Steel Chest sprite sits in `unsorted-images/32px-Steel_chest.png`, but Steel Chests is a research, not an item, so nothing needs mapping.
+- **289/289 pass, lint clean.**
+- **Next (user's choice, 2026-12-19):** build the *results* of research. **Assemblers first** (Phase 10); light, defences and military follow (order not yet set).
+
 
 ### 2026-12-19: Catch-up and offline progress removed (D34)
 **Intent and outcome.** User: "remove the idle tab catchup / offline catchup from the game and the plan. The user needs to be present in the game, as enemies will attack."

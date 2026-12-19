@@ -874,28 +874,35 @@ button:not(:disabled):hover {
   position: relative;   /* anchors the attention ring */
 }
 
-/* Research needs the player (user's choice, 2026-12-18): something is affordable, or labs
-   stand idle with no research chosen. The ring is its own layer above the night (850 > 800),
-   so the button darkens at night but the amber flash stays visible. Clicks pass through. */
-.attention-ring {
+/* Research needs the player (user's choice, 2026-12-18/19): something is affordable, or labs
+   stand idle with no research chosen. The button itself flashes amber. How: an amber copy of
+   its face is laid exactly over it, on its own layer above the night (850 > 800), and fades in
+   and out once a second. By day the button seems to turn amber and back; at night the grey
+   button underneath is darkened with everything else, but the amber copy is not.
+   Clicks pass through it to the real button. */
+.attention-flash {
   position: absolute;
-  inset: -3px;
+  inset: 0;
   z-index: 850;
-  border: 2px solid var(--full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: inherit;
-  box-shadow: 0 0 10px var(--full);
+  background-color: var(--full);
+  color: var(--text-on-light);
+  font: inherit;
   pointer-events: none;
-  animation: attention-pulse 1s ease-in-out infinite;
+  animation: attention-flash 1s ease-in-out infinite;
 }
 
-@keyframes attention-pulse {
+@keyframes attention-flash {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.15; }
+  50% { opacity: 0; }
 }
 
-/* No flashing for players who ask their system for less motion: a steady ring instead. */
+/* No flashing for players who ask their system for less motion: the button just stays amber. */
 @media (prefers-reduced-motion: reduce) {
-  .attention-ring { animation: none; }
+  .attention-flash { animation: none; }
 }
 
 /* Night (stage 8.10). A fixed layer over the factory: above the columns, below the
@@ -1035,6 +1042,30 @@ button:not(:disabled):hover {
   justify-content: space-between;
   align-items: center;
   margin-top: 6px;
+}
+
+/* Science-pack tiles on a lab research card (2026-12-19): the craft-menu tile look
+   (slot background, 30px sprite, number in the top-right corner, 11px). */
+.pack-tiles {
+  display: flex;
+  gap: 6px;
+}
+.pack-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  background-color: var(--inset);
+  border-radius: 4px;
+}
+.pack-tile-count {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  font-size: 11px;
+  color: var(--text);
 }
 
 .completed-list p {

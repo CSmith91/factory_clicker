@@ -27,7 +27,17 @@ const initialState = {
   lanes2: { isVisible: false, unlocked: false },
   redScience: { isVisible: false, unlocked: false },
   labs: { isVisible: true, unlocked: false },
-  automation: { isVisible: false, unlocked: false }
+  storage3: { isVisible: false, unlocked: false },
+  automation1: { isVisible: false, unlocked: false },
+  steel: { isVisible: false, unlocked: false },
+  military1: { isVisible: false, unlocked: false },
+  logistics1: { isVisible: false, unlocked: false },
+  optics: { isVisible: false, unlocked: false },
+  walls: { isVisible: false, unlocked: false },
+  greenScience: { isVisible: false, unlocked: false },
+  turrets: { isVisible: false, unlocked: false },
+  electronics: { isVisible: false, unlocked: false },
+  steelTools: { isVisible: false, unlocked: false }
 };
 
 const unlockablesSlice = createSlice({

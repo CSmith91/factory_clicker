@@ -25,7 +25,7 @@ import {
 } from './sitesSlice';
 import { itemCount, changeInventory } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
-import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap } from '../../selectors';
+import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap, selectToolWear } from '../../selectors';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
@@ -107,7 +107,7 @@ export const advanceTreeClearing = () => (dispatch, getState) => {
         dispatch(stopClearing());   // this click doesn't count; earlier clicks are kept (D18)
         return;
     }
-    dispatch(decrementDurability({ toolName: 'Axe', amount: 1 }));
+    dispatch(decrementDurability({ toolName: 'Axe', amount: selectToolWear(getState(), 'Axe') }));
     changeInventory(dispatch, 'Wood', 1);                               // straight into the inventory (D6)
     dispatch(incrementHarvested({ itemName: 'Wood', amount: 1 }));      // counts for axe2, storage1, copper1 (D17)
     dispatch(countClearingClick({ treesNeeded: treesForSite(clearing.siteId) }));

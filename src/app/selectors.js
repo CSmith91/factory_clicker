@@ -81,6 +81,11 @@ export const selectIncoming = createSelector([state => state.craftQueue.jobs], j
 // Modifiers (Phase 5, note N5.1): base value from src/data × upgrades from state
 // ---------------------------------------------------------------------
 // Effective hand-mining time of an ore, in seconds.
+// Tool wear (Steel Tools, stage 9.4): multiplier on a tool's corrodeRate, 1 = unchanged.
+// Durability lost per use = TOOL_DEFS[tool].corrodeRate × this.
+export const selectToolWear = (state, toolName) => state.modifiers?.toolWear?.[toolName] ?? 1;
+export const selectCorrodeRate = (state, toolName) => TOOL_DEFS[toolName].corrodeRate * selectToolWear(state, toolName);
+
 export const selectMineTime = (state, oreName) =>
     ORE_DEFS[oreName].craftTime * (state.modifiers.mineTime[oreName] ?? 1);
 

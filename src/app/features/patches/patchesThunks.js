@@ -13,7 +13,7 @@ import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { decrementDurability } from '../tools/toolsSlice';
 import { incrementBankCount, setBankCount, startMiningAction } from './patchesSlice';
 import { secondsToTicks } from '../../engine/constants';
-import { getStorageLimit, selectIncoming, selectPatchMineTime, selectAnySiteBlocked, selectPatchReserved } from '../../selectors';
+import { getStorageLimit, selectToolWear, selectIncoming, selectPatchMineTime, selectAnySiteBlocked, selectPatchReserved } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 
 // Move what's waiting in a patch's bank into the inventory (the player clicks the bank tile).
@@ -76,7 +76,7 @@ export const addToBank = (itemName, amount, source) => (dispatch, getState) => {
         }
 
         if (source === 'manual') {
-            dispatch(decrementDurability({ toolName, amount: 1 }));
+            dispatch(decrementDurability({ toolName, amount: selectToolWear(state, toolName) }));   // × corrodeRate in the reducer
         }
         dispatch(decrementPatchSize({ itemName, amount: 1 }));   // only ores with a patch are affected
         dispatch(incrementHarvested({ itemName, amount: 1 }));   // only items that track `harvested` (Wood)

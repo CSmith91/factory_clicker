@@ -8,12 +8,15 @@ import { createSlice } from '@reduxjs/toolkit';
 // The effective value is worked out by a selector (e.g. selectMineTime).
 //
 //   mineTime: { Wood: 0.5 }  means Wood takes 0.5 × its base hand-mining time.
+//   toolWear: { Hammer: 0.2 } means the Hammer loses 0.2 × its base corrodeRate per use
+//                            (Steel Tools: it lasts 5× as long). Missing in older saves: read it as `toolWear?.`
 // Multipliers stack: two ×0.5 upgrades give ×0.25.
 // This slice is saved.
 // =====================================================================
 
 const initialState = {
   mineTime: {},
+  toolWear: {},
 };
 
 const modifiersSlice = createSlice({
@@ -26,8 +29,15 @@ const modifiersSlice = createSlice({
         state.mineTime[ore] = (state.mineTime[ore] ?? 1) * factor;
       }
     },
+    // payload: { Hammer: 0.2 }
+    multiplyToolWear: (state, action) => {
+      state.toolWear = state.toolWear || {};
+      for (const [tool, factor] of Object.entries(action.payload)) {
+        state.toolWear[tool] = (state.toolWear[tool] ?? 1) * factor;
+      }
+    },
   },
 });
 
-export const { multiplyMineTime } = modifiersSlice.actions;
+export const { multiplyMineTime, multiplyToolWear } = modifiersSlice.actions;
 export default modifiersSlice.reducer;
