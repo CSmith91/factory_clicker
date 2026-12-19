@@ -200,11 +200,19 @@ describe('the Research button flashes amber when it needs the player (2026-12-18
   });
 });
 
-test('lab research cards show a pack tile with the total packs needed (2026-12-19)', () => {
+test('lab research pack tiles count down the packs still needed (2026-12-19)', () => {
   const store = labStore();
   render(<Provider store={store}><Research /></Provider>);
-  expect(screen.getByRole('img', { name: 'Red Science: 75 needed' })).toBeInTheDocument();   // Green Science: 75 x 1
+  expect(screen.getByRole('img', { name: 'Red Science: 75 still needed' })).toBeInTheDocument();   // Green Science: 75 x 1
   expect(screen.getByRole('progressbar', { name: 'Green Science progress' })).toBeInTheDocument();
+  const tens = () => screen.getAllByRole('img', { name: 'Red Science: 10 still needed' }).length;  // Automation and others: 10 x 1
+  const before = tens();
+  act(() => {
+    store.dispatch(startResearch('automation1'));
+    store.dispatch(simulateTicks(1));             // the one lab takes 1 pack and starts a unit
+  });
+  expect(screen.getByRole('img', { name: 'Red Science: 9 still needed' })).toHaveTextContent('9');
+  expect(tens()).toBe(before - 1);                // only Automation's tile changed
 });
 
 test('lab research cards show the research icon and what it unlocks (2026-12-19)', () => {

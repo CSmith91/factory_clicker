@@ -224,6 +224,16 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-19: Science-pack tiles count down the packs still needed
+**Intent.** User: the pack tiles on a lab research card should show how many science packs remain to complete it, not the total.
+**Outcome.**
+- `Research.jsx`: a new `PackTiles` component shows packs per unit × `unitsLeftToStart` (units not done and not running in a lab). A lab uses a unit's packs when it starts that unit, so packs already in a running unit no longer count. If a unit is lost when a lab is removed, it goes back into the count. The label reads "Red Science: 9 still needed". The tooltip gives the sum and the units done.
+- `PackTiles` is its own component so it can read one number from the store with `useSelector`, because a hook can't be called inside the cards' `map`.
+- Test: Automation's tile goes from 10 to 9 once a lab starts a unit, and no other research's tile changes. **294/294 pass.**
+- **Lint finding.** The lint command used in this journal, `npx eslint src --max-warnings=0`, only checks **`.js`** files under ESLint 8.57, so it never checked the `.jsx` components. A JSX syntax error got past it during this change; the tests caught it. Use **`npx eslint src --ext .js,.jsx --max-warnings=0`** from now on. It is clean today.
+
+> **Why this is good practice:** a countdown shows what the player still has to do, which is the decision they're making ("do I have enough packs coming?"). Counting from the same `unitsLeftToStart` the labs use means the card can't disagree with what the labs actually do. The lint finding is a reminder that a check you rely on should be shown to fail on a known error at least once.
+
 ### 2026-12-19: Research tile numbers use the hand-craft queue style
 **Intent.** User: the number on each research tile is hard to read over its icon. They had asked for the hand-crafting number style. My mistake: I had copied the craft **menu** tile's corner number (11px, grey, top-right). That sits clear of the icon in an 80px menu tile, but lands on the icon in a 46px research tile. Pop-up: the user chose the **craft queue** style.
 **Outcome.** Research tiles (science packs, Requires, Unlocks) now use the queue's own `.item-count` class (bold 14px, white, black outline, bottom-right), not a copy. `.pack-tile-count` is removed. Screenshot checked: 5, 100, 1, 128 and 10 are all readable. **294/294 pass, lint clean.** Temporary seed page deleted; the dev server Claude started has been stopped.

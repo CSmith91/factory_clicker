@@ -2,7 +2,7 @@ import React from "react";
 import { useSelector, useDispatch } from 'react-redux';
 import { selectResearch } from '../app/selectors';
 import { applyResearch, canAfford } from '../app/features/research/researchThunks';
-import { startResearch } from '../app/features/labs/labsThunks';
+import { startResearch, unitsLeftToStart } from '../app/features/labs/labsThunks';
 import { getImage, getResearchImage } from './Images/images';
 
 // What a lab research unlocks, as tiles (2026-12-19): one per effect the player can see.
@@ -19,6 +19,26 @@ const unlockTiles = (effects = []) => effects.flatMap(effect => {
     }
     return [];
 });
+
+// The science packs a lab research still needs (2026-12-19, user's choice): per pack type,
+// packs per unit × units not yet started. A unit's packs are used when a lab starts it, so
+// packs already in a lab's running unit no longer count. Its own component, so it can read
+// that one number from the store (a hook can't be called inside the cards' map).
+const PackTiles = ({ researchKey, r, done }) => {
+    const unitsLeft = useSelector(state => Math.max(0, unitsLeftToStart(state, researchKey)));
+    return (
+        <span className="pack-tiles">
+            {Object.entries(r.unitCost).map(([pack, perUnit]) => (
+                <span key={pack} className="pack-tile" role="img"
+                    aria-label={`${pack}: ${perUnit * unitsLeft} still needed`}
+                    title={`${pack}: ${perUnit * unitsLeft} still needed (${perUnit} per unit × ${unitsLeft} units not started yet). ${done} / ${r.units} units done.`}>
+                    <span className="item-count">{perUnit * unitsLeft}</span>
+                    <img src={getImage(pack)} alt="" className="ingredient-image" />
+                </span>
+            ))}
+        </span>
+    );
+};
 
 // The list of available research (ported from pre-redux/Components/Research.jsx in Phase 5).
 // Shown inside ResearchScreen (3b). Lists research that is visible and not yet done. Green = affordable.
@@ -72,19 +92,10 @@ const Research = () => {
                                 </div>
                             )}
                             <div className="pack-research-row">
-                                {/* One tile per pack type, styled like the craft-menu tiles: the pack's
-                                    sprite with the total needed in the corner (user's choice), so a
-                                    research needing several colours can be read at a glance. */}
-                                <span className="pack-tiles">
-                                    {Object.entries(r.unitCost).map(([pack, perUnit]) => (
-                                        <span key={pack} className="pack-tile" role="img"
-                                            aria-label={`${pack}: ${perUnit * r.units} needed`}
-                                            title={`${pack}: ${perUnit * r.units} needed (${perUnit} per unit × ${r.units} units). ${done} / ${r.units} units done.`}>
-                                            <span className="item-count">{perUnit * r.units}</span>
-                                            <img src={getImage(pack)} alt="" className="ingredient-image" />
-                                        </span>
-                                    ))}
-                                </span>
+                                {/* One tile per pack type, numbered like the craft queue: how many
+                                    of that pack the research still needs, so a research needing
+                                    several colours can be read at a glance. */}
+                                <PackTiles researchKey={key} r={r} done={done} />
                                 <button className="small-button" disabled={active}
                                     aria-label={`${action} ${r.title}`}   // one button per card: say which
                                     onClick={() => dispatch(startResearch(key))}>
