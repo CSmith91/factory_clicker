@@ -801,6 +801,25 @@ button:not(:disabled):hover {
   margin-bottom: 12px;
 }
 
+/* Pause (2026-12-19): the button turns amber while paused, and a banner says so across
+   the page. Both stay lit at night (.lit-at-night), because they are how you resume. */
+.pause-button {
+  min-width: 80px;
+}
+.pause-button.paused {
+  background-color: var(--accent);
+  color: var(--text-on-light);
+}
+.paused-banner {
+  margin: 0 auto 12px;
+  max-width: 900px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background-color: var(--accent);
+  color: var(--text-on-light);
+  text-align: center;
+}
+
 /* Kept above the night layer (800) by the user's choice (2026-12-16): the section headers,
    the Power button and the day/night HUD. Everything else darkens. */
 .lit-at-night {

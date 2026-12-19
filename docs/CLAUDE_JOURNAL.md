@@ -13,10 +13,10 @@
 | **Last updated** | 2026-12-19 |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37). Next: the user chooses: light (Optics → Lamps), defences (Stone Walls, Turrets) or military. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **312/312 pass**. Save version **4**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **317/317 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | **Stage 10.4** inserters and belts for assemblers. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 10.4. Then the user picks the next research result to build (light, defences or military; order not yet set, D35). |
+| **Uncommitted work** | **Pause** (D38). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits Pause. Then the user picks the next research result to build (light, defences or military; order not yet set, D35). |
 
 ---
 
@@ -200,6 +200,7 @@ Still open, each asked at its stage:
 | D35 | 2026-12-19 | **Phase 9 closed; research results next.** The user wrote the first lab researches (steel, military1, logistics1, optics, walls, greenScience, turrets; effects empty with Factorio comments until their items exist). Steel Processing unlocks Steel; Automation unlocks Long Inserter. **Steel Chests** (`storage3`): once an ore is at its cap (Steel Processing requirement removed in the follow-up); 128 Steel; Ores 5,000, Ingredients 10,000. **Next: assemblers (Phase 10)**, then light, defences and military (order to be set). | User | Build what research unlocks, starting with the machine everything else is automated by. |
 | D36 | 2026-12-19 | **Phase 10 gate answers.** **Q10.1:** Assembler sites work like Furnace sites: an "Assembler" purpose in the site menu once Assembling Machine 1 is unlocked; up to 10 machines; one recipe per site, changed only when its buffers are empty; electric (Pole Lanes and power, like Labs); fed by inserters. **Q10.2:** Automation (`automation1`, 10 × 1 Red Science) unlocks Assembling Machine 1 (Factorio; values confirmed in D33). **Q10.3:** an assembler can make every **hand-craftable** (`isCraftable`) unlocked item, **except recipes with a fluid ingredient**: Assembling Machine 1 takes no fluids, Assembling Machine 2 will (Factorio). **Q10.4:** output goes to the **site's bank** (hand Bank and Belt Lanes, D28). **Q10.5:** inputs load **like a Lab's packs**: one slot per ingredient, "Add" buttons, inserters fill the slots one after another from the inventory. **Q10.6 (replaces the 10-per-machine answer to Q10.5):** each ingredient slot holds **machines on the site × that ingredient's amount in one craft**, so every recipe can run (e.g. 100 Pipes for a Pipe Lane on one machine). | User | One site model for every machine; Factorio's rules for what an assembler can make; slots sized by the recipe, never too small to craft. |
 | D37 | 2026-12-19 | **Q10.7, inserter fill on assembler slots.** D21 has inserters top up to 20% of a limit, but an assembler slot is one craft per machine (Q10.6), so 20% would be less than one craft and small sites would stall (1 machine on Gear: 20% of 2 = 0.4). **Answer:** each slot fills to **20% of its limit, but never less than one craft** (e.g. Gear, Iron Plate slot: 2 for 1-5 machines, 4 for 10). Hand-loading still fills to the limit. | User | Keeps D21's "leave most of the stock to the player" on big sites without ever stalling a small one. |
+| D38 | 2026-12-19 | **Pausing the game** (user's request). A **Pause / Resume** button in the top bar, and **Space** toggles it from anywhere (it is no longer a "press the focused button" key; Enter still presses buttons). **Plan while paused:** only the simulation stops (no ticks: mining, smelting, crafting, research, inserters, belts, power, day/night); instant actions still work. An amber "Paused" banner shows while paused. **Not saved:** a reload always starts running (like D34). It shares the unsaved `debug.paused` flag with the debug panel. | User | A frozen world you can still plan in; the pause can never be forgotten in a save. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -226,6 +227,22 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: Pause (D38)
+**Intent.** User: "please add the ability to pause the game."
+**Asked before building** (pop-up): the control (button + Space), what works while paused (plan while paused), and whether the pause is saved (no). Answers in **D38**.
+**Found:** the loop already had `isPaused` (the hidden-tab pause of D34 and the debug panel's `debug.paused`). The only timers outside the loop are alerts and autosave (UI and saving), so pausing freezes the whole simulation.
+**Outcome.**
+- New `Components/PauseControl.jsx`: `PauseButton` (amber while paused, `aria-pressed`, `.lit-at-night`), the Space handler, `PausedBanner` (`role="status"`, lit at night) and `selectPaused`.
+  - Space calls `preventDefault` on keydown and keyup, so it never presses the focused button or scrolls. It ignores key repeat, typing in fields, and Ctrl/Alt/Cmd.
+- `App.js`: the button goes in the top bar after Softer nights; the banner goes under the top bar.
+- `App.css`: `.pause-button`, `.pause-button.paused` and `.paused-banner`.
+- `debugSlice`: comment notes the shared flag.
+- **Tests:** new `PauseControl.test.js` (5 tests: button and banner, Space from a focused button, Space repeat, ignored while typing or with Ctrl, not saved, no ticks while paused and no catch-up after). **317/317 pass**; lint clean.
+- **Screenshot checked:** Space in the running game shows "Resume" in amber and the banner.
+
+> **Why this is good practice:** pausing is just "the loop runs no ticks", and that only works because every game timer goes through one loop (Phase 3). There's no list of separate timers to stop. Keeping the pause out of the save is the same reasoning as D34: the world state is saved, but how the player was looking at it isn't.
+
 
 ### 2026-12-19: Stage 10.4: inserters and belts for assemblers (Phase 10 done)
 **Intent.** User committed 10.3 (`20bba6c`) and asked for 10.4.

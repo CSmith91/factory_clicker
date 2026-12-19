@@ -1,7 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 // Developer controls. This slice is NOT saved (see app/persistence.js), so a reload
-// always starts unpaused at normal speed.
+// always starts unpaused at normal speed. `paused` is also the player's Pause button
+// (Components/PauseControl.jsx, 2026-12-19): one flag, so the two can never disagree.
 const initialState = {
   debug: false,   // show extra numbers in the UI
   paused: false,  // game loop paused (the Step button still advances one tick)

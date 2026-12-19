@@ -18,6 +18,7 @@ import PowerScreen from './Components/PowerScreen';
 import ExpansionScreen from './Components/ExpansionScreen';
 import Night, { SofterNightsToggle, SOFTER_NIGHTS_PREF } from './Components/Night';
 import DayNightHud from './Components/DayNightHud';
+import { PauseButton, PausedBanner } from './Components/PauseControl';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
 // import FactorySection from './Components/FactorySection';
@@ -32,7 +33,8 @@ import { testMode } from './config'
 function App() {
 
     // The game loop: 20 ticks per second (app/engine/constants.js). Every tick runs simulateTick,
-    // which advances mining, hand crafting and research unlocks (and later machines, power...). Pause/step/speed are in the Debug panel.
+    // which advances mining, hand crafting and research unlocks (and later machines, power...).
+    // The player pauses with the top-bar button or Space (PauseControl); step/speed are in the Debug panel.
     useGameLoop();
 
     // for messages: useAlerts removes each alert 4 seconds after it appeared (max 5 shown) and resets the sound flag
@@ -73,7 +75,9 @@ function App() {
                     <ExpansionScreen />
                     <DayNightHud />
                     <SofterNightsToggle softer={softerNights} setSofter={setSofterNights} />
+                    <PauseButton />
                 </div>
+                <PausedBanner />
 
                 {/* Three columns: patches | sites | inventory with tools (3b, D24) */}
                 <div className="columns">
