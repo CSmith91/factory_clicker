@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-19 |
-| **Current phase** | **Phase 10 assemblers**, started 2026-12-19 (gate D36). **10.1 done** (data). Next: **10.2 Assembler sites**. |
+| **Current phase** | **Phase 10 assemblers** (gate D36). 10.1 and **10.2 done**. Next: **10.3 Assembling** (running, power, glow). |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **294/294 pass**. Save version **4**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **303/303 pass**. Save version **4** (the new site field `inputs` is read as `inputs \|\| {}`, so no migration). |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Phase 10 gate (D36), stage plan, and **stage 10.1** (Assembling Machine 1 data, three D25 proposals). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 10.1. Then stage 10.2: the Assembler purpose, recipe choice, ingredient slots (machines × per-craft amount) and Add buttons. |
+| **Uncommitted work** | **Stage 10.2** assembler sites. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 10.2. Then 10.3: assemblers craft (time = craftTime ÷ 0.5, shared by machines), take one craft's ingredients at the start, pay into the bank; power demand and satisfaction; glow and note. |
 
 ---
 
@@ -225,6 +225,28 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: Stage 10.2: assembler sites
+**Intent.** User committed 10.1 (`832e355`) and asked for 10.2.
+**Outcome.**
+- **`sitesSlice`:** a new saved site field **`inputs`** `{ item: amount }`, one slot per ingredient, with the reducer `changeInputs` (the shape of a lab's `packs`). Old saves read it as `inputs || {}`.
+- **`sitesThunks`:**
+  - `isAssemblerSite`, `siteInputs`, `recipeCost`, `isFluidItem` (from `isFluid` in ORE/FLUID/INGREDIENT defs) and `slotLimit` = machines × per-craft amount (Q10.6).
+  - `availableRecipes` for assemblers: unlocked items with `isCraftable: true`, in items.js order. A recipe with a fluid ingredient is excluded unless the machine has **`takesFluids`**. That is a new data flag for Assembling Machine 2 later, needing a D25 proposal.
+  - `chooseMachineType` accepts `isAssembler` types (purpose `'assembler'`). `chooseRecipe` is blocked while any slot holds something.
+  - `loadSite` → `loadAssembler` adds 1, up to the slot limit. `removeMachineFromSite` refunds each slot down to (machines − 1) × per-craft.
+  - `siteStatus` gives `''` and `machineStep` returns early for assembler sites until 10.3.
+- **`locations.js`:** an assembler site gives inserters no `inputName` (its slots come in 10.4), so it can't fall into the furnace's single-input path.
+- **`Site.jsx`:**
+  - The menu gains "Assembler" (revealed by `automation1`), with a machine-type sub-menu like Furnace's (now `MACHINE_TYPES` per purpose).
+  - A new `AssemblerSite` panel: the glow tile, the stepper, the recipe `IconPicker`, the Ingredients `SlotRow`s, `PowerConnection`, the bank and Repurpose. Inserters and Belt Lanes are not shown until 10.4.
+  - The output bank became a shared **`BankRow`**, used by furnace and assembler sites.
+- **Tests:** new file `assemblers.test.js` (9 tests: unlock, recipes, slot limits, loading, refunds, recipe lock, no running yet, repurpose, menu and panel). **303/303 pass**; lint clean.
+- **Screenshot checked** (every item unlocked, 2 machines, Electronic Circuit): Wire 4 / 6, Iron Plate 2 / 2. With everything unlocked the recipe picker is 30 icons in 10 rows: tall, but the existing pattern. Offered to the user rather than changed.
+- **Data note (reported, not fixed, D9):** `"Lubricant"` (an ingredient of Express Transport Belt) has no definition in `items.js`, so it can't be recognised as a fluid. It doesn't matter yet, because Express Transport Belt is `isCraftable: false`.
+
+> **Why this is good practice:** the assembler reuses three proven pieces: the furnace's site flow, the lab's multi-slot input, and the shared controls. So the new code is mostly rules, not plumbing. Turning the bank row into one component is the "rule of three" moment: a second copy is the signal to share it before a third appears.
+
 
 ### 2026-12-19: Stage 10.1: Assembling Machine 1 data (D25)
 **Intent and outcome.** Three D25 proposals, one per pop-up:

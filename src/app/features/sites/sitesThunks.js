@@ -20,13 +20,13 @@ import {
     startClearing, advanceClearing, countClearingClick, stopClearing,
     setPurpose, setRecipe, clearPurpose,
     placeMachine, takeMachine, placeEngine, takeEngine,
-    changeInput, changeFuel, changePacks, changeOutput,
+    changeInput, changeInputs, changeFuel, changePacks, changeOutput,
     startCycle, advanceCycle, endCycle,
 } from './sitesSlice';
 import { itemCount, changeInventory } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
 import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap, selectToolWear } from '../../selectors';
-import { INGREDIENT_DEFS } from '../../../data/items';
+import { INGREDIENT_DEFS, ORE_DEFS, FLUID_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
 import { hasWater, isPiped } from '../attachments/attachmentsThunks';
@@ -59,11 +59,40 @@ export const bufferLimit = (site) => site.machines * BUFFER_PER_MACHINE;
 
 export const isBurner = (machineType) => Boolean(INGREDIENT_DEFS[machineType]?.isBurner);
 
+// ---------------------------------------------------------------------
+// Assembler sites (stage 10.2, D36)
+// ---------------------------------------------------------------------
+export const isAssemblerSite = (site) => site?.purpose === 'assembler';
+export const siteInputs = (site) => site.inputs || {};
+
+// Fluids (Water, Crude Oil, Steam) are marked isFluid in the data.
+export const isFluidItem = (name) =>
+    Boolean(ORE_DEFS[name]?.isFluid || FLUID_DEFS[name]?.isFluid || INGREDIENT_DEFS[name]?.isFluid);
+
+// A recipe's ingredients and how many of each one craft takes.
+export const recipeCost = (recipeId) => INGREDIENT_DEFS[recipeId]?.cost || {};
+
+// Q10.3: an assembler makes any hand-craftable item, but only a machine marked
+// takesFluids (Assembling Machine 2, later) can make one with a fluid ingredient.
+const assemblerCanMake = (machineType, recipeId) =>
+    INGREDIENT_DEFS[recipeId]?.isCraftable === true &&
+    (INGREDIENT_DEFS[machineType]?.takesFluids || !Object.keys(recipeCost(recipeId)).some(isFluidItem));
+
+// Q10.6: each ingredient slot holds machines × that ingredient's amount in one craft,
+// so any recipe can run (e.g. 100 Pipes for a Pipe Lane on one machine).
+export const slotLimit = (site, itemName) => site.machines * (recipeCost(site.recipeId)[itemName] || 0);
+
 // Recipes a site of this machine type can be given (only those whose output is unlocked).
-export const availableRecipes = (state, machineType) =>
-    INGREDIENT_DEFS[machineType]?.isFurnace
-        ? FURNACE_RECIPES.filter(name => state.ingredients[name]?.unlocked)
-        : [];
+// Furnaces: the fixed smelting list. Assemblers: every item they can make, in items.js order.
+export const availableRecipes = (state, machineType) => {
+    const def = INGREDIENT_DEFS[machineType];
+    if (def?.isFurnace) return FURNACE_RECIPES.filter(name => state.ingredients[name]?.unlocked);
+    if (def?.isAssembler) {
+        return Object.keys(INGREDIENT_DEFS)
+            .filter(name => state.ingredients[name]?.unlocked && assemblerCanMake(machineType, name));
+    }
+    return [];
+};
 
 const roomFor = (state, itemName) =>
     getStorageLimit(state.storage, itemName) - itemCount(state, itemName) - (selectIncoming(state)[itemName] || 0);
@@ -121,8 +150,10 @@ export const chooseMachineType = (siteId, machineType) => (dispatch, getState) =
     const state = getState();
     const site = siteOf(state, siteId);
     if (!site || site.status !== 'empty') return;
-    if (!INGREDIENT_DEFS[machineType]?.isFurnace || !state.ingredients[machineType]?.unlocked) return;
-    dispatch(setPurpose({ siteId, purpose: 'furnace', machineType }));
+    const def = INGREDIENT_DEFS[machineType];
+    if (!(def?.isFurnace || def?.isAssembler) || !state.ingredients[machineType]?.unlocked) return;
+    // Assemblers are chosen the same way as furnaces (Q10.1): a purpose, then a machine type.
+    dispatch(setPurpose({ siteId, purpose: def.isAssembler ? 'assembler' : 'furnace', machineType }));
 };
 
 // A Power site (stage 8.4): Boilers are its machineType, Steam Engines its second count.
@@ -155,13 +186,13 @@ export const chooseLab = (siteId) => (dispatch, getState) => {
     dispatch(setPurpose({ siteId, purpose: 'lab', machineType: LAB }));
 };
 
-// The recipe can only change while nothing of the old recipe is loaded or smelting.
+// The recipe can only change while nothing of the old recipe is loaded or being made.
 export const chooseRecipe = (siteId, recipeId) => (dispatch, getState) => {
     const state = getState();
     const site = siteOf(state, siteId);
     if (!site || site.status !== 'active' || site.recipeId === recipeId) return;
     if (!availableRecipes(state, site.machineType).includes(recipeId)) return;
-    if (site.input > 0 || site.cycle) {
+    if (site.input > 0 || Object.values(siteInputs(site)).some(n => n > 0) || site.cycle) {
         dispatch(addAlert('Empty this site\'s input before changing its recipe.'));
         return;
     }
@@ -248,6 +279,14 @@ export const removeMachineFromSite = (siteId) => (dispatch, getState) => {
         changeInventory(dispatch, recipeInput(site.recipeId).name, Math.floor(excess));
         dispatch(changeInput({ siteId, amount: -excess }));
     }
+    // Assembler slots (Q10.6): each keeps (machines left) × its per-craft amount.
+    for (const [item, amount] of Object.entries(siteInputs(site))) {
+        const keep = slotLimit({ ...site, machines: site.machines - 1 }, item);
+        if (amount > keep) {
+            changeInventory(dispatch, item, Math.floor(amount - keep));
+            dispatch(changeInputs({ siteId, itemName: item, amount: -(amount - keep) }));
+        }
+    }
     for (const [pack, amount] of Object.entries(sitePacks(site))) {
         if (amount > limit) {
             changeInventory(dispatch, pack, Math.floor(amount - limit));
@@ -274,6 +313,10 @@ export const loadSite = (siteId, itemName) => (dispatch, getState) => {
 
     if (isLabSite(site)) {
         dispatch(loadLab(siteId, itemName));
+        return;
+    }
+    if (isAssemblerSite(site)) {
+        dispatch(loadAssembler(siteId, itemName));
         return;
     }
     const isInput = site.recipeId && recipeInput(site.recipeId).name === itemName;
@@ -315,6 +358,23 @@ const loadLab = (siteId, itemName) => (dispatch, getState) => {
     }
     changeInventory(dispatch, itemName, -1);
     dispatch(changePacks({ siteId, itemName, amount: 1 }));
+};
+
+// "Add" on an assembler site: one of the recipe's ingredients, up to its slot limit (Q10.5, Q10.6).
+const loadAssembler = (siteId, itemName) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site.recipeId || !recipeCost(site.recipeId)[itemName]) return;
+    if (itemCount(state, itemName) < 1) {
+        dispatch(addAlert(`Not enough ${itemName}`));
+        return;
+    }
+    if ((siteInputs(site)[itemName] || 0) >= slotLimit(site, itemName)) {
+        dispatch(addAlert(`Cannot add more ${itemName}, limit reached.`));
+        return;
+    }
+    changeInventory(dispatch, itemName, -1);
+    dispatch(changeInputs({ siteId, itemName, amount: 1 }));
 };
 
 // Click the site's output bank: move what fits into the inventory; the rest stays.
@@ -364,6 +424,7 @@ const canStart = (state, site) => {
 export const siteStatus = (state, site) => {
     if (isPowerSite(site)) return boilerStatus(state, site);
     if (isLabSite(site)) return labStatus(state, site);
+    if (isAssemblerSite(site)) return '';   // assemblers glow once they run (stage 10.3)
     if (site.machines < 1) return '';
     if (site.cycle) return 'active';
     // Same order as the old checkProduction: output room, then input, then fuel.
@@ -433,6 +494,7 @@ export const machineStep = (siteId) => (dispatch, getState) => {
         dispatch(labStep(siteId));
         return;
     }
+    if (isAssemblerSite(site)) return;   // assemblers run from stage 10.3
 
     if (site.cycle) {
         dispatch(advanceCycle(siteId));

@@ -21,17 +21,19 @@ import {
     choosePower, addEngineToSite, removeEngineFromSite, isPowerSite, powerSiteNote, POWER_BOILER, POWER_ENGINE,
     FUELS, recipeInput, cycleWork, bufferLimit, isBurner, availableRecipes, siteStatus,
     chooseLab, isLabSite, labSiteNote, sitePacks, SCIENCE_PACKS, LAB,
+    isAssemblerSite, siteInputs, recipeCost, slotLimit,
 } from '../app/features/sites/sitesThunks';
 import { unitWork } from '../app/features/labs/labsThunks';
 
 // One site in the Sectors grid. What it shows depends on its status:
-// blocked (trees to clear) → empty (choose what to build) → active (a furnace, power or lab site).
+// blocked (trees to clear) → empty (choose what to build) → active (a furnace, power, lab or assembler site).
 const Site = ({ siteId }) => {
     const site = useSelector(state => state.sites.list.find(s => s.id === siteId));
     if (site.status === 'blocked') return <BlockedSite site={site} />;
     if (site.status === 'empty') return <EmptySite site={site} />;
     if (isPowerSite(site)) return <PowerSite site={site} />;
     if (isLabSite(site)) return <LabSite site={site} />;
+    if (isAssemblerSite(site)) return <AssemblerSite site={site} />;
     return <FurnaceSite site={site} />;
 };
 
@@ -73,14 +75,18 @@ const BlockedSite = ({ site }) => {
 // Empty: choose a purpose, then a machine type. Only unlocked types are offered.
 // ---------------------------------------------------------------------
 const FURNACE_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isFurnace);
+const ASSEMBLER_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isAssembler);
+// Purposes with a choice of machine type get a second menu listing the unlocked ones.
+const MACHINE_TYPES = { Furnace: FURNACE_TYPES, Assembler: ASSEMBLER_TYPES };
 
 // Site functions, and the research that reveals each (stage 8.1, D26). Only revealed ones are
-// listed: a new game offers Furnace alone. Assembler joins in Phase 10 (red science).
+// listed: a new game offers Furnace alone. Assembler is revealed by Automation (stage 10.2, D36).
 // Power and Lab have one machine layout each, so choosing them sets up the site straight away.
 const PURPOSES = [
     { name: 'Furnace', revealedBy: null },
     { name: 'Power', revealedBy: 'boiler', choose: choosePower },   // "Boilers, Pipes and Steam Engines"
     { name: 'Lab', revealedBy: 'labs', choose: chooseLab },         // "Advanced Research" (stage 9.2, D32)
+    { name: 'Assembler', revealedBy: 'automation1' },               // "Automation" (stage 10.2, D36)
 ];
 const CHOOSE = Object.fromEntries(PURPOSES.filter(p => p.choose).map(p => [p.name, p.choose]));
 
@@ -88,8 +94,9 @@ const EmptySite = ({ site }) => {
     const dispatch = useDispatch();
     const [menuOpen, setMenuOpen] = useState(false);
     const [purpose, setPurposeChoice] = useState(null);
-    const unlockedFurnaces = useSelector(
-        state => FURNACE_TYPES.filter(name => state.ingredients[name]?.unlocked),
+    // The unlocked machine types for the purpose picked in the first menu.
+    const unlockedTypes = useSelector(
+        state => (MACHINE_TYPES[purpose] || []).filter(name => state.ingredients[name]?.unlocked),
         (a, b) => a.join() === b.join()
     );
     const purposes = useSelector(
@@ -129,11 +136,11 @@ const EmptySite = ({ site }) => {
                         <>
                             <button onClick={() => setPurposeChoice(null)}>← Back</button>
                             <div className="sub-menu">
-                                {unlockedFurnaces.length === 0 ? (
-                                    <p>No furnace unlocked yet.</p>
+                                {unlockedTypes.length === 0 ? (
+                                    <p>No {purpose.toLowerCase()} unlocked yet.</p>
                                 ) : (
                                     <ul>
-                                        {unlockedFurnaces.map(name => (
+                                        {unlockedTypes.map(name => (
                                             <li key={name} onClick={() => dispatch(chooseMachineType(site.id, name))}>{name}</li>
                                         ))}
                                     </ul>
@@ -143,6 +150,33 @@ const EmptySite = ({ site }) => {
                     )}
                 </div>
             )}
+        </div>
+    );
+};
+
+// ---------------------------------------------------------------------
+// A site's output bank (furnace and assembler sites): the current recipe's output, plus
+// anything left from an earlier recipe. Click a tile to bank it; red when it is full.
+// ---------------------------------------------------------------------
+const BankRow = ({ site }) => {
+    const dispatch = useDispatch();
+    const storage = useSelector(state => state.storage);
+    const bankItems = [...new Set([site.recipeId, ...Object.keys(site.output)])]
+        .filter(name => name && (name === site.recipeId || site.output[name] > 0));
+    return (
+        <div className="site-row bank-row">
+            {bankItems.map(name => (
+                <div
+                    key={name}
+                    role="button"
+                    aria-label={`Bank ${name} from site ${site.id}`}
+                    className={`imgdiv bank-tile ${(site.output[name] || 0) >= getStorageLimit(storage, name) ? 'red-background' : ''}`}
+                    onClick={() => dispatch(bankSiteOutput(site.id, name))}
+                >
+                    <img src={getImage(name)} alt={name} />
+                    <span className="img-number">{site.output[name] || 0}</span>
+                </div>
+            ))}
         </div>
     );
 };
@@ -158,7 +192,6 @@ const FurnaceSite = ({ site }) => {
     const recipes = useSelector(state => availableRecipes(state, type), (a, b) => a.join() === b.join());
     const unlockedFuels = useSelector(state => FUELS.filter(name => state.ores[name]?.unlocked ?? state.ingredients[name]?.unlocked),
         (a, b) => a.join() === b.join());
-    const storage = useSelector(state => state.storage);
     const glow = useSelector(state => siteStatus(state, site));
     const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
     const hasPoleLane = useSelector(state => attachedCount(state, siteKey(site.id), 'Pole Lane') > 0);
@@ -166,9 +199,6 @@ const FurnaceSite = ({ site }) => {
     const limit = bufferLimit(site);
     const input = site.recipeId ? recipeInput(site.recipeId) : null;
     const progress = site.cycle ? Math.min(1, site.cycle.work / cycleWork(type, site.recipeId)) : 0;
-    // The site's bank: the current recipe's output, plus anything left from an earlier recipe.
-    const bankItems = [...new Set([site.recipeId, ...Object.keys(site.output)])]
-        .filter(name => name && (name === site.recipeId || site.output[name] > 0));
 
     return (
         <div className="site-tile site-active">
@@ -221,22 +251,70 @@ const FurnaceSite = ({ site }) => {
                 <progress className="machine-progress" max={1} value={progress} aria-label={`Site ${site.id} progress`} />
             )}
 
-            <div className="site-row bank-row">
-                {bankItems.map(name => (
-                    <div
-                        key={name}
-                        role="button"
-                        aria-label={`Bank ${name} from site ${site.id}`}
-                        className={`imgdiv bank-tile ${(site.output[name] || 0) >= getStorageLimit(storage, name) ? 'red-background' : ''}`}
-                        onClick={() => dispatch(bankSiteOutput(site.id, name))}
-                    >
-                        <img src={getImage(name)} alt={name} />
-                        <span className="img-number">{site.output[name] || 0}</span>
-                    </div>
-                ))}
-            </div>
+            <BankRow site={site} />
 
             {site.machines === 0 && !hasInserters && !hasPoleLane && (
+                <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
+            )}
+        </div>
+    );
+};
+
+// ---------------------------------------------------------------------
+// Active: an assembler site (stage 10.2, D36). The furnace layout (Q10.1): machines from
+// the idle pool, one recipe, the output bank. Its input is one slot per ingredient, like
+// a lab's packs (Q10.5), each holding machines × the per-craft amount (Q10.6).
+// Electric: a Pole Lane connects it. It starts assembling in stage 10.3; inserters
+// and Belt Lanes join in stage 10.4.
+// ---------------------------------------------------------------------
+const AssemblerSite = ({ site }) => {
+    const dispatch = useDispatch();
+    const type = site.machineType;
+    const cap = useSelector(selectSiteMachineCap);
+    const idle = useSelector(state => state.ingredients[type]?.idleCount || 0);
+    const recipes = useSelector(state => availableRecipes(state, type), (a, b) => a.join() === b.join());
+    const glow = useSelector(state => siteStatus(state, site));
+    const hasPoleLane = useSelector(state => attachedCount(state, siteKey(site.id), 'Pole Lane') > 0);
+    const loaded = siteInputs(site);
+
+    return (
+        <div className="site-tile site-active">
+            <p className="site-tile-title">Site #{site.id}: {type}</p>
+            <div className={`machineOnSite ${glow}`}>
+                <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
+            </div>
+
+            <Stepper
+                minusLabel={`Remove ${type}`}
+                plusLabel={`Add ${type}`}
+                onMinus={() => dispatch(removeMachineFromSite(site.id))}
+                onPlus={() => dispatch(addMachineToSite(site.id))}
+            >
+                {site.machines} / {cap} <span className="muted">({idle} idle)</span>
+            </Stepper>
+
+            <div className="panel-section">
+                <p className="panel-label">Recipe</p>
+                {recipes.length === 0
+                    ? <p className="muted">No recipe unlocked yet.</p>
+                    : <IconPicker items={recipes} chosen={site.recipeId} onPick={name => dispatch(chooseRecipe(site.id, name))} />}
+            </div>
+
+            {site.recipeId && (
+                <div className="panel-section">
+                    <p className="panel-label">Ingredients</p>
+                    {Object.keys(recipeCost(site.recipeId)).map(item => (
+                        <SlotRow key={item} item={item} amount={loaded[item] || 0} limit={slotLimit(site, item)}
+                            onAdd={() => dispatch(loadSite(site.id, item))} />
+                    ))}
+                </div>
+            )}
+
+            <PowerConnection loc={siteKey(site.id)} />
+
+            <BankRow site={site} />
+
+            {site.machines === 0 && !hasPoleLane && (
                 <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>

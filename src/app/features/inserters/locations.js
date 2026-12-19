@@ -6,7 +6,7 @@
 // =====================================================================
 import { changeInput, changeFuel, changePacks } from '../sites/sitesSlice';
 import { changeDrillFuel } from '../drills/drillsSlice';
-import { recipeInput, bufferLimit, isBurner, isLabSite, sitePacks, SCIENCE_PACKS } from '../sites/sitesThunks';
+import { recipeInput, bufferLimit, isBurner, isLabSite, isAssemblerSite, sitePacks, SCIENCE_PACKS } from '../sites/sitesThunks';
 import { BUFFER_PER_MACHINE } from '../../../data/sites';
 
 export const siteKey = (id) => `site:${id}`;
@@ -30,7 +30,8 @@ export const feedTarget = (state, loc) => {
         if (!site || site.status !== 'active') return null;
         return {
             machines: site.machines,
-            inputName: site.recipeId ? recipeInput(site.recipeId).name : null,
+            // An assembler has a slot per ingredient, not one input; inserters fill those from stage 10.4.
+            inputName: site.recipeId && !isAssemblerSite(site) ? recipeInput(site.recipeId).name : null,
             input: site.input,
             limit: bufferLimit(site),
             takesFuel: isBurner(site.machineType),

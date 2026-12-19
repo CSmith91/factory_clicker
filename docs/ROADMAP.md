@@ -420,7 +420,8 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** researching Automation unlocks Assembling Machine 1 and it can be hand-crafted.
 
-### 10.2 Assembler sites
+### 10.2 Assembler sites ✅ (2026-12-19)
+> Built as planned; a site does not run, glow or take inserter input until 10.3/10.4.
 - An "Assembler" purpose in the site menu once Assembling Machine 1 is unlocked; up to 10 machines (Q10.1).
 - Recipe choice: every unlocked hand-craftable (`isCraftable`) item whose recipe has no fluid ingredient (Assembling Machine 1 takes no fluids, Q10.3). Changed only when the site's buffers are empty.
 - One input slot per ingredient, each holding **machines × that ingredient's amount per craft** (Q10.6), with an "Add" button per ingredient, as Labs do (Q10.5). Saved; older saves read missing slots as empty.
