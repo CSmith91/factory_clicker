@@ -39,6 +39,7 @@ import smallElectricPole from './small_electric_pole.png'
 import radar from './radar.png'
 import redSciencePack from './red_science_pack.png'
 import lab from './lab.png'
+import assemblingMachine1 from './assembling_machine_1.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
@@ -109,6 +110,7 @@ const images = {
     'Steam': steam,
     'Small Electric Pole': smallElectricPole,
     'Radar': radar,
+    'Assembling Machine 1': assemblingMachine1,
     'Lab': lab,
 
     // Science Packs

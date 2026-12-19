@@ -120,7 +120,7 @@ export const RESEARCH_DEFS = {
         desc: 'This is it. The end of the beginning. Machines that can craft anything you can craft. And more.',
         units: 10, unitCost: { "Red Science": 1 }, unitTime: 10,
         requires: [],
-        effects: [{ unlock: 'Long Inserter' }] },   // Factorio: + Assembling Machine 1 (Phase 10)
+        effects: [{ unlock: 'Assembling Machine 1' }, { unlock: 'Long Inserter' }] },
     steel: { title: 'Steel Processing',
         desc: 'Stronger than iron, five times as expensive, and well worth it.',
         units: 50, unitCost: { "Red Science": 1}, unitTime: 5,

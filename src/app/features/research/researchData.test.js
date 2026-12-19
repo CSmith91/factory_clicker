@@ -8,7 +8,8 @@ import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 import { TOOL_DEFS } from '../../../data/tools';
 import { rootReducer } from '../../store';
 
-const slice = rootReducer(undefined, { type: '@@test/init' }).unlockables;
+const initial = rootReducer(undefined, { type: '@@test/init' });
+const slice = initial.unlockables;
 const ITEMS = { ...ORE_DEFS, ...INGREDIENT_DEFS };
 const entries = Object.entries(RESEARCH_DEFS);
 const packEntries = entries.filter(([, def]) => def.units);
@@ -26,6 +27,10 @@ test('every effect names something that exists (no unlock crash, F15/F23)', () =
   for (const [key, def] of entries) {
     for (const effect of [...(def.effects || []), ...(def.onReveal || [])]) {
       if (effect.unlock && !ITEMS[effect.unlock]) problems.push(`${key}: unlocks '${effect.unlock}', not an item`);
+      // unlock sets state[item].unlocked, so the item also needs its slice line (the F15 crash)
+      if (effect.unlock && ITEMS[effect.unlock] && !initial.ingredients[effect.unlock] && !initial.ores[effect.unlock]) {
+        problems.push(`${key}: unlocks '${effect.unlock}', which has no line in ingredientsSlice.js or oresSlice.js`);
+      }
       if (effect.unlockTool && !TOOL_DEFS[effect.unlockTool]) problems.push(`${key}: unlockTool '${effect.unlockTool}', not a tool`);
       if (effect.reveal && !RESEARCH_DEFS[effect.reveal]) problems.push(`${key}: reveals '${effect.reveal}', not a research`);
     }

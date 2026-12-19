@@ -27,6 +27,7 @@ export const ingredientsSlice = createSlice({
         "Stone Furnace":          { count: 0, unlocked: testMode, idleCount: 0 },
         "Steel Furnace":          { count: 0, unlocked: testMode, idleCount: 0 },
         "Electric Furnace":       { count: 0, unlocked: testMode, idleCount: 0 },
+        "Assembling Machine 1":   { count: 0, unlocked: testMode, idleCount: 0 },
         "Lab":                    { count: 0, unlocked: testMode, idleCount: 0 },
         "Brick":                  { count: 0, unlocked: testMode },
         "Iron Plate":             { count: 0, unlocked: testMode },

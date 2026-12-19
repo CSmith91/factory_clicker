@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-18 |
-| **Current phase** | **Phase 9 done** (9.1–9.4, D32–D35). Next: **Phase 10 assemblers** (gate questions Q10.1–Q10.4). |
+| **Last updated** | 2026-12-19 |
+| **Current phase** | **Phase 10 assemblers**, started 2026-12-19 (gate D36). **10.1 done** (data). Next: **10.2 Assembler sites**. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
 | **Compiles?** | **Yes.** Clean lint. `npm test`: **294/294 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Research icons and unlock tiles on lab research cards; user's research image mappings; pre-lab cards restyled with Requires tiles. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 9.4. Then Phase 10: ask Q10.1–Q10.4 (assemblers), with the D25 proposals for Assembling Machine 1. |
+| **Uncommitted work** | Phase 10 gate (D36), stage plan, and **stage 10.1** (Assembling Machine 1 data, three D25 proposals). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 10.1. Then stage 10.2: the Assembler purpose, recipe choice, ingredient slots (machines × per-craft amount) and Add buttons. |
 
 ---
 
@@ -145,6 +145,7 @@ Still open, each asked at its stage:
   > **Why this is good practice:** science is the game's long-term *progression currency*. How research consumes packs (instantly, or over time in labs) sets the pacing of everything after Stage 1, so it is a design decision, not an implementation detail.
 
 ### Phase 10: assemblers
+- ✅ **Answered by D36 (Q10.1–Q10.6).**
 - **Q10.1** *(was Q8.1)* Do assemblers follow the same placement and inserter rules as furnaces? (This comes after the D9 prompt for the assembling machines.)
 - **Q10.2** *(new)* Which research unlocks Assembling machine 1, and what does it cost in red science? (Factorio's Automation costs 10 red science.)
 - **Q10.3** *(new)* How are assembler recipes chosen? `items.js` has no recipe `category` (F11). Options: add a category field (D9 prompt), use `isCraftable`, or keep a list as furnaces do.
@@ -197,6 +198,7 @@ Still open, each asked at its stage:
 | D33 | 2026-12-18 | Stage 9.3 answers (amend D32). **Shared cycle:** a Lab site works one unit at a time; each Lab adds speed (`machines × researchSpeed × power satisfaction` work per tick), the furnace model. **Switching** the active research: a unit already started finishes for the research it started (nothing lost). **Roots appear once a Lab site is placed** (a site set to Lab), not when `labs` is researched; others follow `requires`. Automation added by D25 (10 units × 1 Red Science, 10 s, no effects until Phase 10); the user writes the other roots (Optics etc.) themselves. | User | One progress model for every site; switching is never punished; the tree opens when the player can actually use it. |
 | D34 | 2026-12-19 | **No catch-up, no offline progress** (supersedes D3's "offline progress comes later" and D14's background-tab catch-up). The player must be present in the game, because enemies will attack. The game **pauses while its tab is hidden** and the clock restarts when it returns; only ordinary hiccups up to `MAX_FRAME_GAP_MS` (1 s) are made up. Offline progress is removed from the plan (Phase 11). | User | An absent player can't defend the base, so time away must not pass. One rule (present = running) is easy to understand and can't be exploited. |
 | D35 | 2026-12-19 | **Phase 9 closed; research results next.** The user wrote the first lab researches (steel, military1, logistics1, optics, walls, greenScience, turrets; effects empty with Factorio comments until their items exist). Steel Processing unlocks Steel; Automation unlocks Long Inserter. **Steel Chests** (`storage3`): once an ore is at its cap (Steel Processing requirement removed in the follow-up); 128 Steel; Ores 5,000, Ingredients 10,000. **Next: assemblers (Phase 10)**, then light, defences and military (order to be set). | User | Build what research unlocks, starting with the machine everything else is automated by. |
+| D36 | 2026-12-19 | **Phase 10 gate answers.** **Q10.1:** Assembler sites work like Furnace sites: an "Assembler" purpose in the site menu once Assembling Machine 1 is unlocked; up to 10 machines; one recipe per site, changed only when its buffers are empty; electric (Pole Lanes and power, like Labs); fed by inserters. **Q10.2:** Automation (`automation1`, 10 × 1 Red Science) unlocks Assembling Machine 1 (Factorio; values confirmed in D33). **Q10.3:** an assembler can make every **hand-craftable** (`isCraftable`) unlocked item, **except recipes with a fluid ingredient**: Assembling Machine 1 takes no fluids, Assembling Machine 2 will (Factorio). **Q10.4:** output goes to the **site's bank** (hand Bank and Belt Lanes, D28). **Q10.5:** inputs load **like a Lab's packs**: one slot per ingredient, "Add" buttons, inserters fill the slots one after another from the inventory. **Q10.6 (replaces the 10-per-machine answer to Q10.5):** each ingredient slot holds **machines on the site × that ingredient's amount in one craft**, so every recipe can run (e.g. 100 Pipes for a Pipe Lane on one machine). | User | One site model for every machine; Factorio's rules for what an assembler can make; slots sized by the recipe, never too small to craft. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -223,6 +225,27 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: Stage 10.1: Assembling Machine 1 data (D25)
+**Intent and outcome.** Three D25 proposals, one per pop-up:
+1. **`items.js`:** `"Assembling Machine 1"`: 3 Electronic Circuit + 5 Gear + 9 Iron Plate, 0.5 s, `isMachine`, `isAssembler` (new flag), `machineSpeed: 0.5`, `energy { idle 2.5, active 75 }`. **Accepted with a change:** group **`p5`, before the Lab** (I had proposed a new `p6`).
+2. **`ingredientsSlice`:** `{ count: 0, unlocked: testMode, idleCount: 0 }`, before Lab. Accepted.
+3. **`research.js`:** `automation1` effects are now `[{ unlock: 'Assembling Machine 1' }, { unlock: 'Long Inserter' }]`; the Phase 10 comment is gone. Accepted.
+- Tests: `research.test.js` follows the new Automation effects. `researchData.test.js` now also checks that every `unlock` target has a **slice line** (ingredients or ores). That catches the F15 crash: the old check only looked at `items.js`. **294/294 pass**; lint (`--ext .js,.jsx`) clean.
+- **Sprite (D29):** no image for `Assembling Machine 1`, so it shows the placeholder (craft menu, inventory, Automation's Unlocks tile).
+
+> **Why this is good practice:** the new flag `isAssembler` follows `isLab` and `isFurnace`, so the code can ask "what kind of machine is this?" the same way for every machine. The extra slice check turns a crash the player would hit at research time into a test failure the developer sees straight away.
+
+### 2026-12-19: Phase 10 started: gate questions and stage plan
+**Intent.** User committed the research-screen work (`3621338`) and asked to start Phase 10 (assemblers).
+**Outcome.**
+- Gate questions asked by pop-up, with answers in **D36**.
+- Claude found two things in the code. First, `isCraftable` already marks the hand-craftable recipes, and fluids carry `isFluid`. Second, a furnace site has one `input`, while Lab sites hold a map of packs that inserters fill in turn: that is the model for assembler ingredients.
+- **Mistake and lesson.** Claude asked Q10.5 (10 per machine), and only afterwards checked the recipes. Seven hand-craftable recipes need more than 10 of one ingredient per craft (the Stack Inserter at 15/15, Belt Lanes 50, Pipe Lane 100, Pole Lane 50), so a small site could never craft them. The user rightly said this was not thinking ahead, scrapped the answer, and set the slot size to **machines × per-craft amount** (Q10.6). **Lesson:** before offering a number or limit as an option, check it against all the data it will apply to, and put any edge cases in the question itself.
+- ROADMAP: Phase 10 split into stages 10.1–10.4.
+
+> **Why this is good practice:** gate questions settle the design before any code exists, when changing your mind costs nothing. Checking a proposed limit against every recipe first is a quick search, and it spares the player an "it never runs" bug that would be hard to spot.
+
 
 ### 2026-12-19: Science-pack tiles count down the packs still needed
 **Intent.** User: the pack tiles on a lab research card should show how many science packs remain to complete it, not the total.

@@ -304,9 +304,9 @@ test('Steel Chests: appears once an ore is at its cap (no Steel Processing neede
   expect(store.getState().ingredients.Steel.count).toBe(0);
 });
 
-test('Steel Processing unlocks Steel; Automation unlocks Long Inserter; Steel Tools makes the Hammer last 5x (D25, 9.4)', () => {
+test('Steel Processing unlocks Steel; Automation unlocks Assembling Machine 1 (Phase 10, D36) and Long Inserter; Steel Tools makes the Hammer last 5x (D25, 9.4)', () => {
   expect(RESEARCH_DEFS.steel.effects).toEqual([{ unlock: 'Steel' }]);
-  expect(RESEARCH_DEFS.automation1.effects).toEqual([{ unlock: 'Long Inserter' }]);
+  expect(RESEARCH_DEFS.automation1.effects).toEqual([{ unlock: 'Assembling Machine 1' }, { unlock: 'Long Inserter' }]);
   expect(RESEARCH_DEFS.steelTools.effects).toEqual([{ toolWear: { Hammer: 0.2 } }]);
   expect(RESEARCH_DEFS.steelTools.requires).toEqual(['steel']);
   expect(RESEARCH_DEFS.electronics.requires).toEqual(['automation1']);

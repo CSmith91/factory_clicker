@@ -409,16 +409,36 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 ---
 
 ## Phase 10: assemblers
-*(Next, D35: the user wants to build the **results** of research. Assemblers first, because everything later (ammo, walls, belts) can then be automated; light (Optics → Lamps), defences (Stone Walls, Turrets) and military follow, order to be set.)*
-*(Was Phase 8 before D20.)*
-Gate: **Q10.1–Q10.4**, then the **D9 prompt**. "Assembling machine 1/2/3" don't exist in the data yet. The user adds them; Claude gives the location and format.
+*(D35: the user wants to build the **results** of research. Assemblers first, because everything later (ammo, walls, belts) can then be automated; light (Optics → Lamps), defences (Stone Walls, Turrets) and military follow, order to be set.)*
+*(Was Phase 8 before D20.)* **Started 2026-12-19. Gate answered: D36 (Q10.1–Q10.6).**
 
-Tasks:
-- Assemblers are **unlocked by a red-science research** (Q10.2) and **need power** (Phase 8).
-- Assembler sites use `machineStep` with a crafting recipe set (F11, Q10.3).
-- Recipes that can be hand-crafted can also be assembled. Recipes marked as not craftable by hand (for example plastic) need the right machine.
+### 10.1 Data (D25 proposals, one at a time) ✅ (2026-12-19)
+> All 3 accepted; the item went in group `p5` before the Lab (user's change), so no new tab.
+- Assembling Machine 1 in `items.js` (Factorio: 3 Electronic Circuit + 5 Gear + 9 Iron Plate, 0.5 s; crafting speed 0.5; 75 kW) and its `ingredientsSlice` entry.
+- Automation (`automation1`) gains the effect `{ unlock: 'Assembling Machine 1' }`.
+- Its Inventory group/tab, if it gets a new group.
 
-**Acceptance:** a powered assembler site makes Gears from Iron Plate using inserter feed.
+**Acceptance:** researching Automation unlocks Assembling Machine 1 and it can be hand-crafted.
+
+### 10.2 Assembler sites
+- An "Assembler" purpose in the site menu once Assembling Machine 1 is unlocked; up to 10 machines (Q10.1).
+- Recipe choice: every unlocked hand-craftable (`isCraftable`) item whose recipe has no fluid ingredient (Assembling Machine 1 takes no fluids, Q10.3). Changed only when the site's buffers are empty.
+- One input slot per ingredient, each holding **machines × that ingredient's amount per craft** (Q10.6), with an "Add" button per ingredient, as Labs do (Q10.5). Saved; older saves read missing slots as empty.
+
+**Acceptance:** an assembler site can be set up, given Gear, and loaded with Iron Plate by hand.
+
+### 10.3 Assembling
+- `machineStep` crafts: time = the item's `craftTime` ÷ the machine's crafting speed, work shared by the machines (the furnace and lab model). It takes one craft's ingredients when it starts, and pays the item's `multiplier` (default 1) into the site's **bank** (Q10.4).
+- Electric: needs the site powered (Pole Lanes); speed scales with power satisfaction; adds its demand to the network. Glow states as for Labs.
+- Bank button, as on furnace sites.
+
+**Acceptance:** a powered assembler site makes Gears from hand-loaded Iron Plate; the Gears can be banked.
+
+### 10.4 Inserters and belts
+- Inserters fill each ingredient slot from the inventory, one after another (the Lab packs model, Q10.5).
+- Belt Lanes carry an assembler site's bank to the inventory (D28).
+
+**Acceptance (Phase 10):** a powered assembler site makes Gears from Iron Plate using inserter feed.
 
 > **Why this is good practice:** if Phase 6 was done well, this phase is mostly *data*. That is the payoff of a generic machine model, and a good test of whether the architecture really is modular.
 
