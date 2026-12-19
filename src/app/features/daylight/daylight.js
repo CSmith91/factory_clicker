@@ -2,7 +2,7 @@
 // TIME OF DAY (Phase 8 stage 8.10, D26, Q8.17)
 //
 // The clock is the saved tick count: one day = DAY_LENGTH_SECONDS × 20 ticks.
-// So it is already saved, follows debug speed, and offline catch-up (Phase 11)
+// So it is already saved, follows debug speed, and pauses with the game (no catch-up, D34)
 // moves it on for free. Nothing here changes state: darkness is display only,
 // and solar power (later) can read the same timeOfDay.
 // =====================================================================

@@ -7,12 +7,13 @@
 export const TICKS_PER_SECOND = 20;
 export const TICK_MS = 1000 / TICKS_PER_SECOND;
 
-// When a background tab comes back, missed ticks are caught up, but only up to this much real time.
-// Anything beyond the cap is skipped. (Full offline progress for a *closed* tab is Phase 11.)
-export const MAX_CATCH_UP_MS = 10 * 60 * 1000;   // 10 minutes
+// NO catch-up (D34, 2026-12-19): the player must be present, because enemies will attack.
+// The game pauses while the tab is hidden, and time away is never simulated (no idle-tab
+// catch-up, no offline progress). This small cap only absorbs ordinary hiccups while
+// playing (a slow frame, a late timer): a gap longer than this is not made up.
+export const MAX_FRAME_GAP_MS = 1000;   // 1 second of real time
 
-// Most ticks run in a single frame. A big catch-up (e.g. 12,000 ticks after 10 minutes in the background)
-// is spread over several frames instead of freezing the page: the game visibly fast-forwards.
+// Most ticks run in a single frame (a safety limit, mainly for the debug speeds).
 export const MAX_TICKS_PER_FRAME = 1000;
 
 // Debug speed multipliers available in the Debug panel

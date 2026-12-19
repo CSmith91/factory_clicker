@@ -15,7 +15,8 @@ export const useGameLoop = () => {
     useEffect(() => {
         const loop = createGameLoop({
             runTicks: (n) => dispatch(simulateTicks(n)),
-            isPaused: () => store.getState().debug.paused,
+            // D34: hidden tab = paused. The player must be present; time away is never simulated.
+            isPaused: () => store.getState().debug.paused || document.hidden,
             getSpeed: () => store.getState().debug.speed,
         });
 
@@ -23,8 +24,8 @@ export const useGameLoop = () => {
         // ticks are actually due, so a late or throttled call still advances the right amount.
         const interval = setInterval(loop.frame, TICK_MS);
 
-        // When a background tab becomes visible again, catch up straight away (capped, D14)
-        const onVisible = () => { if (!document.hidden) loop.frame(); };
+        // When the tab becomes visible again, start the clock afresh: no catch-up (D34)
+        const onVisible = () => { if (!document.hidden) loop.reset(); };
         document.addEventListener('visibilitychange', onVisible);
 
         return () => {

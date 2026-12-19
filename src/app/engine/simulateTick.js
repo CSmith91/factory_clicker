@@ -49,7 +49,7 @@ export const simulateTick = () => (dispatch, getState) => {
     dispatch(gameTick());
 };
 
-// Advance n ticks in one go (used by the game loop's catch-up and the debug speed settings)
+// Advance n ticks in one go (used by the game loop for late frames and the debug speed settings)
 export const simulateTicks = (n) => (dispatch) => {
     for (let i = 0; i < n; i++) {
         dispatch(simulateTick());

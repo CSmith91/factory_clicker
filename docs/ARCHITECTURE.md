@@ -36,8 +36,8 @@ Today the two are mixed together inside `oresSlice` and `ingredientsSlice`. Sepa
 
 `useGameLoop` (`src/app/engine/`) adds real elapsed time to an accumulator and runs `simulateTick()` once for each whole `TICK_MS`:
 - **20 ticks per second,** so `TICK_MS` = 50 (D14);
-- catch-up is capped at 10 minutes of real time;
-- at most 1,000 ticks run per frame, and any further backlog continues over the next frames.
+- **no catch-up (D34):** the game pauses while the tab is hidden, the clock restarts when it returns, and a gap longer than `MAX_FRAME_GAP_MS` (1 s, for ordinary hiccups) is never made up. There is no offline progress;
+- at most 1,000 ticks run per frame (a safety limit for the debug speeds).
 
 Durations are converted with `secondsToTicks` (rounded up). Each tick runs the following **in this order**:
 
@@ -55,7 +55,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 > **Why this is good practice:** a **fixed order** makes the simulation *deterministic*: the same starting state always produces the same result.
 > - Bugs can be reproduced.
 > - Tests can say "after 80 ticks, there are 5 Iron Plates".
-> - Offline progress is simply "run N ticks".
+> - Debug speed is simply "run N ticks per frame".
 >
 > Inserters run *before* machines, so a machine can use an item in the same tick it arrived. Belts run *after*, so output reaches the inventory the same tick it's made. Choices like these are invisible to players but decide whether the factory feels responsive.
 
@@ -210,7 +210,7 @@ state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2);
 - **Packs** are any item with `isSciencePack`, so later colours are just data.
 
 ### Time of day (Phase 8.10)
-- Built in 8.10 (D31). `timeOfDay = (state.game.tickCount mod 12,000) / 12,000`, derived, not stored: the tick count is already saved and advances with debug speed and (later) offline catch-up. 0 = start of the day.
+- Built in 8.10 (D31). `timeOfDay = (state.game.tickCount mod 12,000) / 12,000`, derived, not stored: the tick count is already saved and advances with debug speed (it pauses with the game; no catch-up, D34). 0 = start of the day.
 - `features/daylight/daylight.js`: `darknessAt(t)` (pure, smoothstep fades), `shownDarkness(t, softer)`. Numbers in `src/data/daylight.js`.
 - `Night.jsx`: a fixed CSS layer (z-index 800) with a radial-gradient hole at `--light-x/--light-y`, set from pointer and focus events without re-rendering. "Softer nights" (a `useUiPref` held in App) caps the darkness at 50%.
 - Solar output (later) reads the same value.
@@ -223,7 +223,7 @@ localStorage['factory-clicker-save'] = JSON.stringify({
 ```
 - **When:** every N seconds and on `beforeunload`.
 - **On load:** run `migrations[v]` in order up to the current version, then hydrate the store.
-- **`savedAt`** is what offline progress uses later (Phase 11), via a capped catch-up run of ticks.
+- **`savedAt`** records when the save was made. It is **not** used to simulate time away (no offline progress, D34).
 
 > **Why this is good practice:**
 > - Save only *state*, never definitions. Then a balance patch (changing a recipe time) takes effect on old saves automatically.

@@ -1,5 +1,5 @@
 import { createGameLoop } from './gameLoop';
-import { secondsToTicks, TICK_MS, MAX_CATCH_UP_MS, MAX_TICKS_PER_FRAME } from './constants';
+import { secondsToTicks, TICK_MS, MAX_FRAME_GAP_MS } from './constants';
 
 // A fake clock we move by hand, so time is completely under the test's control
 const makeLoop = (opts = {}) => {
@@ -41,13 +41,28 @@ describe('fixed-timestep accumulator', () => {
     expect(advance(50)).toBe(10);
   });
 
-  test('catch-up after a long absence is capped at 10 minutes (D14), spread over frames', () => {
+  test('no catch-up (D34): a long absence advances at most one 1 s gap', () => {
     const { advance } = makeLoop();
     const oneDay = 24 * 60 * 60 * 1000;
-    expect(advance(oneDay)).toBe(MAX_TICKS_PER_FRAME);           // first frame: only 1,000, so the page stays responsive
-    let total = MAX_TICKS_PER_FRAME;
-    for (let i = 0; i < 20; i++) total += advance(0);           // following frames work through the backlog
-    expect(total).toBe(MAX_CATCH_UP_MS / TICK_MS);              // 12,000 ticks in all, not 1.7 million
+    let total = advance(oneDay);
+    for (let i = 0; i < 20; i++) total += advance(0);
+    expect(total).toBe(MAX_FRAME_GAP_MS / TICK_MS);              // 20 ticks, not 1.7 million
+  });
+
+  test('reset() drops the time away: the tab came back (D34)', () => {
+    let time = 0;
+    const ran = [];
+    const loop = createGameLoop({ now: () => time, runTicks: (n) => ran.push(n) });
+    time += 60000;
+    loop.reset();
+    time += 50;
+    expect(loop.frame()).toBe(1);
+  });
+
+  test('debug speed still works with the small gap cap', () => {
+    const { advance } = makeLoop({ getSpeed: () => 100 });
+    expect(advance(50)).toBe(100);
+    expect(advance(1000)).toBe(1000);   // capped by MAX_TICKS_PER_FRAME; the rest stays for the next frames
   });
 });
 

@@ -138,7 +138,7 @@ export const saveGame = (store, storage = window.localStorage) => {
     try {
         storage.setItem(SAVE_KEY, JSON.stringify({
             saveVersion: SAVE_VERSION,
-            savedAt: Date.now(), // used later for offline progress (Phase 11)
+            savedAt: Date.now(), // when it was saved (not used to simulate time away: no offline progress, D34)
             state: serialize(store.getState()),
         }));
     } catch (e) {

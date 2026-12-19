@@ -13,9 +13,9 @@
 | **Last updated** | 2026-12-18 |
 | **Current phase** | Phase 9 (D32, D33), staged 9.1–9.4. 9.1 and 9.2 committed. **9.3 lab research engine: done.** Next: 9.4 the user's tree entries. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint. `npm test`: **279/279 pass**. |
+| **Compiles?** | **Yes.** Clean lint. `npm test`: **281/281 pass**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 9.3 (lab research engine, Automation via D25), the unlock sound, and the amber Research-button flash. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Uncommitted work** | Stage 9.3 (lab research engine, Automation via D25), the unlock sound, the amber Research-button flash, and D34 (no catch-up, hidden tab pauses). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
 | **Next action** | User commits 9.3. Then 9.4: the user adds the other root researches (Optics, Logistics, Military...) from the template; Claude checks each entry and the tree. |
 
 ---
@@ -195,6 +195,7 @@ Still open, each asked at its stage:
 | D26 | 2026-12-15 | **Phase 8 restaged into 8.0–8.10** (see ROADMAP). (1) **Numbers:** Factorio's with the **pre-2.0.7 water ratio** (user's choice; current Factorio is 6 water → 60 steam): offshore pump 1200 water/s; boiler burns 1.8 MW, 60 water/s → 60 steam/s; steam engine 30 steam/s → up to 900 kW; **1 pump : 20 boilers : 40 engines**. Units: power kW, fuel MJ, fluids units/s; steam temperature dropped for now. (2) **Water tile:** live spare capacity /s (1200 × pumps − current draw), not clickable. (3) **Power section:** a top-bar ⚡ gauge (green/amber/red) next to Research; it or **P** opens a Power screen (generated, demand, satisfaction, boilers, engines, water); page stays 3 columns. (4) **Attachments:** belts, pipes and poles bolt onto patches and sites like inserters; the 8-lane bus is retired (with save migration); connections have required counts that grow with base expansion, which breaks connections until topped up. (5) **Night:** 24h = 10 min; at darkest only 30px around the mouse is visible, plus a "Softer nights" accessibility setting. (6) **Phases 9–11 unchanged**, they follow Phase 8. | User | One balance at the top of the tick makes "only burn what is needed" exact; one attachment model replaces three systems; the older water ratio keeps offshore pumps a real decision. |
 | D32 | 2026-12-18 | Phase 9 gate answers. **Q9.1:** the pack is called **Red Science**. **Chain (user's `research.js`):** `redScience` (20 Copper Plate + 20 Brick) unlocks crafting Red Science; `labs` (was `redPack`; 1 Red Science, **visible from the start**) is paid **instantly** from the inventory (the one bootstrap exception) and unlocks crafting the **Lab and the Lab site purpose**. **Q9.2:** Factorio units: a pack research needs N units, each costing packs and T seconds; each lab on a site works its own unit; old resource-cost researches stay instant. **One active pack research at a time,** chosen with a Start button on the Research screen (switching keeps progress); labs idle with none active. **Tree:** pack researches list `requires: [ids]` and appear once all are researched; roots (Automation, Logistics, Military...) appear once `labs` is researched. The user writes the pack researches from a template Claude provides. **Q9.3:** labs draw **60 kW** and follow the existing low-power rule. **Q9.4:** Factorio's recipes: Red Science = 1 Copper Plate + 1 Gear, 5 s, hand-craftable even after assemblers; Lab = 10 Electronic Circuit + 10 Gear + 4 Transport Belt, 2 s. **Q9.5:** packs go in by **hand (+) and inserters** (20% inserter fill, D21); no fuel, no output bank, no belts. **Removing a lab mid-unit** loses that unit (as D18 Q6.3); loaded packs are refunded; the research keeps finished units. **Q9.6:** answered by the chain above. **Q9.7:** covered by D30 (Radar finds new rows). | User | Factorio's own science loop: one research target, labs as parallel workers, packs as the currency, so later tiers are just data. |
 | D33 | 2026-12-18 | Stage 9.3 answers (amend D32). **Shared cycle:** a Lab site works one unit at a time; each Lab adds speed (`machines × researchSpeed × power satisfaction` work per tick), the furnace model. **Switching** the active research: a unit already started finishes for the research it started (nothing lost). **Roots appear once a Lab site is placed** (a site set to Lab), not when `labs` is researched; others follow `requires`. Automation added by D25 (10 units × 1 Red Science, 10 s, no effects until Phase 10); the user writes the other roots (Optics etc.) themselves. | User | One progress model for every site; switching is never punished; the tree opens when the player can actually use it. |
+| D34 | 2026-12-19 | **No catch-up, no offline progress** (supersedes D3's "offline progress comes later" and D14's background-tab catch-up). The player must be present in the game, because enemies will attack. The game **pauses while its tab is hidden** and the clock restarts when it returns; only ordinary hiccups up to `MAX_FRAME_GAP_MS` (1 s) are made up. Offline progress is removed from the plan (Phase 11). | User | An absent player can't defend the base, so time away must not pass. One rule (present = running) is easy to understand and can't be exploited. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -221,6 +222,18 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: Catch-up and offline progress removed (D34)
+**Intent and outcome.** User: "remove the idle tab catchup / offline catchup from the game and the plan. The user needs to be present in the game, as enemies will attack."
+- `constants.js`: `MAX_CATCH_UP_MS` (10 min) → `MAX_FRAME_GAP_MS` (1 s, ordinary hiccups only).
+- `gameLoop.js`: elapsed time per frame capped at 1 s, backlog capped at one gap × the debug speed (so speeds 10 and 100 still work); new `reset()`.
+- `useGameLoop.js`: paused while `document.hidden`; on return, `reset()` instead of catching up. Without the pause, a background tab would keep running at the browser's throttled rate and lose time unevenly, so "not present = stopped" is the consistent rule.
+- Comments: `simulateTick.js`, `daylight.js`, `persistence.js` (`savedAt` kept, not used for time away).
+- Plan: ROADMAP Phase 11 (offline progress struck out), the phase table, 8.10 and the tick-loop note; ARCHITECTURE tick contract and saving; F8 marked moot. D3 and D14 superseded in part by D34.
+- Tests: the 10-minute catch-up test replaced by "no catch-up", plus `reset()` and debug-speed tests. **281/281 pass, lint clean.**
+
+> **Why this is good practice:** the fixed-timestep loop makes this a policy change, not a rewrite: the loop already decides how much real time becomes game time, so "time away doesn't count" is one cap and one pause rule. Writing the reason (enemies) into the decision log matters, because "why doesn't my factory run in the background?" is the first question a future contributor, or player, will ask.
+
 
 ### 2026-12-18: Research button flashes amber when it needs the player
 **Intent and outcome.** User request: flash the Research button amber when research is affordable (pre-lab) or no lab research is selected (post-lab), visible at night while the button itself still darkens.
@@ -1359,7 +1372,7 @@ Verified:
 
 **Noticed, for later:**
 - **F7** The CSS rule `.mine-button.animating` in `App.css` is now unused (the fill is driven by inline style). It's harmless; remove it during a CSS tidy.
-- **F8** The cost of a tick will grow with each phase. Re-run a catch-up timing at the end of Phases 6, 7 and 9.
+- ~~**F8** The cost of a tick will grow with each phase. Re-run a catch-up timing at the end of Phases 6, 7 and 9.~~ Mostly moot after D34 (no big catch-ups); debug speed 100 still runs 100 ticks a frame.
 - `hooks/useCraftingQueue.js` still has a `setTimeout`. It is unused, and is retired in Phase 4.
 
 > **Why this is good practice:** this is the **fixed-timestep game loop**, the backbone of nearly every simulation game.

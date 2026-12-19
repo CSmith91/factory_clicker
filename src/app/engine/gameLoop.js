@@ -4,15 +4,15 @@
 // Each time frame() is called, it measures how much real time has passed,
 // adds it to an "accumulator", and converts the accumulator into whole
 // 50 ms ticks. Leftover time (less than one tick) carries over to the next frame.
-// So it doesn't matter how often frame() is called (every 50 ms, once a second
-// in a throttled background tab, or after a 5-minute gap): the game always
-// advances by the right number of ticks.
+// So a late or uneven frame() still advances the right number of ticks, up to
+// MAX_FRAME_GAP_MS. Longer gaps are NOT caught up (D34: the player must be
+// present). reset() drops the clock and any backlog, e.g. when the tab returns.
 //
 // This file has no React and no Redux in it. The clock (`now`) and the work
 // (`runTicks`) are passed in, so it can be tested with a fake clock.
 // =====================================================================
 
-import { TICK_MS, MAX_CATCH_UP_MS, MAX_TICKS_PER_FRAME } from './constants';
+import { TICK_MS, MAX_FRAME_GAP_MS, MAX_TICKS_PER_FRAME } from './constants';
 
 export const createGameLoop = ({
     runTicks,                        // (n) => void : advance the game n ticks
@@ -20,7 +20,7 @@ export const createGameLoop = ({
     getSpeed = () => 1,              // debug speed multiplier
     now = () => performance.now(),   // monotonic clock, in ms
     tickMs = TICK_MS,
-    maxCatchUpMs = MAX_CATCH_UP_MS,
+    maxGapMs = MAX_FRAME_GAP_MS,
     maxTicksPerFrame = MAX_TICKS_PER_FRAME,
 }) => {
     let last = now();
@@ -28,7 +28,7 @@ export const createGameLoop = ({
 
     const frame = () => {
         const t = now();
-        const elapsed = Math.min(t - last, maxCatchUpMs);   // cap: a tab hidden for a day only catches up 10 minutes
+        const elapsed = Math.min(t - last, maxGapMs);   // a long gap is not caught up (D34)
         last = t;
 
         if (isPaused()) {
@@ -36,8 +36,9 @@ export const createGameLoop = ({
             return 0;
         }
 
-        // Total backlog can never exceed the catch-up cap (protects against a slow machine falling ever further behind)
-        accumulator = Math.min(accumulator + elapsed * getSpeed(), maxCatchUpMs);
+        // The backlog never exceeds one capped gap (at the current speed), so a slow machine can't fall ever further behind
+        const speed = getSpeed();
+        accumulator = Math.min(accumulator + elapsed * speed, maxGapMs * speed);
         // Run at most maxTicksPerFrame now; any remaining backlog stays in the accumulator for the next frames
         const ticks = Math.min(Math.floor(accumulator / tickMs), maxTicksPerFrame);
         accumulator -= ticks * tickMs;
@@ -48,5 +49,11 @@ export const createGameLoop = ({
         return ticks;
     };
 
-    return { frame };
+    // Forget the time since the last frame and any backlog (the tab came back: D34).
+    const reset = () => {
+        last = now();
+        accumulator = 0;
+    };
+
+    return { frame, reset };
 };

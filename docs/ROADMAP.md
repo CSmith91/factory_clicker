@@ -18,7 +18,7 @@
 | 8 | Power, fluids, attachments, day/night (stages 8.0–8.10, D26) | ✅ after each stage |
 | 9 | Labs and first science (red science) | ✅ |
 | 10 | Assemblers | ✅ |
-| 11 | Offline progress, enemy-nest sites, mobile, art | ✅ |
+| 11 | Enemy-nest sites (military, biters, map), mobile, art. *(Offline progress removed, D34)* | ✅ |
 
 > **Why this is good practice:** this ordering is sometimes called the *strangler fig* approach. The new system grows around the old one a piece at a time until the old one can be removed.
 > - Every phase ends with a working game, so mistakes show up immediately and you can always stop and ship.
@@ -95,7 +95,7 @@ Tasks:
 
 > **Why this is good practice:** this is *the* core game-programming pattern, the **fixed-timestep game loop**.
 > - In the old code, every machine ran its own `setTimeout`. Timers drift, pile up, keep running after a component disappears, and can't be paused or sped up. No single place knows what is happening "right now", and that is exactly why power couldn't be built: power needs to total every machine's demand *at the same moment*.
-> - With one clock, the whole world moves forward together, one step at a time. Pausing, speeding up, saving mid-craft and offline catch-up ("simulate 3 hours of ticks") all come for free.
+> - With one clock, the whole world moves forward together, one step at a time. Pausing, speeding up and saving mid-craft all come for free. (Catch-up of time away was built, then removed by D34: the player must be present.)
 > - Factorio runs exactly like this, at 60 ticks per second. That is how its huge factories stay in sync.
 
 ---
@@ -344,7 +344,7 @@ D25 (data changes by proposal) and D26 (this staging), plus the data review find
 
 ### 8.10 Day/night ✅ (2026-12-16, D31)
 > The clock is the saved tick count (12,000 ticks a day). Factorio's split; 95% dark at night with smooth fades; a 100px light follows the mouse, focus or last tap; "Softer nights" (top bar) caps it at 50%. The section headers, the Power button and a day/night HUD (a wave with a dot) stay lit; everything else darkens.
-- The time of day is game state, saved and offline-ready. 24h = 10 minutes, with gradual darkening and lightening.
+- The time of day is game state, saved (it pauses with the game: no catch-up, D34). 24h = 10 minutes, with gradual darkening and lightening.
 - At darkest, a 30px light around the mouse, done with a CSS mask overlay (Q8.17).
 - A **"Softer nights"** accessibility setting (`useUiPref`).
 
@@ -423,7 +423,7 @@ Tasks:
 ---
 
 ## Phase 11: later work
-- **Offline progress.** On load, simulate the time elapsed since the last save, with a cap. This uses the Phase 3 loop at high speed.
+- ~~Offline progress~~ **Removed (D34, 2026-12-19):** the player must be present, because enemies will attack. No idle-tab catch-up and no offline progress; the game pauses while its tab is hidden.
 - **Military, biters and the expansion map** (D30; Q11.1–Q11.5). Each found row is guarded by biter nests that grow stronger further out. On the Expansion screen the player equips items from the **military** inventory and tests them against the nests. The items are spent whether they win or lose. Winning clears the nest, leaving only trees. Losing returns to the base, which runs at **quarter speed for 30 s**. The screen grows into a map (dwarf-fortress meets Factorio; a smaller first version is fine).
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 - Mobile layout.
