@@ -5,7 +5,7 @@
 //     (Belt Lane 1.875/s, Fast 3.75/s, Express 5.625/s: beltSpeed of the lane's beltOf belt);
 //   - where (user's answer): any location with a bankable resource. Patches whose ore has
 //     canBus (so not Wood or Water), and active furnace sites (their output bank).
-//     Assemblers join in Phase 10; Power sites and Labs never do;
+//     assembler sites too (stage 10.4, D28); Power sites and Labs never do;
 //   - no lane clearing (OQ4 closed): attaching is the only cost;
 //   - per site distance (8.9, Q8.16c): a row-r location carries nothing until it has
 //     r Belt Lanes (selectBeltLanesNeeded); every lane still adds its speed.
@@ -24,8 +24,8 @@ import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
 
 export const BELT_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isBelt);
 
-// Site purposes with an output bank a belt can carry from. 'assembler' joins in Phase 10.
-const BELT_PURPOSES = ['furnace'];
+// Site purposes with an output bank a belt can carry from.
+const BELT_PURPOSES = ['furnace', 'assembler'];
 
 // Items per second one lane of this type carries.
 export const beltSpeed = (type) => INGREDIENT_DEFS[INGREDIENT_DEFS[type].beltOf].beltSpeed;

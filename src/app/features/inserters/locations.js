@@ -4,9 +4,12 @@
 // Inserters only talk to this file, so they work unchanged for sites,
 // patches, and later assemblers (Phase 10).
 // =====================================================================
-import { changeInput, changeFuel, changePacks } from '../sites/sitesSlice';
+import { changeInput, changeInputs, changeFuel, changePacks } from '../sites/sitesSlice';
 import { changeDrillFuel } from '../drills/drillsSlice';
-import { recipeInput, bufferLimit, isBurner, isLabSite, isAssemblerSite, sitePacks, SCIENCE_PACKS } from '../sites/sitesThunks';
+import {
+    recipeInput, bufferLimit, isBurner, isLabSite, isAssemblerSite, sitePacks, SCIENCE_PACKS,
+    siteInputs, recipeCost, slotLimit,
+} from '../sites/sitesThunks';
 import { BUFFER_PER_MACHINE } from '../../../data/sites';
 
 export const siteKey = (id) => `site:${id}`;
@@ -23,6 +26,8 @@ const parse = (loc) => {
 
 // { machines, inputName, input, limit, takesFuel, fuel, packs } or null if there is nothing to feed.
 // packs (lab sites only, stage 9.2): { 'Red Science': 4 }, one entry per pack type it accepts.
+// slots (assembler sites only, stage 10.4): { 'Iron Plate': { have, limit, perCraft } }, one per
+// ingredient in recipe order; each has its own limit (Q10.6).
 export const feedTarget = (state, loc) => {
     const where = parse(loc);
     if (where.kind === 'site') {
@@ -30,7 +35,7 @@ export const feedTarget = (state, loc) => {
         if (!site || site.status !== 'active') return null;
         return {
             machines: site.machines,
-            // An assembler has a slot per ingredient, not one input; inserters fill those from stage 10.4.
+            // An assembler has a slot per ingredient (slots, below), not one input.
             inputName: site.recipeId && !isAssemblerSite(site) ? recipeInput(site.recipeId).name : null,
             input: site.input,
             limit: bufferLimit(site),
@@ -38,6 +43,10 @@ export const feedTarget = (state, loc) => {
             fuel: site.fuel,
             packs: isLabSite(site)
                 ? Object.fromEntries(SCIENCE_PACKS.map(p => [p, sitePacks(site)[p] || 0]))
+                : null,
+            slots: isAssemblerSite(site) && site.recipeId
+                ? Object.fromEntries(Object.entries(recipeCost(site.recipeId)).map(([item, perCraft]) =>
+                    [item, { have: siteInputs(site)[item] || 0, limit: slotLimit(site, item), perCraft }]))
                 : null,
         };
     }
@@ -52,11 +61,12 @@ export const feedTarget = (state, loc) => {
     };
 };
 
-// Put `amount` of `item` into the location's input, fuel or (lab sites) packs.
+// Put `amount` of `item` into the location's input, fuel, (lab sites) packs or (assembler sites) slots.
 export const deliver = (dispatch, loc, target, item, amount) => {
     const where = parse(loc);
     if (where.kind === 'site') {
         if (target === 'packs') dispatch(changePacks({ siteId: where.id, itemName: item, amount }));
+        else if (target === 'slots') dispatch(changeInputs({ siteId: where.id, itemName: item, amount }));
         else if (target === 'input') dispatch(changeInput({ siteId: where.id, amount }));
         else dispatch(changeFuel({ siteId: where.id, fuelName: item, amount }));
         return;

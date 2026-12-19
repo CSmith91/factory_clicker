@@ -15,6 +15,8 @@ import { changeOutput, endCycle } from './sitesSlice';
 import { consumerDemand } from '../power/consumers';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { feedTarget } from '../inserters/locations';
+import { addInserter } from '../inserters/insertersThunks';
+import { attachBeltLane } from '../belts/beltsThunks';
 import Site from '../../../Components/Site';
 
 const AM1 = 'Assembling Machine 1';
@@ -147,7 +149,7 @@ test('no power: nothing is made, the glow flashes red and the note says why', ()
   expect(site1(store).output).toEqual({});
   expect(siteStatus(store.getState(), site1(store))).toBe('fuelReq');
   expect(assemblerSiteNote(store.getState(), site1(store))).toBe('No power: attach a Pole Lane to connect this site.');
-  expect(feedTarget(store.getState(), 'site:1').inputName).toBeNull();   // inserters join in stage 10.4
+  expect(feedTarget(store.getState(), 'site:1').inputName).toBeNull();   // it has slots, not one input
 });
 
 test('glow and note: missing ingredients, working, bank full', () => {
@@ -180,6 +182,51 @@ test('removing a machine mid-craft loses that craft (D18)', () => {
   store.dispatch(simulateTicks(40));
   expect(site1(store).output.Gear || 0).toBe(0);
   expect(site1(store).inputs['Iron Plate'] || 0).toBe(0);
+});
+
+// --- Stage 10.4: inserters and belts -------------------------------------------
+
+// A Burner Inserter on site 1, with Wood for its own fuel.
+const addBurnerInserter = (store) => {
+  changeInventory(store.dispatch, 'Wood', 5);
+  changeInventory(store.dispatch, 'Burner Inserter', 1);
+  store.dispatch(addInserter('site:1', 'Burner Inserter'));
+};
+
+test('inserters fill each slot to 20% of its limit, but never less than one craft (Q10.7)', () => {
+  // Unpowered, so nothing is crafted and the slots show where the inserters stop.
+  const small = assemblerStore({ machines: 1, recipe: 'Electronic Circuit' });   // 1 Iron Plate + 3 Wire
+  changeInventory(small.dispatch, 'Iron Plate', 20);
+  changeInventory(small.dispatch, 'Wire', 20);
+  addBurnerInserter(small);
+  small.dispatch(simulateTicks(1000));
+  expect(site1(small).inputs).toEqual({ 'Iron Plate': 1, Wire: 3 });           // one craft each, in recipe order
+
+  const big = assemblerStore({ machines: 10 });                                  // Gear: limit 20 Iron Plate
+  changeInventory(big.dispatch, 'Iron Plate', 20);
+  addBurnerInserter(big);
+  big.dispatch(simulateTicks(1000));
+  expect(site1(big).inputs['Iron Plate']).toBe(4);                              // 20% of 20
+});
+
+test('Phase 10 acceptance: a powered assembler site makes Gears from Iron Plate using inserter feed', () => {
+  const store = assemblerStore();
+  electrify(store, 'site:1');
+  changeInventory(store.dispatch, 'Iron Plate', 10);
+  addBurnerInserter(store);
+  store.dispatch(simulateTicks(1200));                                           // 60 s
+  expect(site1(store).output.Gear).toBe(5);                                      // all 10 Iron Plate used
+  expect(count(store, 'Iron Plate')).toBe(0);
+});
+
+test('a Belt Lane carries an assembler site\'s bank to the inventory (D28)', () => {
+  const store = assemblerStore();
+  store.dispatch(changeOutput({ siteId: 1, itemName: 'Gear', amount: 2 }));
+  changeInventory(store.dispatch, 'Belt Lane', 1);
+  store.dispatch(attachBeltLane('site:1', 'Belt Lane'));
+  store.dispatch(simulateTicks(11));
+  expect(count(store, 'Gear')).toBe(1);
+  expect(site1(store).output.Gear).toBe(1);
 });
 
 test('repurposing an emptied assembler site', () => {

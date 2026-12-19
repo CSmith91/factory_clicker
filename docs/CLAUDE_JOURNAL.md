@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-19 |
-| **Current phase** | **Phase 10 assemblers** (gate D36). 10.1–**10.3 done**. Next: **10.4 Inserters and belts**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37). Next: the user chooses: light (Optics → Lamps), defences (Stone Walls, Turrets) or military. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **309/309 pass**. Save version **4**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **312/312 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | **Stage 10.3** assembling. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 10.3. Then 10.4: inserters fill each ingredient slot in turn (the Lab packs model), and Belt Lanes carry an assembler site's bank (`BELT_PURPOSES`). |
+| **Uncommitted work** | **Stage 10.4** inserters and belts for assemblers. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 10.4. Then the user picks the next research result to build (light, defences or military; order not yet set, D35). |
 
 ---
 
@@ -145,7 +145,7 @@ Still open, each asked at its stage:
   > **Why this is good practice:** science is the game's long-term *progression currency*. How research consumes packs (instantly, or over time in labs) sets the pacing of everything after Stage 1, so it is a design decision, not an implementation detail.
 
 ### Phase 10: assemblers
-- ✅ **Answered by D36 (Q10.1–Q10.6).**
+- ✅ **Answered by D36 (Q10.1–Q10.6) and D37 (Q10.7).**
 - **Q10.1** *(was Q8.1)* Do assemblers follow the same placement and inserter rules as furnaces? (This comes after the D9 prompt for the assembling machines.)
 - **Q10.2** *(new)* Which research unlocks Assembling machine 1, and what does it cost in red science? (Factorio's Automation costs 10 red science.)
 - **Q10.3** *(new)* How are assembler recipes chosen? `items.js` has no recipe `category` (F11). Options: add a category field (D9 prompt), use `isCraftable`, or keep a list as furnaces do.
@@ -199,6 +199,7 @@ Still open, each asked at its stage:
 | D34 | 2026-12-19 | **No catch-up, no offline progress** (supersedes D3's "offline progress comes later" and D14's background-tab catch-up). The player must be present in the game, because enemies will attack. The game **pauses while its tab is hidden** and the clock restarts when it returns; only ordinary hiccups up to `MAX_FRAME_GAP_MS` (1 s) are made up. Offline progress is removed from the plan (Phase 11). | User | An absent player can't defend the base, so time away must not pass. One rule (present = running) is easy to understand and can't be exploited. |
 | D35 | 2026-12-19 | **Phase 9 closed; research results next.** The user wrote the first lab researches (steel, military1, logistics1, optics, walls, greenScience, turrets; effects empty with Factorio comments until their items exist). Steel Processing unlocks Steel; Automation unlocks Long Inserter. **Steel Chests** (`storage3`): once an ore is at its cap (Steel Processing requirement removed in the follow-up); 128 Steel; Ores 5,000, Ingredients 10,000. **Next: assemblers (Phase 10)**, then light, defences and military (order to be set). | User | Build what research unlocks, starting with the machine everything else is automated by. |
 | D36 | 2026-12-19 | **Phase 10 gate answers.** **Q10.1:** Assembler sites work like Furnace sites: an "Assembler" purpose in the site menu once Assembling Machine 1 is unlocked; up to 10 machines; one recipe per site, changed only when its buffers are empty; electric (Pole Lanes and power, like Labs); fed by inserters. **Q10.2:** Automation (`automation1`, 10 × 1 Red Science) unlocks Assembling Machine 1 (Factorio; values confirmed in D33). **Q10.3:** an assembler can make every **hand-craftable** (`isCraftable`) unlocked item, **except recipes with a fluid ingredient**: Assembling Machine 1 takes no fluids, Assembling Machine 2 will (Factorio). **Q10.4:** output goes to the **site's bank** (hand Bank and Belt Lanes, D28). **Q10.5:** inputs load **like a Lab's packs**: one slot per ingredient, "Add" buttons, inserters fill the slots one after another from the inventory. **Q10.6 (replaces the 10-per-machine answer to Q10.5):** each ingredient slot holds **machines on the site × that ingredient's amount in one craft**, so every recipe can run (e.g. 100 Pipes for a Pipe Lane on one machine). | User | One site model for every machine; Factorio's rules for what an assembler can make; slots sized by the recipe, never too small to craft. |
+| D37 | 2026-12-19 | **Q10.7, inserter fill on assembler slots.** D21 has inserters top up to 20% of a limit, but an assembler slot is one craft per machine (Q10.6), so 20% would be less than one craft and small sites would stall (1 machine on Gear: 20% of 2 = 0.4). **Answer:** each slot fills to **20% of its limit, but never less than one craft** (e.g. Gear, Iron Plate slot: 2 for 1-5 machines, 4 for 10). Hand-loading still fills to the limit. | User | Keeps D21's "leave most of the stock to the player" on big sites without ever stalling a small one. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -225,6 +226,20 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: Stage 10.4: inserters and belts for assemblers (Phase 10 done)
+**Intent.** User committed 10.3 (`20bba6c`) and asked for 10.4.
+**Asked before building:** the 20% inserter fill (D21) is less than one craft for an assembler slot, so small sites would stall. Claude worked out the numbers and asked in a pop-up; the user chose **20%, but at least one craft** (D37).
+**Outcome.**
+- **`locations.js`:** `feedTarget` gives assembler sites `slots: { item: { have, limit, perCraft } }` in recipe order; `deliver` has a `'slots'` target (`changeInputs`).
+- **`insertersThunks.js`:** `chooseLoad` fills each slot in turn to `max(limit × 0.2, perCraft)`. The delivery check uses the slot's own limit, so a removed machine returns what no longer fits.
+- **`beltsThunks.js`:** `BELT_PURPOSES = ['furnace', 'assembler']`.
+- **`Site.jsx`:** the assembler panel shows **Inserters** and **Belt connection**; Repurpose also waits for inserters to be removed.
+- **Tests:** 3 new: the fill rule (1 machine on Electronic Circuit: 1 Iron Plate + 3 Wire; 10 machines on Gear: 4), the **Phase 10 acceptance** (a powered site plus a Burner Inserter turns 10 Iron Plate into 5 Gears), and a Belt Lane carrying the bank. **312/312 pass**; lint clean.
+- **Screenshot checked:** inserter-fed, belt-connected, powered assembler; Gears arrive in the inventory, and the single Burner Inserter is the bottleneck (the note says so).
+
+> **Why this is good practice:** the inserter code didn't need a new mode, just a third kind of slot next to "input" and "packs" in the location adapter. That adapter was built in Phase 7 so inserters would "work unchanged for sites, patches, and later assemblers", and here that paid off. The fill-rule question shows the value of running a rule's numbers in the new setting before reusing it.
+
 
 ### 2026-12-19: Stage 10.3: assembling
 **Intent.** User committed 10.2 (`2e1b365`) and asked for 10.3.

@@ -410,7 +410,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 ## Phase 10: assemblers
 *(D35: the user wants to build the **results** of research. Assemblers first, because everything later (ammo, walls, belts) can then be automated; light (Optics → Lamps), defences (Stone Walls, Turrets) and military follow, order to be set.)*
-*(Was Phase 8 before D20.)* **Started 2026-12-19. Gate answered: D36 (Q10.1–Q10.6).**
+*(Was Phase 8 before D20.)* **Done 2026-12-19 (10.1–10.4). Gate: D36 (Q10.1–Q10.6), D37 (Q10.7).**
 
 ### 10.1 Data (D25 proposals, one at a time) ✅ (2026-12-19)
 > All 3 accepted; the item went in group `p5` before the Lab (user's change), so no new tab.
@@ -435,7 +435,8 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** a powered assembler site makes Gears from hand-loaded Iron Plate; the Gears can be banked.
 
-### 10.4 Inserters and belts
+### 10.4 Inserters and belts ✅ (2026-12-19)
+> Q10.7 (D37): inserters fill each slot to 20% of its limit, but never less than one craft.
 - Inserters fill each ingredient slot from the inventory, one after another (the Lab packs model, Q10.5).
 - Belt Lanes carry an assembler site's bank to the inventory (D28).
 

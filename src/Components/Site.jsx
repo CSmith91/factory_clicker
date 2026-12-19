@@ -265,7 +265,7 @@ const FurnaceSite = ({ site }) => {
 // the idle pool, one recipe, the output bank. Its input is one slot per ingredient, like
 // a lab's packs (Q10.5), each holding machines × the per-craft amount (Q10.6).
 // Electric: a Pole Lane connects it, and it assembles at the network's satisfaction
-// (stage 10.3). Inserters and Belt Lanes join in stage 10.4.
+// (stage 10.3). Inserters fill its slots and Belt Lanes carry its bank (stage 10.4).
 // ---------------------------------------------------------------------
 const AssemblerSite = ({ site }) => {
     const dispatch = useDispatch();
@@ -275,6 +275,7 @@ const AssemblerSite = ({ site }) => {
     const recipes = useSelector(state => availableRecipes(state, type), (a, b) => a.join() === b.join());
     const glow = useSelector(state => siteStatus(state, site));
     const note = useSelector(state => assemblerSiteNote(state, site));
+    const hasInserters = useSelector(state => Object.values(state.inserters[siteKey(site.id)] || {}).some(g => g.count > 0));
     const hasPoleLane = useSelector(state => attachedCount(state, siteKey(site.id), 'Pole Lane') > 0);
     const loaded = siteInputs(site);
     const progress = site.cycle ? Math.min(1, site.cycle.work / cycleWork(type, site.recipeId)) : 0;
@@ -313,7 +314,10 @@ const AssemblerSite = ({ site }) => {
                 </div>
             )}
 
+            {/* Inserters fill each ingredient slot in turn (stage 10.4, Q10.5, Q10.7) */}
+            <Inserters loc={siteKey(site.id)} />
             <PowerConnection loc={siteKey(site.id)} />
+            <BeltConnection loc={siteKey(site.id)} />
 
             {site.recipeId && (
                 <progress className="machine-progress" max={1} value={progress} aria-label={`Site ${site.id} progress`} />
@@ -322,7 +326,7 @@ const AssemblerSite = ({ site }) => {
 
             <BankRow site={site} />
 
-            {site.machines === 0 && !hasPoleLane && (
+            {site.machines === 0 && !hasInserters && !hasPoleLane && (
                 <button className="link-button" onClick={() => dispatch(repurposeSite(site.id))}>Repurpose site</button>
             )}
         </div>

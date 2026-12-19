@@ -52,9 +52,11 @@ const inHand = (state, loc, target, item) =>
 //   1. fuel first, if the machines need it: the fuel already in the slot (single slot), or,
 //      if the slot is empty, the BEST fuel the inventory has (Coal), falling back to the next
 //      best only if the inventory has none of it. Never a second fuel type.
-//   2. then input; on a lab site, each science pack in data order (stage 9.2).
+//   2. then input; on a lab site, each science pack in data order (stage 9.2); on an
+//      assembler site, each ingredient slot in recipe order (stage 10.4).
 //   Both are topped up only to INSERTER_FILL_FRACTION (20%) of the limit, so the rest of
-//   the inventory (e.g. Wood for repairs) stays with the player.
+//   the inventory (e.g. Wood for repairs) stays with the player. An assembler slot fills to
+//   20% of its own limit but never less than one craft (Q10.7), or a small site would stall.
 // (The inserter's own fuel is checked before any of this, in inserterStep.)
 const chooseLoad = (state, loc, type) => {
     const t = feedTarget(state, loc);
@@ -82,6 +84,13 @@ const chooseLoad = (state, loc, type) => {
         const n = carry(pack);
         if (n >= 1 && fits(have, 'packs', pack, n)) return { target: 'packs', item: pack, amount: n };
     }
+    for (const [item, slot] of Object.entries(t.slots || {})) {
+        const n = carry(item);
+        const slotFillTo = Math.max(slot.limit * INSERTER_FILL_FRACTION, slot.perCraft);
+        if (n >= 1 && slot.have + inHand(state, loc, 'slots', item) + n <= slotFillTo) {
+            return { target: 'slots', item, amount: n };
+        }
+    }
     return null;
 };
 
@@ -103,11 +112,14 @@ export const inserterStep = (loc, type) => (dispatch, getState) => {
             // Room was checked when the swing started; if a machine was removed meanwhile,
             // whatever no longer fits goes back to the inventory instead of vanishing.
             const t = feedTarget(getState(), loc);
+            const slot = t?.slots?.[item];
             const current = !t ? 0
                 : target === 'input' ? t.input
                 : target === 'packs' ? (t.packs?.[item] || 0)
+                : target === 'slots' ? (slot?.have || 0)
                 : (t.fuel[item] || 0);
-            const fits = t ? Math.max(0, Math.min(amount, Math.floor(t.limit - current))) : 0;
+            const limit = target === 'slots' ? (slot?.limit || 0) : t?.limit;
+            const fits = t ? Math.max(0, Math.min(amount, Math.floor(limit - current))) : 0;
             if (fits > 0) deliver(dispatch, loc, target, item, fits);
             changeInventory(dispatch, item, amount - fits);
             if (isBurnerInserter(type)) {
