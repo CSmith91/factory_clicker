@@ -18,7 +18,7 @@ import { addAlert } from '../notifications/notificationsSlice';
 import { unlockItem } from '../research/researchSlice';
 import { applyEffect } from '../research/researchThunks';
 import { setActiveResearch, addUnit } from './labResearchSlice';
-import { changePacks, startLabCycle, advanceLabCycle, endCycle } from '../sites/sitesSlice';
+import { changePacks, startLabCycle, advanceCycleBy, endCycle } from '../sites/sitesSlice';
 import { electricSpeed } from '../power/consumers';
 import { secondsToTicks } from '../../engine/constants';
 import { RESEARCH_DEFS } from '../../../data/research';
@@ -64,7 +64,7 @@ export const labStep = (siteId) => (dispatch, getState) => {
 
     if (site.cycle) {
         const speed = electricSpeed(getState(), loc);
-        if (speed > 0) dispatch(advanceLabCycle({ siteId, amount: site.machines * speed }));
+        if (speed > 0) dispatch(advanceCycleBy({ siteId, amount: site.machines * speed }));
         site = siteOf(getState(), siteId);
         const key = site.cycle.research;
         if (site.cycle.work < unitWork(key)) return;

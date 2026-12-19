@@ -21,7 +21,7 @@ import {
     choosePower, addEngineToSite, removeEngineFromSite, isPowerSite, powerSiteNote, POWER_BOILER, POWER_ENGINE,
     FUELS, recipeInput, cycleWork, bufferLimit, isBurner, availableRecipes, siteStatus,
     chooseLab, isLabSite, labSiteNote, sitePacks, SCIENCE_PACKS, LAB,
-    isAssemblerSite, siteInputs, recipeCost, slotLimit,
+    isAssemblerSite, siteInputs, recipeCost, slotLimit, assemblerSiteNote,
 } from '../app/features/sites/sitesThunks';
 import { unitWork } from '../app/features/labs/labsThunks';
 
@@ -264,8 +264,8 @@ const FurnaceSite = ({ site }) => {
 // Active: an assembler site (stage 10.2, D36). The furnace layout (Q10.1): machines from
 // the idle pool, one recipe, the output bank. Its input is one slot per ingredient, like
 // a lab's packs (Q10.5), each holding machines × the per-craft amount (Q10.6).
-// Electric: a Pole Lane connects it. It starts assembling in stage 10.3; inserters
-// and Belt Lanes join in stage 10.4.
+// Electric: a Pole Lane connects it, and it assembles at the network's satisfaction
+// (stage 10.3). Inserters and Belt Lanes join in stage 10.4.
 // ---------------------------------------------------------------------
 const AssemblerSite = ({ site }) => {
     const dispatch = useDispatch();
@@ -274,13 +274,16 @@ const AssemblerSite = ({ site }) => {
     const idle = useSelector(state => state.ingredients[type]?.idleCount || 0);
     const recipes = useSelector(state => availableRecipes(state, type), (a, b) => a.join() === b.join());
     const glow = useSelector(state => siteStatus(state, site));
+    const note = useSelector(state => assemblerSiteNote(state, site));
     const hasPoleLane = useSelector(state => attachedCount(state, siteKey(site.id), 'Pole Lane') > 0);
     const loaded = siteInputs(site);
+    const progress = site.cycle ? Math.min(1, site.cycle.work / cycleWork(type, site.recipeId)) : 0;
 
     return (
         <div className="site-tile site-active">
             <p className="site-tile-title">Site #{site.id}: {type}</p>
-            <div className={`machineOnSite ${glow}`}>
+            {/* Green assembling, amber bank full, flashing red for no power or missing ingredients */}
+            <div className={`machineOnSite ${glow}`} title={site.machines > 0 ? note : undefined}>
                 <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
             </div>
 
@@ -311,6 +314,11 @@ const AssemblerSite = ({ site }) => {
             )}
 
             <PowerConnection loc={siteKey(site.id)} />
+
+            {site.recipeId && (
+                <progress className="machine-progress" max={1} value={progress} aria-label={`Site ${site.id} progress`} />
+            )}
+            {site.machines > 0 && <p className="muted">{note}</p>}
 
             <BankRow site={site} />
 

@@ -5,7 +5,8 @@
 //     (Q8.14: 1 lane = 50 poles); no grace period for older saves (Q8.8);
 //   - connected machines run at the network's satisfaction (Q8.2: slow in proportion);
 //   - demand: each connected machine draws energy.active while working, energy.idle otherwise.
-//   - Labs (stage 9.2) on a lab site count too; they work while the site's cycle runs (9.3).
+//   - Labs (stage 9.2) and Assembling Machines (stage 10.3) on their sites count too; they
+//     work while the site's cycle runs.
 // Location keys are written out ('site:1', 'patch:Stone') rather than imported from
 // inserters/locations.js, to avoid an import cycle (locations → sitesThunks → here).
 // =====================================================================
@@ -15,6 +16,9 @@ import { selectPoleLanesNeeded } from '../../selectors';
 import { attachedCount } from '../attachments/attachmentsThunks';
 
 export const POLE_LANE = 'Pole Lane';
+
+// Site purposes whose machines draw power (Labs, Assembling Machines).
+const SITE_CONSUMERS = ['lab', 'assembler'];
 
 export const isElectric = (type) => Boolean(INGREDIENT_DEFS[type]?.energy);
 
@@ -36,7 +40,7 @@ export const consumerDemand = (state) => {
         }
     }
     for (const site of state.sites?.list || []) {
-        if (site.purpose !== 'lab' || site.machines < 1 || !isElectric(site.machineType)) continue;
+        if (!SITE_CONSUMERS.includes(site.purpose) || site.machines < 1 || !isElectric(site.machineType)) continue;
         if (isPowered(state, `site:${site.id}`)) kW += draw(site.machineType, site.machines, Boolean(site.cycle));
     }
     for (const [loc, groups] of Object.entries(state.inserters || {})) {
@@ -55,6 +59,6 @@ export const hasElectricMachines = (state, loc) => {
     const inserters = Object.entries(state.inserters[loc] || {}).some(([type, g]) => isElectric(type) && g.count > 0);
     const drills = kind === 'patch' && Object.entries(state.drills[name] || {}).some(([type, g]) => isElectric(type) && g.machines > 0);
     const site = kind === 'site' && state.sites.list.find(s => s.id === Number(name));
-    const labs = Boolean(site) && site.purpose === 'lab' && site.machines > 0;
-    return inserters || drills || labs;
+    const machines = Boolean(site) && SITE_CONSUMERS.includes(site.purpose) && site.machines > 0;
+    return inserters || drills || machines;
 };

@@ -2,15 +2,18 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { makeSite1Store } from '../../../testUtils';
+import { makeSite1Store, electrify } from '../../../testUtils';
 import { changeInventory } from '../../inventory';
 import { simulateTicks } from '../../engine/simulateTick';
 import { unlockItem } from '../research/researchSlice';
 import { unlock } from '../ingredients/ingredientsSlice';
 import {
   chooseMachineType, chooseRecipe, addMachineToSite, removeMachineFromSite, loadSite, repurposeSite,
-  availableRecipes, slotLimit, isFluidItem, siteStatus,
+  availableRecipes, slotLimit, isFluidItem, siteStatus, assemblerSiteNote,
 } from './sitesThunks';
+import { changeOutput, endCycle } from './sitesSlice';
+import { consumerDemand } from '../power/consumers';
+import { INGREDIENT_DEFS } from '../../../data/items';
 import { feedTarget } from '../inserters/locations';
 import Site from '../../../Components/Site';
 
@@ -95,7 +98,46 @@ test('the recipe can only change while the ingredient slots are empty', () => {
   expect(site1(store).recipeId).toBe('Pipe');
 });
 
-test('until stage 10.3 an assembler site does not run, glow, or take inserter input', () => {
+// --- Stage 10.3: assembling ---------------------------------------------------
+
+// An assembler store with site 1 powered and each ingredient loaded `crafts` crafts' worth.
+const runningStore = ({ machines = 1, recipe = 'Gear', crafts = 1 } = {}) => {
+  const store = assemblerStore({ machines, recipe });
+  electrify(store, 'site:1');
+  for (const [item, n] of Object.entries(INGREDIENT_DEFS[recipe].cost)) {
+    changeInventory(store.dispatch, item, n * crafts);
+    for (let i = 0; i < n * crafts; i++) store.dispatch(loadSite(1, item));
+  }
+  return store;
+};
+
+test('a powered assembler makes a Gear in 1 s: 0.5 s craft ÷ crafting speed 0.5, into the bank', () => {
+  const store = runningStore();
+  store.dispatch(simulateTicks(1));                       // the craft starts and takes its 2 Iron Plate
+  expect(site1(store).inputs['Iron Plate']).toBe(0);
+  expect(site1(store).cycle).not.toBeNull();
+  store.dispatch(simulateTicks(19));
+  expect(site1(store).output.Gear || 0).toBe(0);
+  store.dispatch(simulateTicks(1));                       // 20 ticks of work = 1 s
+  expect(site1(store).output.Gear).toBe(1);
+  expect(site1(store).cycle).toBeNull();                  // nothing left to start
+});
+
+test('more machines on a site craft faster (shared cycle, the furnace model)', () => {
+  const store = runningStore({ machines: 2, crafts: 2 });
+  store.dispatch(simulateTicks(1 + 10));                  // 2 machines: 10 ticks per craft
+  expect(site1(store).output.Gear).toBe(1);
+  store.dispatch(simulateTicks(10));
+  expect(site1(store).output.Gear).toBe(2);
+});
+
+test('the recipe multiplier is paid out (Wire: 1 Copper Plate makes 2)', () => {
+  const store = runningStore({ recipe: 'Wire' });
+  store.dispatch(simulateTicks(21));
+  expect(site1(store).output.Wire).toBe(2);
+});
+
+test('no power: nothing is made, the glow flashes red and the note says why', () => {
   const store = assemblerStore();
   changeInventory(store.dispatch, 'Iron Plate', 2);
   store.dispatch(loadSite(1, 'Iron Plate'));
@@ -103,8 +145,41 @@ test('until stage 10.3 an assembler site does not run, glow, or take inserter in
   store.dispatch(simulateTicks(100));
   expect(site1(store).inputs['Iron Plate']).toBe(2);
   expect(site1(store).output).toEqual({});
-  expect(siteStatus(store.getState(), site1(store))).toBe('');
-  expect(feedTarget(store.getState(), 'site:1').inputName).toBeNull();
+  expect(siteStatus(store.getState(), site1(store))).toBe('fuelReq');
+  expect(assemblerSiteNote(store.getState(), site1(store))).toBe('No power: attach a Pole Lane to connect this site.');
+  expect(feedTarget(store.getState(), 'site:1').inputName).toBeNull();   // inserters join in stage 10.4
+});
+
+test('glow and note: missing ingredients, working, bank full', () => {
+  const store = assemblerStore();
+  electrify(store, 'site:1');
+  const glow = () => siteStatus(store.getState(), site1(store));
+  const note = () => assemblerSiteNote(store.getState(), site1(store));
+  expect([glow(), note()]).toEqual(['inputReq', 'Each craft needs 2 Iron Plate.']);
+  changeInventory(store.dispatch, 'Iron Plate', 2);
+  store.dispatch(loadSite(1, 'Iron Plate'));
+  store.dispatch(loadSite(1, 'Iron Plate'));
+  store.dispatch(simulateTicks(1));
+  expect([glow(), note()]).toEqual(['active', 'Making Gear.']);
+  store.dispatch(changeOutput({ siteId: 1, itemName: 'Gear', amount: 1000 }));   // far past the storage cap
+  store.dispatch(endCycle(1));
+  expect([glow(), note()]).toEqual(['outputFull', 'The Gear bank is full: bank it to keep going.']);
+});
+
+test('power demand: 75 kW per machine while assembling, 2.5 kW idle', () => {
+  const store = runningStore({ machines: 2, crafts: 2 });
+  expect(consumerDemand(store.getState())).toBe(5);       // 2 idle × 2.5
+  store.dispatch(simulateTicks(1));
+  expect(consumerDemand(store.getState())).toBe(150);     // 2 working × 75
+});
+
+test('removing a machine mid-craft loses that craft (D18)', () => {
+  const store = runningStore({ machines: 2 });
+  store.dispatch(simulateTicks(1));
+  store.dispatch(removeMachineFromSite(1));
+  store.dispatch(simulateTicks(40));
+  expect(site1(store).output.Gear || 0).toBe(0);
+  expect(site1(store).inputs['Iron Plate'] || 0).toBe(0);
 });
 
 test('repurposing an emptied assembler site', () => {

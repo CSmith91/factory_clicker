@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-19 |
-| **Current phase** | **Phase 10 assemblers** (gate D36). 10.1 and **10.2 done**. Next: **10.3 Assembling** (running, power, glow). |
+| **Current phase** | **Phase 10 assemblers** (gate D36). 10.1–**10.3 done**. Next: **10.4 Inserters and belts**. |
 | **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **303/303 pass**. Save version **4** (the new site field `inputs` is read as `inputs \|\| {}`, so no migration). |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **309/309 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | **Stage 10.2** assembler sites. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits 10.2. Then 10.3: assemblers craft (time = craftTime ÷ 0.5, shared by machines), take one craft's ingredients at the start, pay into the bank; power demand and satisfaction; glow and note. |
+| **Uncommitted work** | **Stage 10.3** assembling. **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
+| **Next action** | User commits 10.3. Then 10.4: inserters fill each ingredient slot in turn (the Lab packs model), and Belt Lanes carry an assembler site's bank (`BELT_PURPOSES`). |
 
 ---
 
@@ -225,6 +225,24 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-19: Stage 10.3: assembling
+**Intent.** User committed 10.2 (`2e1b365`) and asked for 10.3.
+**Outcome.**
+- **`sitesThunks`:** new `assemblerStep`, called from `machineStep`. It is the furnace model with electric speed:
+  - one craft at a time per site; each tick adds machines × `electricSpeed` work;
+  - a craft needs `cycleWork` = craftTime ÷ machineSpeed seconds (Gear: 0.5 ÷ 0.5 = 1 s with one machine);
+  - one craft's ingredients are taken at the start (lost if a machine is removed mid-craft, D18);
+  - it pays `multiplier` (default 1) into the bank and starts the next craft straight away.
+- **Glow and note:** new `assemblerStatus` and `assemblerSiteNote`, in the order power → working → bank full → ingredients. Same glow classes as furnaces and labs: `fuelReq` = no power (as on Lab sites), `active`, `outputFull`, `inputReq`.
+- **`sitesSlice`:** `advanceLabCycle` renamed **`advanceCycleBy`**, now shared by labs and assemblers.
+- **`consumers.js`:** a `SITE_CONSUMERS = ['lab', 'assembler']` list. Assembling Machine 1 draws 75 kW while crafting and 2.5 kW idle, and counts for "No power" notes.
+- **`Site.jsx`:** the assembler panel has a progress bar, a note and a glow tooltip.
+- **Tests:** 7 new assembler tests: 1 s Gear, 2 machines twice as fast, Wire ×2, no power, glow and notes, demand 5 → 150 kW, mid-craft loss. **309/309 pass**; lint clean.
+- **Screenshot checked:** 2 powered machines turned 4 Iron Plate into 2 Gears in the bank; the note reads "Each craft needs 2 Iron Plate."; the power site produces 5 kW (idle drain).
+
+> **Why this is good practice:** the assembler step is the furnace's loop with the lab's power rule. Nothing new had to be invented, which shows the machine model is genuinely shared. Renaming `advanceLabCycle` the moment a second kind of site used it keeps names honest: a name that says "lab" on assembler code would mislead the next reader.
+
 
 ### 2026-12-19: Stage 10.2: assembler sites
 **Intent.** User committed 10.1 (`832e355`) and asked for 10.2.

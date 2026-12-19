@@ -21,7 +21,7 @@ import {
     setPurpose, setRecipe, clearPurpose,
     placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeInputs, changeFuel, changePacks, changeOutput,
-    startCycle, advanceCycle, endCycle,
+    startCycle, advanceCycle, endCycle, advanceCycleBy,
 } from './sitesSlice';
 import { itemCount, changeInventory } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
@@ -30,7 +30,7 @@ import { INGREDIENT_DEFS, ORE_DEFS, FLUID_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
 
 import { hasWater, isPiped } from '../attachments/attachmentsThunks';
-import { isPowered } from '../power/consumers';
+import { isPowered, electricSpeed } from '../power/consumers';
 import { labStep, activeResearch, unitsDone, hasPacksFor, unitsLeftToStart } from '../labs/labsThunks';
 import { RESEARCH_DEFS } from '../../../data/research';
 import { defOf, FUELS, fuelToBurn as firstFuel, loadedFuel, slotTakenAlert } from '../machines/common';
@@ -424,7 +424,7 @@ const canStart = (state, site) => {
 export const siteStatus = (state, site) => {
     if (isPowerSite(site)) return boilerStatus(state, site);
     if (isLabSite(site)) return labStatus(state, site);
-    if (isAssemblerSite(site)) return '';   // assemblers glow once they run (stage 10.3)
+    if (isAssemblerSite(site)) return assemblerStatus(state, site);
     if (site.machines < 1) return '';
     if (site.cycle) return 'active';
     // Same order as the old checkProduction: output room, then input, then fuel.
@@ -461,6 +461,68 @@ export const labStatus = (state, site) => {
     return hasPacksFor(site, key) ? 'active' : 'inputReq';
 };
 
+// ---------------------------------------------------------------------
+// Assembling (stage 10.3, D36): the furnace model with electric speed. One craft at a
+// time per site; each tick adds machines × power satisfaction work, and a craft takes
+// craftTime ÷ machineSpeed seconds of one machine's work (Assembling Machine 1: 0.5,
+// so a 0.5 s Gear takes 1 s). A craft's ingredients are taken when it starts, so they
+// are lost if a machine is removed mid-craft (D18); its output goes to the bank (Q10.4).
+// ---------------------------------------------------------------------
+const hasIngredients = (site) =>
+    Object.entries(recipeCost(site.recipeId)).every(([item, n]) => (siteInputs(site)[item] || 0) >= n);
+
+const missingIngredients = (site) =>
+    Object.entries(recipeCost(site.recipeId)).filter(([item, n]) => (siteInputs(site)[item] || 0) < n);
+
+// An assembler site's glow, in the furnace's order (output room, then input), after power:
+//   'fuelReq'    flashing red: no power connection (no Pole Lane), as on Lab sites
+//   'active'     green: assembling
+//   'outputFull' amber: the site's bank has no room
+//   'inputReq'   flashing red: no recipe, or not enough of an ingredient for one craft
+export const assemblerStatus = (state, site) => {
+    if (site.machines < 1) return '';
+    if (!isPowered(state, `site:${site.id}`)) return 'fuelReq';
+    if (site.cycle) return 'active';
+    if (!roomLeft(state, site)) return 'outputFull';
+    if (!site.recipeId || !hasIngredients(site)) return 'inputReq';
+    return 'active';
+};
+
+// Why an assembler site is waiting, for the panel and the glow's tooltip.
+export const assemblerSiteNote = (state, site) => {
+    if (!isPowered(state, `site:${site.id}`)) return 'No power: attach a Pole Lane to connect this site.';
+    if (!site.recipeId) return 'Choose a recipe.';
+    if (site.cycle) return `Making ${site.recipeId}.`;
+    if (!roomLeft(state, site)) return `The ${site.recipeId} bank is full: bank it to keep going.`;
+    const missing = missingIngredients(site);
+    if (missing.length > 0) return `Each craft needs ${missing.map(([item, n]) => `${n} ${item}`).join(', ')}.`;
+    return `Making ${site.recipeId}.`;
+};
+
+const assemblerStep = (siteId) => (dispatch, getState) => {
+    let site = siteOf(getState(), siteId);
+    const loc = `site:${siteId}`;
+
+    if (site.cycle) {
+        const speed = electricSpeed(getState(), loc);
+        if (speed > 0) dispatch(advanceCycleBy({ siteId, amount: site.machines * speed }));
+        site = siteOf(getState(), siteId);
+        if (site.cycle.work < cycleWork(site.machineType, site.recipeId)) return;
+        dispatch(changeOutput({ siteId, itemName: site.recipeId, amount: INGREDIENT_DEFS[site.recipeId].multiplier || 1 }));
+        dispatch(endCycle(siteId));
+        site = siteOf(getState(), siteId);
+    }
+
+    // Start the next craft straight away, as furnaces do.
+    const state = getState();
+    if (site.machines < 1 || !site.recipeId || electricSpeed(state, loc) <= 0) return;
+    if (!roomLeft(state, site) || !hasIngredients(site)) return;
+    for (const [item, n] of Object.entries(recipeCost(site.recipeId))) {
+        dispatch(changeInputs({ siteId, itemName: item, amount: -n }));
+    }
+    dispatch(startCycle(siteId));
+};
+
 const packCostText = (key) => Object.entries(RESEARCH_DEFS[key].unitCost).map(([p, n]) => `${n} ${p}`).join(', ');
 
 export const labSiteNote = (state, site) => {
@@ -494,7 +556,10 @@ export const machineStep = (siteId) => (dispatch, getState) => {
         dispatch(labStep(siteId));
         return;
     }
-    if (isAssemblerSite(site)) return;   // assemblers run from stage 10.3
+    if (isAssemblerSite(site)) {      // assemblers craft (stage 10.3)
+        dispatch(assemblerStep(siteId));
+        return;
+    }
 
     if (site.cycle) {
         dispatch(advanceCycle(siteId));

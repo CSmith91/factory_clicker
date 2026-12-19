@@ -428,7 +428,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** an assembler site can be set up, given Gear, and loaded with Iron Plate by hand.
 
-### 10.3 Assembling
+### 10.3 Assembling ✅ (2026-12-19)
 - `machineStep` crafts: time = the item's `craftTime` ÷ the machine's crafting speed, work shared by the machines (the furnace and lab model). It takes one craft's ingredients when it starts, and pays the item's `multiplier` (default 1) into the site's **bank** (Q10.4).
 - Electric: needs the site powered (Pole Lanes); speed scales with power satisfaction; adds its demand to the network. Glow states as for Labs.
 - Bank button, as on furnace sites.
