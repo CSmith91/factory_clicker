@@ -311,11 +311,24 @@ button:not(:disabled):hover {
   position: relative;
   overflow: hidden;
   z-index: 1;
+  background: var(--craft-fill);
+}
+
+/* The sweep itself, behind the picture. Each craft gets a new one (CraftQueue.jsx), and
+   craft-start glides it from empty to its first tick, so repeat crafts run on smoothly. */
+.craft-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: conic-gradient(
     var(--slot) calc(var(--craft-progress) * 1turn),
     var(--craft-fill) 0
   );
   transition: --craft-progress 50ms linear;
+  animation: craft-start 50ms linear;
+}
+@keyframes craft-start {
+  from { --craft-progress: 0; }   /* no "to": it ends at the value set from game state */
 }
 
 .craftItem-child {

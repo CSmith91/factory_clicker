@@ -12,11 +12,11 @@
 |---|---|
 | **Last updated** | 2026-12-20 |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). Next: the user chooses: light (Optics → Lamps), defences (Stone Walls, Turrets) or military. |
-| **Branch** | `main` at `e431d15` (the user merged the Redux work into it; `expansion` is at the same commit, `power` is behind). The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **327/327 pass**. Save version **4**. |
+| **Branch** | `pollution` at `5828051` (new, made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **329/329 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | The beginner's guide (D39) and the deployment journal entry. Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits the guide, and deploys by cPanel (steps given 2026-12-20; rebuild first so the guide is included). Then they pick the next research result to build (light, defences or military; order not yet set, D35). |
+| **Uncommitted work** | The craft queue's smooth clock wipe. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits the clock wipe fix, and deploys by cPanel (steps given 2026-12-20; rebuild first). Then they pick the next research result to build (light, defences or military; order not yet set, D35). |
 
 ---
 
@@ -228,6 +228,19 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-20: Smooth clock wipe for stacked crafts
+**Intent.** User: the craft queue's clock wipe stutters when one tile holds several crafts of the same item. Display only; no mechanic or number changes.
+**Found.** Two causes, both between crafts:
+- In a x5 batch, the same element went from full back to empty, and its 50 ms transition played that as a fast backwards sweep.
+- In stacked single clicks, the tile's React key was the first job's id, so the whole tile was rebuilt when that job finished, and the new sweep jumped straight to its first tick.
+**Outcome.**
+- `CraftQueue.jsx`: the sweep is now its own element (`.craft-wipe`) behind the picture, keyed by the single craft, so each craft starts a fresh one. The tile's key is now "nth tile of this item", so the tile survives from job to job (this also stops a click being lost if the tile was rebuilt half way through it).
+- `App.css`: `.craft-wipe`, and a `craft-start` animation that glides from empty to the first tick.
+- **Tests:** 2 new in `CraftQueue.test.js` (batch, stacked clicks); the App sweep test reads the new element. **329/329 pass**; lint clean.
+- **Measured in a browser**, frame by frame, over 4 stacked Gears: the sweep goes full to empty in one frame each time, and the tile is never rebuilt.
+
+> **Why this is good practice:** a React key says "this is the same thing as before". Each craft is a new thing, so it gets a new key; the tile is the same thing, so it keeps its key. Getting that right fixes animation glitches at the source, with no timers.
 
 ### 2026-12-20: Beginner's guide (D39)
 **Intent.** User: getting a furnace onto a site is overwhelming for beginners, because the early research is hidden behind the Research screen, and nothing tells the player to craft the Stone Furnace.

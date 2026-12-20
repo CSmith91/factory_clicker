@@ -13,6 +13,7 @@ import { multiplierOf } from '../app/features/crafting/planner';
 // "a, 2b, 2c", and two plain clicks show "2c". Batches (x5) never stack.
 const buildTiles = (jobs) => {
   const tiles = [];
+  const seen = {};   // item -> tiles so far, for the key
   jobs.forEach((job, jobIndex) => {
     job.steps.slice(job.stepIndex).forEach((step, i) => {
       const isCurrent = jobIndex === 0 && i === 0;
@@ -27,8 +28,13 @@ const buildTiles = (jobs) => {
         last.jobIds.push(job.id);
         return;
       }
+      seen[step.item] = (seen[step.item] ?? 0) + 1;
       tiles.push({
-        key: `${job.id}-${step.item}`,
+        // "The 2nd Gear tile", not the job's id: a stack outlives its first job, so its
+        // tile must stay the same element when the next job in it takes over.
+        key: `${step.item}-${seen[step.item]}`,
+        // The single craft being drawn. Changes on every craft, so each gets a fresh wipe.
+        craftKey: `${job.id}-${job.stepIndex + i}-${i === 0 ? job.craftsDone : 0}`,
         item: step.item,
         count: craftsLeft * multiplierOf(step.item),
         isFinal, stackable, bulk: job.bulk,
@@ -62,12 +68,7 @@ const CraftQueue = () => {
             // A clickable tile is a button to assistive tech; its name says what it holds
             role="button"
             aria-label={`${tile.count} ${tile.item}`}
-            // The clock wipe is drawn from state (ticks done / ticks needed), not a CSS timer.
-            // App.css (.craftItem) turns --craft-progress into the sweep.
-            style={{
-              '--craft-progress': tile.progress,
-              cursor: 'pointer',
-            }}
+            style={{ cursor: 'pointer' }}
             title={tile.bulk ? 'Click to cancel this batch' : 'Click to cancel (right-click: cancel 5)'}
             onClick={() => cancel(tile, 1)}
             onContextMenu={(e) => {
@@ -75,6 +76,15 @@ const CraftQueue = () => {
               cancel(tile, 5);
             }}
           >
+            {/* The clock wipe is drawn from state (ticks done / ticks needed), not a CSS timer.
+                App.css (.craft-wipe) turns --craft-progress into the sweep. Keyed by craft: a
+                reused wipe would glide backwards from full to empty between crafts in a stack. */}
+            <span
+              key={tile.craftKey}
+              data-testid="craft-wipe"
+              className="craft-wipe"
+              style={{ '--craft-progress': tile.progress }}
+            />
             <img
               src={getImage(tile.item)}
               alt={`Crafting ${tile.item}`}

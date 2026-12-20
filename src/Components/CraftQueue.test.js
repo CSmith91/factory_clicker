@@ -1,12 +1,13 @@
 // How the craft queue is drawn: grouping and Factorio-style stacking.
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { makeStore } from '../app/store';
 import CraftQueue from './CraftQueue';
 import { incrementOreCount } from '../app/features/ores/oresSlice';
 import { incrementIngredientCount, incrementIngredientIdleCount } from '../app/features/ingredients/ingredientsSlice';
 import { queueCraft } from '../app/features/crafting/craftingThunks';
+import { tickCraft, finishCraft, removeJob } from '../app/features/queue/craftQueueSlice';
 
 const give = (store, items) => {
   for (const [name, amount] of Object.entries(items)) {
@@ -68,4 +69,25 @@ test('plain single clicks stack; batches never stack', () => {
   store.dispatch(queueCraft('Gear', 5));
   store.dispatch(queueCraft('Gear'));
   expect(showQueue(store).read()).toEqual(['2 Gear', '5 Gear', '1 Gear']);
+});
+
+// The wipe must never run backwards between crafts: each craft gets a new wipe element, while the
+// tile itself stays (a rebuilt tile would also drop a click that was half way through).
+test.each([
+  ['a x5 batch', (store) => { store.dispatch(queueCraft('Gear', 5)); }, (store) => { store.dispatch(finishCraft()); }],
+  ['stacked single clicks', (store) => { store.dispatch(queueCraft('Gear')); store.dispatch(queueCraft('Gear')); },
+    (store) => { store.dispatch(removeJob(store.getState().craftQueue.jobs[0].id)); }],
+])('the next craft in a stack starts a fresh wipe on the same tile: %s', (_, queue, finishOne) => {
+  const store = makeStore();
+  give(store, { 'Iron Plate': 10 });
+  queue(store);
+  showQueue(store);
+  const tile = screen.getByRole('button');
+  const wipe = () => screen.getByTestId('craft-wipe');
+  const first = wipe();
+  act(() => { store.dispatch(tickCraft()); });
+  expect(wipe()).toBe(first);          // same craft: the same wipe glides on
+  act(() => { finishOne(store); });
+  expect(screen.getByRole('button')).toBe(tile);
+  expect(wipe()).not.toBe(first);
 });

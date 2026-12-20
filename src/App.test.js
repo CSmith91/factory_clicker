@@ -250,8 +250,7 @@ test('the craft tile sweeps like a clock: --craft-progress rises from 0 as the c
     store.dispatch(incrementIngredientCount({ itemName: 'Iron Plate', amount: 10 }));
   });
   fireEvent.click(screen.getByRole('button', { name: 'Craft Gear' }));
-  const tile = () => screen.getByRole('button', { name: /^\d+ Gear$/ });
-  const progress = () => Number(tile().style.getPropertyValue('--craft-progress'));
+  const progress = () => Number(screen.getByTestId('craft-wipe').style.getPropertyValue('--craft-progress'));
   expect(progress()).toBeLessThan(0.2);
   act(() => { jest.advanceTimersByTime(250); });
   expect(progress()).toBeGreaterThan(0);
