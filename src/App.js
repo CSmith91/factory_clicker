@@ -19,6 +19,7 @@ import ExpansionScreen from './Components/ExpansionScreen';
 import Night, { SofterNightsToggle, SOFTER_NIGHTS_PREF } from './Components/Night';
 import DayNightHud from './Components/DayNightHud';
 import { PauseButton, PausedBanner } from './Components/PauseControl';
+import { GuideCard } from './Components/Guide';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
 // import FactorySection from './Components/FactorySection';
@@ -78,6 +79,8 @@ function App() {
                     <PauseButton />
                 </div>
                 <PausedBanner />
+                {/* Beginner's guide (D39): one next step at a time, until Gears is researched */}
+                <GuideCard />
 
                 {/* Three columns: patches | sites | inventory with tools (3b, D24) */}
                 <div className="columns">

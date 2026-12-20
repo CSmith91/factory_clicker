@@ -1,7 +1,7 @@
 // Smoke test: the whole app renders and the core early-game loop works end to end.
 // (Replaces Create React App's starter "learn react" test.)
 import React from 'react';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { makeStore } from './app/store';
 import App from './App';
@@ -293,13 +293,15 @@ test('research screen: opens from the top bar; researching the first reveals the
   expect(screen.queryByRole('dialog', { name: 'Research' })).not.toBeInTheDocument();   // hidden until opened
   fireEvent.click(screen.getByRole('button', { name: 'Research' }));
   expect(screen.getByRole('dialog', { name: 'Research' })).toBeInTheDocument();
-  const furnace = screen.getByRole('button', { name: /Stone Furnace/ });
+  // The beginner's guide shows the same card outside the screen (D39), so look inside the dialog
+  const dialog = within(screen.getByRole('dialog', { name: 'Research' }));
+  const furnace = dialog.getByRole('button', { name: /Stone Furnace/ });
   expect(furnace).toBeDisabled();                                        // needs 5 Wood
 
   act(() => { store.dispatch(incrementOreCount({ itemName: 'Wood', amount: 5 })); });
-  fireEvent.click(screen.getByRole('button', { name: /Stone Furnace/ }));
+  fireEvent.click(dialog.getByRole('button', { name: /Stone Furnace/ }));
   expect(store.getState().unlockables.furnace1.unlocked).toBe(true);
-  expect(screen.getByRole('button', { name: /Hammer/ })).toBeInTheDocument();
+  expect(dialog.getByRole('button', { name: /Hammer/ })).toBeInTheDocument();
   expect(screen.getByText('Stone Furnace', { selector: 'p' })).toBeInTheDocument();   // listed under Completed Research
   fireEvent.click(screen.getByRole('button', { name: 'Close research' }));
   expect(screen.queryByRole('dialog', { name: 'Research' })).not.toBeInTheDocument();

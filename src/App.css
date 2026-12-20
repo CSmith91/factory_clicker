@@ -820,6 +820,75 @@ button:not(:disabled):hover {
   text-align: center;
 }
 
+/* Beginner's guide (D39): the Next step card, the outline on what it points at, and the
+   opening spotlight. The card stays lit at night; the outline never changes the layout. */
+.guide-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background-color: var(--inset);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  text-align: left;
+}
+.guide-card p { margin: 0 0 6px; }
+.guide-text { flex: 1 1 0; }
+.guide-card .research-card {
+  flex: 1 1 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 700px) {
+  .guide-card { flex-direction: column; align-items: stretch; }
+}
+
+.guide-target {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  animation: guide-pulse 1.2s ease-in-out infinite;
+}
+@keyframes guide-pulse {
+  0%, 100% { outline-color: var(--accent); }
+  50% { outline-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-target { animation: none; }
+}
+
+/* Spotlight: one enormous shadow around the button darkens everything else. Above the lit
+   items (850), below the full-page screens (900). Clicks pass through. */
+.mine-button.spotlit { position: relative; }
+.spotlight-hole {
+  position: absolute;
+  inset: -6px;   /* just outside the amber outline */
+  z-index: 870;
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax var(--overlay);
+  pointer-events: none;
+}
+/* The Reset and debug buttons (normally above everything) go dark with the rest. */
+.App:has(.spotlight-hole) .debug { z-index: 1; }
+.spotlight-message {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  z-index: 871;
+  width: 230px;
+  padding: 12px;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  background-color: var(--inset);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: default;
+}
+.spotlight-message p { margin: 0 0 10px; }
+
 /* Kept above the night layer (800) by the user's choice (2026-12-16): the section headers,
    the Power button and the day/night HUD. Everything else darkens. */
 .lit-at-night {

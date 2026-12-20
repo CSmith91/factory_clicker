@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-19 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37). Next: the user chooses: light (Optics → Lamps), defences (Stone Walls, Turrets) or military. |
-| **Branch** | `power`. Phase 7 (incl. 7c) was committed by the user (`3aaab64`). `main` is the live site and is untouched. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **317/317 pass**. Save version **4**. |
+| **Last updated** | 2026-12-20 |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). Next: the user chooses: light (Optics → Lamps), defences (Stone Walls, Turrets) or military. |
+| **Branch** | `main` at `e431d15` (the user merged the Redux work into it; `expansion` is at the same commit, `power` is behind). The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **327/327 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | **Pause** (D38). **Waiting for the user to review and commit (D12).** Temporary Reset button T1 to remove before release. |
-| **Next action** | User commits Pause. Then the user picks the next research result to build (light, defences or military; order not yet set, D35). |
+| **Uncommitted work** | The beginner's guide (D39) and the deployment journal entry. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits the guide, and deploys by cPanel (steps given 2026-12-20; rebuild first so the guide is included). Then they pick the next research result to build (light, defences or military; order not yet set, D35). |
 
 ---
 
@@ -201,6 +201,7 @@ Still open, each asked at its stage:
 | D36 | 2026-12-19 | **Phase 10 gate answers.** **Q10.1:** Assembler sites work like Furnace sites: an "Assembler" purpose in the site menu once Assembling Machine 1 is unlocked; up to 10 machines; one recipe per site, changed only when its buffers are empty; electric (Pole Lanes and power, like Labs); fed by inserters. **Q10.2:** Automation (`automation1`, 10 × 1 Red Science) unlocks Assembling Machine 1 (Factorio; values confirmed in D33). **Q10.3:** an assembler can make every **hand-craftable** (`isCraftable`) unlocked item, **except recipes with a fluid ingredient**: Assembling Machine 1 takes no fluids, Assembling Machine 2 will (Factorio). **Q10.4:** output goes to the **site's bank** (hand Bank and Belt Lanes, D28). **Q10.5:** inputs load **like a Lab's packs**: one slot per ingredient, "Add" buttons, inserters fill the slots one after another from the inventory. **Q10.6 (replaces the 10-per-machine answer to Q10.5):** each ingredient slot holds **machines on the site × that ingredient's amount in one craft**, so every recipe can run (e.g. 100 Pipes for a Pipe Lane on one machine). | User | One site model for every machine; Factorio's rules for what an assembler can make; slots sized by the recipe, never too small to craft. |
 | D37 | 2026-12-19 | **Q10.7, inserter fill on assembler slots.** D21 has inserters top up to 20% of a limit, but an assembler slot is one craft per machine (Q10.6), so 20% would be less than one craft and small sites would stall (1 machine on Gear: 20% of 2 = 0.4). **Answer:** each slot fills to **20% of its limit, but never less than one craft** (e.g. Gear, Iron Plate slot: 2 for 1-5 machines, 4 for 10). Hand-loading still fills to the limit. | User | Keeps D21's "leave most of the stock to the player" on big sites without ever stalling a small one. |
 | D38 | 2026-12-19 | **Pausing the game** (user's request). A **Pause / Resume** button in the top bar, and **Space** toggles it from anywhere (it is no longer a "press the focused button" key; Enter still presses buttons). **Plan while paused:** only the simulation stops (no ticks: mining, smelting, crafting, research, inserters, belts, power, day/night); instant actions still work. An amber "Paused" banner shows while paused. **Not saved:** a reload always starts running (like D34). It shares the unsaved `debug.paused` flag with the debug panel. | User | A frozen world you can still plan in; the pause can never be forgotten in a save. |
+| D39 | 2026-12-20 | **Beginner's guide** (user's request; early game overwhelming). **Shape:** a "Next step" card under the top bar, with one instruction and, when the step leads to a research, that research's real card (buyable there). **Highlight:** a new game darkens everything except Site 1's Clear trees button, once, with a dismissable message ("Got it" or Esc); after that, the thing to click has an amber outline. **Hiding:** a "Hide guide" link hides it until a new game. It ends when Gears (`craft1`) is researched. | User | The early chain was spread over three panels and a closed screen. One visible goal at a time gives direction without taking control away. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -227,6 +228,38 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-20: Beginner's guide (D39)
+**Intent.** User: getting a furnace onto a site is overwhelming for beginners, because the early research is hidden behind the Research screen, and nothing tells the player to craft the Stone Furnace.
+**Asked before building** (pop-up): the shape, position, highlighting and hiding. Answers in **D39**.
+**Found (traps in the early game):**
+- After the Hammer, the Research screen says "Nothing to research right now" until a furnace is crafted.
+- The furnace recipe is under the Production tab, but the Craft panel opens on Intermediate Products ("Nothing to craft here yet.").
+- Mined ore must be moved from the patch's box to the inventory by clicking it.
+- Site 1 gives exactly 5 Wood and the first research costs all 5, so fuel needs Site 2's trees.
+- A leftover odd Stone in a furnace locks the recipe.
+**Outcome.**
+- New `features/guide/guideSteps.js`: `guideStep(state)` works out the step from the game state. No step counter is stored, so it can't get stuck or out of order. Amounts come from the data files.
+- New `features/guide/guideSlice.js`: saves only `hidden` and `spotlightSeen`. Older saves get the defaults; save version stays **4**.
+- New `Components/Guide.jsx`: the card, `useGuideMark()` for the outline, and the spotlight. `InstantResearch` is now exported from `Research.jsx`, so the card and the screen share one component.
+- Outline hooks in the ore buttons, patches, machine controls, inventory and sites. `src/data` untouched.
+- **Tests:** new `Guide.test.js` (10), including a "player" who only clicks what is outlined and gets from a new game to Gears. **327/327 pass**; lint clean.
+- **Screenshots checked:** spotlight (1400 and 700 px wide), craft step, load step. Fixed: "Reset game" stayed lit above the spotlight, and the lit hole overlapped "Trees left".
+- **Known:** outlines darken with the factory at night; the card stays lit. The guide's wording is Claude's, for the user to review.
+
+> **Why this is good practice:** a tutorial that reads the game state, instead of counting steps, copes with players who do things in their own order, reload, or already know part of it. Testing it with a player who only follows the outlines proves there are no dead ends.
+
+### 2026-12-20: Deployment walkthrough (no code changed)
+**Intent.** User asked to be talked through deploying the current game by cPanel File Manager. Claude does not deploy (D1).
+**Found.**
+- `npm run build` only writes the local `build/` folder. Nothing goes live until its contents are uploaded to `factory_clicker/` on the server.
+- A trial build of `e431d15` into a temporary folder compiled, and loaded in a browser at `/factory_clicker/`. 317/317 tests pass. `testMode` and `speedMode` are off.
+- The live page is the 2025-06-21 build. The legacy game never used localStorage, so there are no old saves to migrate.
+- The server caches files for up to an hour (`max-age=3600`), so a hard refresh may be needed after uploading.
+- T1 (Reset button) is still in the build; reported to the user.
+- Jest 27 here ignores `--shard` (both halves ran the whole suite).
+
+> **Why this is good practice:** keeping the old folder under another name makes a release reversible in seconds, and a trial build finds build-only problems before players do.
 
 ### 2026-12-19: Pause (D38)
 **Intent.** User: "please add the ability to pause the game."

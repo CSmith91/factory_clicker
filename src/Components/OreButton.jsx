@@ -3,9 +3,11 @@ import { useSelector, useDispatch } from 'react-redux';
 import { startMining } from '../app/features/patches/patchesThunks';
 import { TICK_MS } from '../app/engine/constants';
 import { fillFraction } from './progress';
+import { useGuideMark } from './Guide';
 
 const OreButton = ({ oreName }) => {
     const dispatch = useDispatch();
+    const mark = useGuideMark();   // the beginner's guide outlines the button it is about (D39)
     // Mining progress lives in state and is advanced by the game loop (Phase 3). No timer here.
     const job = useSelector(state => state.patches.mining[oreName]);
     const toolName = oreName === 'Wood' ? 'Axe' : 'Pickaxe';
@@ -20,7 +22,7 @@ const OreButton = ({ oreName }) => {
                 onClick={() => dispatch(startMining(oreName))}
                 // A broken tool makes the button inert: no press, no colour change, no wipe.
                 // The tooltip says why, instead of a warning after a mine that was never going to work.
-                className={`mine-button ${toolBroken && !isMining ? 'inert' : ''}`}
+                className={`mine-button ${toolBroken && !isMining ? 'inert' : ''} ${mark(`mine:${oreName}`)}`}
                 disabled={isMining || toolBroken}
                 title={toolBroken ? `Your ${toolName} is broken. Repair it to mine ${oreName}.` : undefined}
                 // The fill is drawn from the progress in state (0% → 100%). The short transition

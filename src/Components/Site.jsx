@@ -10,6 +10,7 @@ import { fillFraction } from './progress';
 import Inserters from './Inserters';
 import PowerConnection from './PowerConnection';
 import BeltConnection from './BeltConnection';
+import { useGuideMark, useSpotlight, SpotlightHole, SpotlightMessage } from './Guide';
 import { siteKey } from '../app/features/inserters/locations';
 import { showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
 import { Stepper, SlotRow, IconPicker } from './MachineControls';
@@ -49,6 +50,8 @@ const BlockedSite = ({ site }) => {
     // Inert (no press, no colour change) while the Axe is broken or another site is being cleared.
     const inert = !isMine && (axeBroken || Boolean(clearing));
     const treesLeft = treesForSite(site.id) - site.clearProgress;
+    const mark = useGuideMark();               // beginner's guide outline (D39)
+    const spotlight = useSpotlight(site.id);   // a brand-new game opens on Site 1's button
 
     return (
         <div className="site-tile">
@@ -56,7 +59,7 @@ const BlockedSite = ({ site }) => {
             <img className="site-scenery" src={getImage('Tree')} alt="Trees" />
             <p>Trees left: {treesLeft}</p>
             <button
-                className={`mine-button ${inert ? 'inert' : ''}`}
+                className={`mine-button ${inert ? 'inert' : ''} ${mark(`site:${site.id}:clear`)} ${spotlight ? 'spotlit' : ''}`}
                 onClick={() => dispatch(clearTrees(site.id))}
                 disabled={Boolean(clearing) || axeBroken}   // one Axe, one click at a time
                 title={axeBroken ? 'Your Axe is broken. Repair it to clear trees.' : undefined}
@@ -66,7 +69,9 @@ const BlockedSite = ({ site }) => {
                 } : undefined}
             >
                 Clear trees
+                {spotlight && <SpotlightHole />}
             </button>
+            {spotlight && <SpotlightMessage />}
         </div>
     );
 };
@@ -94,6 +99,8 @@ const EmptySite = ({ site }) => {
     const dispatch = useDispatch();
     const [menuOpen, setMenuOpen] = useState(false);
     const [purpose, setPurposeChoice] = useState(null);
+    // Beginner's guide (D39): the outline follows the player through the menu to the furnace
+    const guided = useGuideMark()(`site:${site.id}:function`);
     // The unlocked machine types for the purpose picked in the first menu.
     const unlockedTypes = useSelector(
         state => (MACHINE_TYPES[purpose] || []).filter(name => state.ingredients[name]?.unlocked),
@@ -114,7 +121,7 @@ const EmptySite = ({ site }) => {
             <p className="site-tile-title">Site #{site.id}</p>
             <img className="site-scenery" src={getImage('Landfill')} alt="Landfill" />
             {/* Same style as "Clear trees": an empty site has one clear action, so it gets one button */}
-            <button className="mine-button" onClick={toggleMenu} aria-expanded={menuOpen}>
+            <button className={`mine-button ${menuOpen ? '' : guided}`} onClick={toggleMenu} aria-expanded={menuOpen}>
                 Select function
             </button>
 
@@ -126,7 +133,7 @@ const EmptySite = ({ site }) => {
                             <ul>
                                 {purposes.map(name => (
                                     // Power and Lab have one layout each, so they are chosen straight away
-                                    <li key={name} onClick={() => (CHOOSE[name]
+                                    <li key={name} className={name === 'Furnace' ? guided : ''} onClick={() => (CHOOSE[name]
                                         ? dispatch(CHOOSE[name](site.id))
                                         : setPurposeChoice(name))}>{name}</li>
                                 ))}
@@ -141,7 +148,7 @@ const EmptySite = ({ site }) => {
                                 ) : (
                                     <ul>
                                         {unlockedTypes.map(name => (
-                                            <li key={name} onClick={() => dispatch(chooseMachineType(site.id, name))}>{name}</li>
+                                            <li key={name} className={purpose === 'Furnace' ? guided : ''} onClick={() => dispatch(chooseMachineType(site.id, name))}>{name}</li>
                                         ))}
                                     </ul>
                                 )}
@@ -161,6 +168,7 @@ const EmptySite = ({ site }) => {
 const BankRow = ({ site }) => {
     const dispatch = useDispatch();
     const storage = useSelector(state => state.storage);
+    const mark = useGuideMark();   // beginner's guide outline (D39)
     const bankItems = [...new Set([site.recipeId, ...Object.keys(site.output)])]
         .filter(name => name && (name === site.recipeId || site.output[name] > 0));
     return (
@@ -170,7 +178,7 @@ const BankRow = ({ site }) => {
                     key={name}
                     role="button"
                     aria-label={`Bank ${name} from site ${site.id}`}
-                    className={`imgdiv bank-tile ${(site.output[name] || 0) >= getStorageLimit(storage, name) ? 'red-background' : ''}`}
+                    className={`imgdiv bank-tile ${(site.output[name] || 0) >= getStorageLimit(storage, name) ? 'red-background' : ''} ${mark(`${siteKey(site.id)}:bank:${name}`)}`}
                     onClick={() => dispatch(bankSiteOutput(site.id, name))}
                 >
                     <img src={getImage(name)} alt={name} />
@@ -186,6 +194,8 @@ const BankRow = ({ site }) => {
 // ---------------------------------------------------------------------
 const FurnaceSite = ({ site }) => {
     const dispatch = useDispatch();
+    const mark = useGuideMark();   // beginner's guide outline (D39)
+    const at = siteKey(site.id);
     const type = site.machineType;
     const cap = useSelector(selectSiteMachineCap);
     const idle = useSelector(state => state.ingredients[type]?.idleCount || 0);
@@ -213,6 +223,8 @@ const FurnaceSite = ({ site }) => {
                 plusLabel={`Add ${type}`}
                 onMinus={() => dispatch(removeMachineFromSite(site.id))}
                 onPlus={() => dispatch(addMachineToSite(site.id))}
+                minusMark={mark(`${at}:minus`)}
+                plusMark={mark(`${at}:plus`)}
             >
                 {site.machines} / {cap} <span className="muted">({idle} idle)</span>
             </Stepper>
@@ -221,20 +233,23 @@ const FurnaceSite = ({ site }) => {
                 <p className="panel-label">Recipe</p>
                 {recipes.length === 0
                     ? <p className="muted">No recipe unlocked yet.</p>
-                    : <IconPicker items={recipes} chosen={site.recipeId} onPick={name => dispatch(chooseRecipe(site.id, name))} />}
+                    : <IconPicker items={recipes} chosen={site.recipeId} onPick={name => dispatch(chooseRecipe(site.id, name))}
+                        markFor={name => mark(`${at}:recipe:${name}`)} />}
             </div>
 
             {(input || isBurner(type)) && (
                 <div className="panel-section">
                     {input && (
                         <SlotRow item={input.name} amount={site.input} limit={limit}
-                            onAdd={() => dispatch(loadSite(site.id, input.name))} />
+                            onAdd={() => dispatch(loadSite(site.id, input.name))}
+                            addMark={mark(`${at}:add:${input.name}`)} />
                     )}
                     {isBurner(type) && unlockedFuels.map(fuelName => {
                         const occupant = loadedFuel(site.fuel);
                         return (
                             <SlotRow key={fuelName} item={fuelName} amount={showAmount(site.fuel[fuelName])} limit={limit}
                                 onAdd={() => dispatch(loadSite(site.id, fuelName))}
+                                addMark={mark(`${at}:add:${fuelName}`)}
                                 // single fuel slot (D21): another fuel waits until this one burns out
                                 disabled={Boolean(occupant) && occupant !== fuelName}
                                 disabledTitle={occupant ? slotTakenAlert(occupant) : undefined} />

@@ -40,6 +40,39 @@ const PackTiles = ({ researchKey, r, done }) => {
     );
 };
 
+// Pre-lab card (restyled 2026-12-19 to match the lab cards): one big button, with the cost as
+// item tiles in a "Requires" row. Used by the list below and by the beginner's guide (D39).
+export const InstantResearch = ({ researchKey }) => {
+    const dispatch = useDispatch();
+    const r = useSelector(state => selectResearch(state)[researchKey]);
+    const affordable = useSelector(state => canAfford(state, r.cost));
+    return (
+        <button
+            onClick={() => dispatch(applyResearch(researchKey))}
+            disabled={!affordable}
+            // Colours live in App.css (.research-card): green = affordable, greyed with a red edge = not yet
+            className={`research-card instant-research ${affordable ? 'affordable' : 'unaffordable'}`}>
+            <span className="instant-research-text">
+                <b>{r.title}</b>
+                <br />
+                {r.desc}
+            </span>
+            <span className="research-unlocks">
+                <span className="panel-label">Requires</span>
+                <span className="pack-tiles">
+                    {Object.entries(r.cost).map(([item, quantity]) => (
+                        <span key={item} className="pack-tile" role="img"
+                            aria-label={`${quantity} ${item}`} title={`${item}: ${quantity} needed`}>
+                            <span className="item-count">{quantity}</span>
+                            <img src={getImage(item)} alt="" className="ingredient-image" />
+                        </span>
+                    ))}
+                </span>
+            </span>
+        </button>
+    );
+};
+
 // The list of available research (ported from pre-redux/Components/Research.jsx in Phase 5).
 // Shown inside ResearchScreen (3b). Lists research that is visible and not yet done. Green = affordable.
 // What a research does when clicked is data (src/data/research.js), applied by applyResearch.
@@ -48,9 +81,6 @@ const PackTiles = ({ researchKey, r, done }) => {
 const Research = () => {
     const dispatch = useDispatch();
     const research = useSelector(selectResearch);
-    // Only re-render when counts change; canAfford reads ores and ingredients
-    const affordState = useSelector(state => ({ ores: state.ores, ingredients: state.ingredients }), shallowPair);
-
     const labs = useSelector(state => state.labResearch);
     const available = Object.entries(research).filter(([_, r]) => r.isVisible && !r.unlocked);
     if (available.length === 0) return <p className="muted">Nothing to research right now.</p>;
@@ -107,41 +137,10 @@ const Research = () => {
                         </div>
                     );
                 }
-                const affordable = canAfford(affordState, r.cost);
-                // Pre-lab card (restyled 2026-12-19 to match the lab cards): the same width and
-                // left-aligned text, and the cost as item tiles (sprite, amount in the corner)
-                // in a "Requires" row, like the lab card's "Unlocks" row and science-pack tiles.
-                return (
-                    <button key={key}
-                        onClick={() => dispatch(applyResearch(key))}
-                        disabled={!affordable}
-                        // Colours live in App.css (.research-card): green = affordable, greyed with a red edge = not yet
-                        className={`research-card instant-research ${affordable ? 'affordable' : 'unaffordable'}`}>
-                        <span className="instant-research-text">
-                            <b>{r.title}</b>
-                            <br />
-                            {r.desc}
-                        </span>
-                        <span className="research-unlocks">
-                            <span className="panel-label">Requires</span>
-                            <span className="pack-tiles">
-                                {Object.entries(r.cost).map(([item, quantity]) => (
-                                    <span key={item} className="pack-tile" role="img"
-                                        aria-label={`${quantity} ${item}`} title={`${item}: ${quantity} needed`}>
-                                        <span className="item-count">{quantity}</span>
-                                        <img src={getImage(item)} alt="" className="ingredient-image" />
-                                    </span>
-                                ))}
-                            </span>
-                        </span>
-                    </button>
-                );
+                return <InstantResearch key={key} researchKey={key} />;
             })}
         </>
     );
 };
-
-// The selector above builds a new object each time; compare its two parts instead of the wrapper.
-const shallowPair = (a, b) => a.ores === b.ores && a.ingredients === b.ingredients;
 
 export default Research;

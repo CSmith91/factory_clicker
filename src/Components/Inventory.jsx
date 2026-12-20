@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import CraftQueue from './CraftQueue';
 import { getImage } from './Images/images';
 import { useUiPref } from '../hooks/useUiPref';
+import { useGuideMark } from './Guide';
 
 import { selectOres, selectIngredients, selectResearch, selectStorage, selectIncoming, getStorageLimit } from '../app/selectors';
 import { queueCraft, FAIL_MESSAGES } from '../app/features/crafting/craftingThunks';
@@ -126,10 +127,11 @@ const CostLine = ({ item, need, tileCanCraft }) => {
 
 const CraftTile = ({ name, data, onCraft, onBulk }) => {
     const block = useSelector(selectCraftBlock(name));
+    const mark = useGuideMark();   // beginner's guide outline (D39)
     const canCraft = block === null;
     return (
         <button
-            className={`craft-item ${canCraft ? '' : 'blocked'}`}
+            className={`craft-item ${canCraft ? '' : 'blocked'} ${mark(`craft:${name}`)}`}
             aria-label={`Craft ${name}`}
             title={canCraft ? `${name}: click to craft 1, right-click for 5` : FAIL_MESSAGES[block](name)}
             onClick={() => onCraft(name)}
@@ -187,6 +189,10 @@ const Inventory = () => {
     // Craft: the tabs with at least one visible group; the chosen tab's craftable recipes
     const tabs = TABS.filter(t => t.groups.some(g => groupOk[g]));
     const tab = tabs.find(t => t.name === activeTab) || tabs[0];
+    // The guide points at a recipe: outline whatever is in the way of it, the panel or its tab (D39)
+    const mark = useGuideMark();
+    const markTab = (t) => (t === tab ? ''
+        : t.groups.filter(g => groupOk[g]).flatMap(unlockedIn).map(([name]) => mark(`craft:${name}`)).join(''));
     const recipes = tab.groups.filter(g => groupOk[g]).flatMap(unlockedIn).filter(([, data]) => data.isCraftable);
 
     return (
@@ -205,7 +211,7 @@ const Inventory = () => {
                 </div>
 
                 {craftCollapsed ? (
-                    <button className="craft-expand" aria-label="Show crafting" aria-expanded="false"
+                    <button className={`craft-expand ${tabs.map(markTab).join('') || recipes.map(([name]) => mark(`craft:${name}`)).join('')}`} aria-label="Show crafting" aria-expanded="false"
                         title="Show crafting" onClick={() => setCraftCollapsed(false)}>
                         ◂ Craft
                     </button>
@@ -223,7 +229,7 @@ const Inventory = () => {
                             <div className="section-navigation">
                                 {tabs.map(t => (
                                     <button key={t.name} onClick={() => setActiveTab(t.name)}
-                                        className={t === tab ? 'active' : ''} title={t.name}>
+                                        className={t === tab ? 'active' : markTab(t)} title={t.name}>
                                         <img src={getImage(t.name)} alt={t.name} className="menu-image" />
                                     </button>
                                 ))}

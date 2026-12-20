@@ -7,6 +7,7 @@ import PowerConnection from './PowerConnection';
 import BeltConnection from './BeltConnection';
 import { getImage } from './Images/images';
 import { useUiPref } from '../hooks/useUiPref';
+import { useGuideMark } from './Guide';
 
 import { selectOres, selectStorage, selectBanks, getStorageLimit, selectAnySiteBlocked } from '../app/selectors';
 import { bankItem } from '../app/features/patches/patchesThunks';
@@ -36,6 +37,7 @@ const oreClass = (ore) => `ore-${ore.toLowerCase().replace(/\s+/g, '-')}`;
 
 const PatchCard = ({ ore }) => {
     const dispatch = useDispatch();
+    const mark = useGuideMark();   // beginner's guide outline (D39)
     const oreData = useSelector(state => selectOres(state)[ore]);
     const bank = useSelector(state => selectBanks(state)[ore] || 0);
     const full = useSelector(state => (selectBanks(state)[ore] || 0) >= getStorageLimit(selectStorage(state), ore));
@@ -67,7 +69,7 @@ const PatchCard = ({ ore }) => {
         <div
             role="button"
             aria-label={`Bank ${ore}`}
-            className={`imgdiv bank-tile ${full ? 'red-background' : ''}`}
+            className={`imgdiv bank-tile ${full ? 'red-background' : ''} ${mark(`bank:${ore}`)}`}
             onClick={() => dispatch(bankItem(ore))}
         >
             <img src={getImage(ore)} alt={`${ore} Img`} />
@@ -80,7 +82,7 @@ const PatchCard = ({ ore }) => {
             <div className={`patch-card collapsed ${oreClass(ore)} ${working ? 'drills-working' : ''}`} title={ore}>
                 {bankTile}
                 <button
-                    className="collapse-toggle"
+                    className={`collapse-toggle ${mark(`mine:${ore}`)}`}   // the mining button is inside
                     aria-label={`Expand ${ore}`}
                     aria-expanded="false"
                     onClick={() => setCollapsed(false)}
