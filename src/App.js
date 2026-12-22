@@ -15,6 +15,7 @@ import Patches from './Components/Patches';
 import Inventory from './Components/Inventory';
 import ResearchScreen from './Components/ResearchScreen';
 import PowerScreen from './Components/PowerScreen';
+import PollutionScreen from './Components/PollutionScreen';
 import ExpansionScreen from './Components/ExpansionScreen';
 import Night, { SofterNightsToggle, SOFTER_NIGHTS_PREF } from './Components/Night';
 import DayNightHud from './Components/DayNightHud';
@@ -73,6 +74,7 @@ function App() {
                 <div className="top-bar">
                     <ResearchScreen />
                     <PowerScreen />
+                    <PollutionScreen />
                     <ExpansionScreen />
                     <DayNightHud />
                     <SofterNightsToggle softer={softerNights} setSofter={setSofterNights} />

@@ -46,7 +46,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 3. **Power** (Phase 8, D20): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch. Priority (D21): own fuel, then the machine's single fuel slot (the loaded fuel, or the best fuel in stock), then input. They fill only to `INSERTER_FILL_FRACTION` (20%) of the limit, leaving the rest in the inventory.
 5. **Machines**: run `machineStep` for every active site (`advanceSites`) and `drillStep` for every patch drill (`advanceDrills`).
-5b. **Pollution** *(planned, Phase 11, D40)*: add what the machines that worked this tick polluted to the pool, subtract what the trees absorb, raise evolution, and check whether an attack forms. After machines (it needs to know what worked), before belts.
+5b. **Pollution** (stage 11.1, built: `advancePollution`, D41; absorption, evolution and attacks come in 11.2–11.4): add what the machines that worked this tick polluted to the pool, subtract what the trees absorb, raise evolution, and check whether an attack forms. After machines (it needs to know what worked), before belts.
 6. **Belts** (stage 8.8, built: `advanceBelts`): the Belt Lanes attached to each patch or site carry its bank into the inventory at the sum of their `beltSpeed`s (items per second).
 7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
 8. `tickCount += 1`.
@@ -210,7 +210,7 @@ state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2);
 - **Visibility:** roots appear once a Lab site exists (`labSitePlaced`), the rest once everything in `requires` is done (D33). No `visibleWhen`.
 - **Packs** are any item with `isSciencePack`, so later colours are just data.
 
-### Pollution, evolution and attacks (Phase 11, D40; planned)
+### Pollution, evolution and attacks (Phase 11, D40; 11.1 built, the rest planned)
 ```js
 state.pollution = {
   pool: 0,              // pollution not yet absorbed; spent by attacks
@@ -220,7 +220,7 @@ state.pollution = {
   lastAttackTick: null,
 }
 ```
-- **Made** (tick step 5b): each machine that worked this tick adds its `pollution` (per minute, Factorio's units, in `items.js`) ÷ 1200.
+- **Made** (tick step 5b, built): `pollutionSources(state)` lists each machine working now with its `pollution` (per minute, Factorio's units, in `items.js`) × machines; electric ones × their power speed, boilers × load (D41). The tick adds the total ÷ 1200 to `pool` and `made`. The Pollution screen shows the same list.
 - **Absorbed:** `CAP × H ÷ (H + ores.Wood.harvested)` per second, where `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (`src/data/pollution.js`). It halves at H Wood and never reaches 0; each new row adds forest. Each tick: `pool += made`, then `pool −= min(pool, absorbed)`.
 - **Evolution:** each increase (time 0.000004/s, pollution 0.0000009 per unit made, a destroyed nest 0.002) × (1 − evolution), as in Factorio.
 - **Attacks:** when the pool reaches its threshold, the tutorial is over (`craft1`) and 60 s have passed since the last attack, the pool is spent on floor(pool ÷ 4) small biters (`src/data/enemies.js`), aimed at a site or patch, polluters first.

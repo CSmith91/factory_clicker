@@ -466,11 +466,11 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 ### 11.0 Docs ✅ (2026-12-22)
 - D40 records the answers; this table; ARCHITECTURE gains the pollution, evolution and attack model.
 
-### 11.1 Pollution made
+### 11.1 Pollution made ✅ (2026-12-22, D41)
 - D25 proposals: a `pollution` value on each polluting machine in `items.js`, in **Factorio's units (per minute)**. Factorio: Stone Furnace 2, Steel Furnace 4, Burner Mining Drill 12, Electric Mining Drill 10, Boiler 30, Assembling Machine 1 4; Steam Engine, Lab and Offshore Pump 0.
 - Tick step 5b: only machines that **worked** this tick pollute (per minute ÷ 1200 per tick).
 - New saved `pollution` slice: the pool and running totals.
-- A **Pollution** button opens a screen (like the Power screen) showing pollution made, absorbed, the pool, and per-second rates.
+- A **Pollution** button in the top bar (always shown, with the rate; or O) opens a screen like the Power screen: made and absorbed per minute, the pool, the total, and each polluter. Electric machines × power speed; boilers × load (D41).
 
 **Acceptance:** a working Stone Furnace adds 2 pollution a minute to the pool; an idle one adds nothing; the numbers show on the screen.
 

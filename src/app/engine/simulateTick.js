@@ -16,6 +16,7 @@ import { advanceDrills } from '../features/drills/drillsThunks';
 import { advanceInserters } from '../features/inserters/insertersThunks';
 import { advanceBelts } from '../features/belts/beltsThunks';
 import { advancePower } from '../features/power/powerThunks';
+import { advancePollution } from '../features/pollution/pollutionThunks';
 
 export const simulateTick = () => (dispatch, getState) => {
     // 1. Player actions in progress: manual mining (including "Find Wood") and tree-clearing
@@ -40,6 +41,8 @@ export const simulateTick = () => (dispatch, getState) => {
     // 5. Machines: every site runs machineStep (furnaces), and every patch its drills
     dispatch(advanceSites());
     dispatch(advanceDrills());
+    // 5b. Pollution (stage 11.1, D40/D41): what the machines that worked this tick made goes into the pool
+    dispatch(advancePollution());
     // 6. Belts: Belt Lanes attached to a patch or site carry its bank to the inventory (stage 8.8)
     dispatch(advanceBelts());
     // 7. Unlock checks: reveal research whose visibleWhen conditions now hold

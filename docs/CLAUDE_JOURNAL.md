@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-20 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11 restaged** (pollution, enemies, attacks, repairs, military; D40). Next: stage 11.1. |
-| **Branch** | `pollution` at `c858690` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **329/329 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made done** (D41). Next: 11.2 forest absorption. |
+| **Branch** | `pollution` at `9a7d2c5` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **337/337 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | The Phase 11 plan (docs only). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits the Phase 11 plan, then asks for **11.1** (pollution made): its gate questions, then the D25 pollution proposals one at a time. |
+| **Uncommitted work** | Stage 11.1 (pollution made). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.1, then asks for **11.2** (forest absorption): `ROW_ABSORB` and `ROW_HALF`, then the D25 proposal for `src/data/pollution.js`. |
 
 ---
 
@@ -152,7 +152,7 @@ Still open, each asked at its stage:
 - **Q10.4** *(new)* Does assembler output go to the site's output bank (so belts can take it, like furnaces), or straight into the inventory?
 
 ### Phase 11 *(restaged 2026-12-22, D40; stage table in the ROADMAP)*
-- **11.1:** where the Pollution button goes (top bar like Power, or the debug panel)? Are electric machines' pollution scaled by power satisfaction?
+- ~~**11.1**~~ answered (D41).
 - **11.2:** `ROW_ABSORB` (pollution/s per row of forest) and `ROW_HALF` (Wood per row until absorption halves).
 - **11.4:** the pool threshold for an attack; how the target is chosen (most pollution, or weighted random); is there a warning time (from the 43.2 km/h speed and row distance)?
 - **11.5:** confirm Factorio's recipes for the five items; sprite report (D29).
@@ -210,6 +210,7 @@ Still open, each asked at its stage:
 | D38 | 2026-12-19 | **Pausing the game** (user's request). A **Pause / Resume** button in the top bar, and **Space** toggles it from anywhere (it is no longer a "press the focused button" key; Enter still presses buttons). **Plan while paused:** only the simulation stops (no ticks: mining, smelting, crafting, research, inserters, belts, power, day/night); instant actions still work. An amber "Paused" banner shows while paused. **Not saved:** a reload always starts running (like D34). It shares the unsaved `debug.paused` flag with the debug panel. | User | A frozen world you can still plan in; the pause can never be forgotten in a save. |
 | D39 | 2026-12-20 | **Beginner's guide** (user's request; early game overwhelming). **Shape:** a "Next step" card under the top bar, with one instruction and, when the step leads to a research, that research's real card (buyable there). **Highlight:** a new game darkens everything except Site 1's Clear trees button, once, with a dismissable message ("Got it" or Esc); after that, the thing to click has an amber outline. **Hiding:** a "Hide guide" link hides it until a new game. It ends when Gears (`craft1`) is researched. | User | The early chain was spread over three panels and a closed screen. One visible goal at a time gives direction without taking control away. |
 | D40 | 2026-12-22 | **Phase 11 restaged** (11.0–11.9, see ROADMAP): pollution, evolution, attacks, repairs, military, nests. **Nests guard site 7 onward** (rows 3+), not sites 4–6 (amends D30). **Absorption:** a half-point forest curve: `absorbed/s = CAP × H ÷ (H + Wood harvested)`, `CAP = ROW_ABSORB × rows`, `H = ROW_HALF × rows`; it never reaches 0, and each new row adds forest; the trees absorb from the pool. **Attacks spend the pool:** at a threshold (set at 11.4) the pool buys small biters at 4 each; not before the tutorial (`craft1`); at least 60 s apart. **Evolution:** squashed like Factorio (each increase × (1 − evolution)); time 0.000004/s, pollution 0.0000009 per unit, nest 0.002. **Hardcore Metal Work:** pre-lab, 20 Iron Plate, appears when **site 3 is cleared**; unlocks Firearm Magazine, Iron Stick, Light Armor, Pistol, Repair Pack. Attacks may come before it (accepted). **Debug:** all pollution stats and evolution at the click of a button. Small biter stats recorded for 11.4. | User | Pollution becomes the link between building and danger; a forest that never dies keeps wood harvesting possible forever; the pool and evolution are visible from the first stage so they can be tuned. |
+| D41 | 2026-12-22 | **Stage 11.1 answers.** A **Pollution** button in the top bar, always shown, with the rate; it or **O** opens a Pollution screen (made, absorbed, pool, total, each polluter). **Like Factorio:** only working machines pollute; electric machines × power speed; boilers × load. **Unit:** per minute. **Data (D25, all accepted):** `pollution` per minute on Stone Furnace 2, Steel Furnace 4, Electric Furnace 1, Burner Drill 12, Electric Drill 10, Boiler 30, Assembling Machine 1 4 (Steam Engine, Lab, Offshore Pump: none). | User | Factorio's numbers and rules, so the wiki's ratios hold; one always-visible number links building to danger. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -236,6 +237,31 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-22: Stage 11.1: pollution made (D41)
+**Intent.** User committed the Phase 11 plan (`9a7d2c5`) and asked for 11.1.
+**Asked before building** (pop-up): where the button goes, when machines pollute, and the unit. Answers in **D41**.
+**D25 proposals** (one pop-up each, all **accepted**, applied one at a time) added `pollution` (per minute) to `items.js`:
+1. Stone Furnace 2
+2. Steel Furnace 4
+3. Electric Furnace 1
+4. Burner Drill 12
+5. Electric Drill 10
+6. Boiler 30
+7. Assembling Machine 1 4
+
+**Outcome.**
+- New `features/pollution/pollutionSlice.js` (saved: `pool`, `made`) and `pollutionThunks.js`:
+  - `pollutionSources(state)` lists every polluter working now (pure; the tick and the screen share it);
+  - `advancePollution` is the new **tick step 5b**, after machines.
+- New `Components/PollutionScreen.jsx`: a top-bar button ("Pollution 24 /min"), and O opens the screen. It reuses the Power screen's grid and table styles.
+- Absorbed shows 0 /min until 11.2.
+- `store.js`, `persistence.js` (`pollution` saved; older saves start at 0, no migration), `simulateTick.js`, `App.js`.
+- **Tests:** new `pollution.test.js` (8): data, working only, power speed, boiler load, drills, a real Stone Furnace adds 2/min in the tick, saving, the screen. **337/337 pass**; lint clean.
+- **Screenshot checked:** two Burner Drills show 24 /min, and the pool rises while the game runs.
+- **Known:** a furnace site's fuel use doesn't scale with machine count (existing model), but pollution per item made is still Factorio's.
+
+> **Why this is good practice:** one pure function (`pollutionSources`) answers "who is polluting and how much". The tick adds it to the pool, and the screen shows it, so the display can never disagree with the simulation. Storing only the pool, and working the rate out fresh, also means a save can't hold a stale rate.
 
 ### 2026-12-22: Phase 11 restaged: pollution, enemies, attacks, repairs, military (D40)
 **Intent.** User: the next phase brings pollution, enemies and evolution, attacks, captures and repairs, and military. They asked for it in parts, with anything that affects other work raised now and the rest left to its stage. Docs only.
