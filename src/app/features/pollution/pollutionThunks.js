@@ -30,7 +30,7 @@ export const TICKS_PER_MINUTE = 60 * TICKS_PER_SECOND;
 const rateOf = (type) => INGREDIENT_DEFS[type]?.pollution || 0;
 const speedAt = (state, type, loc) => (isElectric(type) ? electricSpeed(state, loc) : 1);
 
-// Everything polluting right now: [{ where, machine, count, perMinute }]. Pure.
+// Everything polluting right now: [{ loc, where, machine, count, perMinute }]. Pure.
 export const pollutionSources = (state) => {
     const out = [];
     for (const site of state.sites?.list || []) {
@@ -41,20 +41,20 @@ export const pollutionSources = (state) => {
             const kW = state.power?.sites?.[site.id]?.output || 0;
             if (kW > 0 && rateOf('Boiler') > 0) {
                 const load = Math.min(1, kW / (site.machines * boiler.energyUse));
-                out.push({ where, machine: 'Boiler', count: site.machines, perMinute: rateOf('Boiler') * site.machines * load });
+                out.push({ loc: `site:${site.id}`, where, machine: 'Boiler', count: site.machines, perMinute: rateOf('Boiler') * site.machines * load });
             }
             continue;
         }
         const type = site.machineType;
         if (!site.cycle || rateOf(type) === 0) continue;
         const perMinute = rateOf(type) * site.machines * speedAt(state, type, `site:${site.id}`);
-        if (perMinute > 0) out.push({ where, machine: type, count: site.machines, perMinute });
+        if (perMinute > 0) out.push({ loc: `site:${site.id}`, where, machine: type, count: site.machines, perMinute });
     }
     for (const [ore, groups] of Object.entries(state.drills || {})) {
         for (const [type, g] of Object.entries(groups)) {
             if (g.machines < 1 || !g.cycle || rateOf(type) === 0) continue;
             const perMinute = rateOf(type) * g.machines * speedAt(state, type, `patch:${ore}`);
-            if (perMinute > 0) out.push({ where: `${ore} patch`, machine: type, count: g.machines, perMinute });
+            if (perMinute > 0) out.push({ loc: `patch:${ore}`, where: `${ore} patch`, machine: type, count: g.machines, perMinute });
         }
     }
     return out;

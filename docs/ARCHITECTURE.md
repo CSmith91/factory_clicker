@@ -217,13 +217,14 @@ state.pollution = {
   made: 0, absorbed: 0, // running totals, for the stats screen (built, 11.1-11.2)
   evolution: 0,         // 0 to 1, only rises
   evolutionFrom: { time: 0, pollution: 0, nests: 0 },   // unsquashed shares, for display
-  lastAttackTick: null,
+  lastAttack: null,     // { tick, loc, where, biters } (built, 11.4)
+  attacks: 0,
 }
 ```
 - **Made** (tick step 5b, built): `pollutionSources(state)` lists each machine working now with its `pollution` (per minute, Factorio's units, in `items.js`) × machines; electric ones × their power speed, boilers × load (D41). The tick adds the total ÷ 1200 to `pool` and `made`. The Pollution screen shows the same list.
 - **Absorbed** (built, 11.2): `CAP × H ÷ (H + ores.Wood.harvested)` per minute (15 and 500 per row, D42), where `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (`src/data/pollution.js`). It halves at H Wood and never reaches 0; each new row adds forest. Each tick: `pool += made`, then `pool −= min(pool, absorbed)`.
 - **Evolution** (built, 11.3, D43; numbers in `src/data/enemies.js`): each tick, and each increase (time 0.000004/s, pollution 0.0000009 per unit made, a destroyed nest 0.002) × (1 − evolution), as in Factorio.
-- **Attacks:** when the pool reaches its threshold, the tutorial is over (`craft1`) and 60 s have passed since the last attack, the pool is spent on floor(pool ÷ 4) small biters (`src/data/enemies.js`), aimed at a site or patch, polluters first.
+- **Attacks** (built, 11.4, D44; `features/pollution/attacks.js`): when the tutorial is over (`craft1`), 60 s have passed since the last wave, and the pool can buy a full wave of `maxWaveSize(sites cleared)` small biters (= min(50, cleared²)) at 4 each, the wave takes that cost and targets a polluting site or patch, weighted by pollution per minute. Harmless (an alert) until 11.6.
 - Saved through `mergeSaved`, so older saves start with an empty pool and no migration is needed.
 
 > **Why this is good practice:** the pool is a single number that links cause (machines) to effect (attacks), so it is easy to show, test and tune. Keeping the curve's two numbers in a data file means balancing never touches the logic.

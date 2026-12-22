@@ -486,7 +486,8 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** evolution rises slowly with time alone, faster with pollution, and never reaches 1.
 
-### 11.4 Attack waves (harmless)
+### 11.4 Attack waves (harmless) ✅ (2026-12-22, D44)
+> D44: a wave is at most (sites cleared)² biters, capped at 50, and sets off only when the pool can buy a full one (4 each; the rest stays). Weighted by pollution; no warning.
 - New `src/data/enemies.js` (D25): the small biter (15 HP, 0.6 HP/s regeneration, 43.2 km/h, 4 pollution to join an attack, 7 physical damage, 1.71 attacks/s, range 0.5, no resistances).
 - When the pool reaches the threshold, it is **spent** on a wave of floor(pool ÷ 4) small biters. Not before the tutorial ends (`craft1`), and at least **60 s** between attacks.
 - A wave picks a site or patch, preferring polluters. In this stage it only raises an alert.

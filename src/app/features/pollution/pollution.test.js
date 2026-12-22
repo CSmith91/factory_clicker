@@ -8,6 +8,7 @@ import { simulateTicks } from '../../engine/simulateTick';
 import { changeInventory } from '../../inventory';
 import { serialize, mergeSaved } from '../../persistence';
 import { unlock } from '../ingredients/ingredientsSlice';
+import { unlockItem } from '../research/researchSlice';
 import { chooseMachineType, chooseRecipe, addMachineToSite, loadSite } from '../sites/sitesThunks';
 import { pollutionSources, pollutionPerMinute, absorptionPerMinute, forestRows, evolutionShares, TICKS_PER_MINUTE } from './pollutionThunks';
 import { EVOLUTION_PER_NEST } from '../../../data/enemies';
@@ -34,7 +35,7 @@ test('the data: Factorio pollution per minute on the polluting machines only', (
 test('only working machines pollute, per machine placed', () => {
   expect(pollutionPerMinute(withSite({ purpose: 'furnace', machineType: 'Stone Furnace', machines: 3, cycle: null }))).toBe(0);
   expect(pollutionSources(withSite({ purpose: 'furnace', machineType: 'Stone Furnace', machines: 3, cycle: CYCLE })))
-    .toEqual([{ where: 'Site #1', machine: 'Stone Furnace', count: 3, perMinute: 6 }]);
+    .toEqual([{ loc: 'site:1', where: 'Site #1', machine: 'Stone Furnace', count: 3, perMinute: 6 }]);
 });
 
 test('electric machines pollute in proportion to their power, nothing off the network', () => {
@@ -62,7 +63,7 @@ test('boilers pollute by load: half load makes half of 30/min', () => {
 test('drills on a patch pollute while mining', () => {
   const initial = rootReducer(undefined, { type: '@@test/init' });
   const state = { ...initial, drills: { Stone: { 'Burner Drill': { machines: 2, fuel: {}, cycle: CYCLE } } } };
-  expect(pollutionSources(state)).toEqual([{ where: 'Stone patch', machine: 'Burner Drill', count: 2, perMinute: 24 }]);
+  expect(pollutionSources(state)).toEqual([{ loc: 'patch:Stone', where: 'Stone patch', machine: 'Burner Drill', count: 2, perMinute: 24 }]);
 });
 
 // Site 1 as a real Stone Furnace site with 10 Iron Ore and 10 Wood loaded (32 s of smelting)
@@ -192,4 +193,14 @@ test('the screen shows evolution with 4 decimals and each source\'s share', () =
   fireEvent.click(screen.getByRole('button', { name: /^Pollution/ }));
   expect(screen.getByLabelText('Evolution')).toHaveTextContent(
     'The enemy has evolved to 0.0040 (0.40%). From time 75%, pollution 25%, nests destroyed 0%.');
+});
+
+test('11.4 acceptance, through the real tick: a polluting base past Gears gets a wave and an alert', () => {
+  const store = realFurnace();                                   // 1 site cleared: waves of 1 biter (4 pollution)
+  store.dispatch(unlockItem('craft1'));
+  store.dispatch(addPollution(10));
+  store.dispatch(simulateTicks(2));                              // tick 1 starts the cycle; the wave follows
+  expect(store.getState().pollution).toMatchObject({ attacks: 1, lastAttack: { biters: 1, where: 'Site #1' } });
+  expect(store.getState().pollution.pool).toBeLessThan(10 - 4 + 0.01);
+  expect(store.getState().notifications.messages.map(m => m.text)).toContain('Attack! 1 small biter attacked Site #1.');
 });

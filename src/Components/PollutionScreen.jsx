@@ -1,12 +1,15 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { useScreenToggle } from '../hooks/useScreenToggle';
+import { attacksStarted, cooldownTicksLeft, nextWaveSize, waveCost } from '../app/features/pollution/attacks';
+import { TICKS_PER_SECOND } from '../app/engine/constants';
 import { pollutionSources, absorbingPerMinute, absorptionPerMinute, forestRows, forestHealth, evolutionShares } from '../app/features/pollution/pollutionThunks';
 
 // Pollution (stage 11.1, D41): a top-bar button, always shown, with the rate made per minute.
 // It, or O, opens a screen like the Power screen: made, absorbed and the pool, then every
 // polluting machine. Per minute, Factorio's unit. Trees absorb from the pool (stage 11.2,
 // D42). Evolution (stage 11.3, D43) as Factorio shows it: 4 decimals, and each source's share.
+// Attacks (stage 11.4, D44): when the next wave can set off, and the last one.
 
 const perMinute = (n) => `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })} /min`;
 const amount = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -28,6 +31,16 @@ const PollutionScreen = () => {
     const evolution = useSelector(state => state.pollution.evolution);
     const shares = useSelector(evolutionShares, (a, b) => a.time === b.time && a.pollution === b.pollution && a.nests === b.nests);
     const pct = (n) => `${Math.round(n * 100)}%`;
+    const started = useSelector(attacksStarted);
+    const cooldown = useSelector(state => Math.ceil(cooldownTicksLeft(state) / TICKS_PER_SECOND));
+    const wave = useSelector(nextWaveSize);
+    const lastAttack = useSelector(state => state.pollution.lastAttack);
+    const biters = (n) => `${n} small ${n === 1 ? 'biter' : 'biters'}`;
+    let nextWave;
+    if (!started) nextWave = 'Attacks can begin once the Gears research is done.';
+    else if (wave < 1) nextWave = 'No wave can form until a site is cleared.';
+    else if (cooldown > 0) nextWave = `The next wave can't come for ${cooldown} s.`;
+    else nextWave = `A wave of ${biters(wave)} comes when the pool reaches ${waveCost(wave)}.`;
     const rate = sources.reduce((total, s) => total + s.perMinute, 0);
 
     return (
@@ -74,6 +87,12 @@ const PollutionScreen = () => {
                             The enemy has evolved to {evolution.toFixed(4)} ({(evolution * 100).toFixed(2)}%).
                             {' '}From time {pct(shares.time)}, pollution {pct(shares.pollution)}, nests destroyed {pct(shares.nests)}.
                         </p>
+
+                        <h3 className="power-heading">Attacks</h3>
+                        <p aria-label="Next wave">{nextWave}</p>
+                        {lastAttack && (
+                            <p className="muted" aria-label="Last attack">Last attack: {biters(lastAttack.biters)} at {lastAttack.where}.</p>
+                        )}
 
                         <h3 className="power-heading">Polluting now</h3>
                         {sources.length === 0

@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-20 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) and **11.3 evolution** (D43) done. Next: 11.4 attack waves (harmless). |
-| **Branch** | `pollution` at `53a1de2` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **345/345 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done. Next: 11.5 Hardcore Metal Work. |
+| **Branch** | `pollution` at `9e8298f` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **354/354 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.3 (evolution). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.3, then asks for **11.4** (harmless attack waves): gate questions (pool threshold, target choice, warning time), then the small biter's D25 proposals. |
+| **Uncommitted work** | Stage 11.4 (harmless attack waves). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.4, then asks for **11.5** (Hardcore Metal Work): Factorio recipe check, then D25 proposals for the five items, the research and the `siteCleared` condition. |
 
 ---
 
@@ -154,7 +154,7 @@ Still open, each asked at its stage:
 ### Phase 11 *(restaged 2026-12-22, D40; stage table in the ROADMAP)*
 - ~~**11.1**~~ answered (D41).
 - ~~**11.2**~~ answered (D42).
-- **11.4:** the pool threshold for an attack, and wave size, chosen so a modest early pool (the user's test: 235 after little play) means a small first wave (decided 2026-12-22 instead of changing D42); how the target is chosen (most pollution, or weighted random); is there a warning time (from the 43.2 km/h speed and row distance)?
+- ~~**11.4**~~ answered (D44).
 - **11.5:** confirm Factorio's recipes for the five items; sprite report (D29).
 - **11.6:** how long an attack lasts; what happens at 0 HP (lost, refunded, or disabled until repaired); does damage stop a site working? Re-check the early-attack risk: HMW appears only at site 3.
 - **11.7:** repair rate; manual or automatic.
@@ -213,6 +213,7 @@ Still open, each asked at its stage:
 | D41 | 2026-12-22 | **Stage 11.1 answers.** A **Pollution** button in the top bar, always shown, with the rate; it or **O** opens a Pollution screen (made, absorbed, pool, total, each polluter). **Like Factorio:** only working machines pollute; electric machines × power speed; boilers × load. **Unit:** per minute. **Data (D25, all accepted):** `pollution` per minute on Stone Furnace 2, Steel Furnace 4, Electric Furnace 1, Burner Drill 12, Electric Drill 10, Boiler 30, Assembling Machine 1 4 (Steam Engine, Lab, Offshore Pump: none). | User | Factorio's numbers and rules, so the wiki's ratios hold; one always-visible number links building to danger. |
 | D42 | 2026-12-22 | **Stage 11.2 answers.** `ROW_ABSORB` = **15 /min** per row (Factorio-like: 246 row-1 trees × 0.06/min); `ROW_HALF` = **500 Wood** per row. In the new data file `src/data/pollution.js` (D25 accepted). Per minute, to match D41 (the plan said per second). | User | A Factorio-sized forest: an early base of a drill and a few furnaces is soaked up, more fills the pool; Wood use matters, but slowly. |
 | D43 | 2026-12-22 | **Stage 11.3: evolution** (no gate questions; Factorio's rules, D40). New data file `src/data/enemies.js` (D25, three proposals accepted): `EVOLUTION_PER_SECOND` 0.000004, `EVOLUTION_PER_POLLUTION` 0.0000009 (per unit **made**, absorbed or not, as in Factorio), `EVOLUTION_PER_NEST` 0.002 (used from 11.9). Each increase × (1 − evolution). Shown with 4 decimals and each source's share of the unsquashed total. | User | Factorio's numbers keep the wiki's expectations true (an idle hour ≈ 0.014); the shares show the player why the enemy is evolving. |
+| D44 | 2026-12-22 | **Stage 11.4 answers** (amends D40's "the attack spends the pool"). **Wave size:** at most (sites **cleared**)² small biters, capped at **50** (1 → 1, 3 → 9, 8+ → 50). **Trigger:** only when the pool can buy a **full** wave (4 pollution per biter), so the threshold grows with the base (3 cleared → 36). **Pool:** the wave takes 4 per biter; the rest stays. Still never before Gears and at least 60 s apart. **Target:** a polluting site or patch, random, weighted by its pollution per minute. **No warning.** Data (D25, three proposals accepted, `src/data/enemies.js`): `ENEMY_DEFS['Small Biter']` (Factorio stats), `ATTACK_COOLDOWN_SECONDS` 60, `MAX_WAVE_BITERS` 50 with `maxWaveSize`. | User | Waves grow with the base rather than with neglect: a new player meets 1-biter waves, a big base 50. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -239,6 +240,32 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-22: Stage 11.4: attack waves, harmless (D44)
+**Intent.** User committed 11.3 and asked for 11.4. Waves are only an alert until 11.6.
+**Asked** (two pop-ups):
+- **Wave size:** the user's own rule, (sites)² capped at 50, fewer if the pool is lower. Claude clarified: count sites *cleared*; a wave sets off only when a full wave is affordable; it spends 4 per biter only.
+- **Target:** weighted by pollution.
+- **Warning:** none.
+
+All in **D44**. This also settles the 11.3 follow-up about the user's 235 pool: with 1 site cleared a wave is 1 biter, so a big pool means more small waves (one per minute at most), not one huge one.
+
+**D25 proposals** (one pop-up each, all **accepted**) to `src/data/enemies.js`:
+1. `ENEMY_DEFS` with the Small Biter
+2. `ATTACK_COOLDOWN_SECONDS` 60
+3. `MAX_WAVE_BITERS` 50 and `maxWaveSize`
+
+**Outcome.**
+- New `features/pollution/attacks.js`: `checkAttack` (tick step 5b, after pollution), `sitesCleared`, `nextWaveSize`, `waveCost`, `cooldownTicksLeft`, `attackTargets` (polluters merged per location) and `pickTarget` (weighted; pure, takes the roll).
+- `pollutionSources` entries now carry `loc`.
+- `pollutionSlice.js`: `spendPollution`, `recordAttack`, `lastAttack` and `attacks` (saved).
+- Pollution screen: an Attacks section ("A wave of 9 small biters comes when the pool reaches 36." / cooldown / before Gears) and the last attack.
+- Alert: "Attack! 9 small biters attacked Site #1." It uses the default alert sound; no new sound files (a dedicated attack sound is left for the user to supply, like sprites).
+- **Tests:** new `attacks.test.js` (8), plus a real-tick acceptance test in `pollution.test.js`. **354/354 pass**; lint clean.
+- **Screenshot checked:** a pool of 40 paid 36 for 9 biters at Site #1, then the cooldown counted down from 60 s.
+- **Known:** a wave needs a polluter to target, so a full pool with every machine idle waits.
+
+> **Why this is good practice:** each rule (affordable, cooldown, tutorial, target) is a small pure function with its own test, and `checkAttack` only strings them together. The random pick takes its roll as an argument, so tests can choose the outcome instead of hoping for it. That is how games keep randomness testable.
 
 ### 2026-12-22: Stage 11.3: evolution (D43)
 **Intent.** User committed 11.2 and asked for 11.3. No gate questions (Factorio's rules, D40).

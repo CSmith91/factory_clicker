@@ -10,6 +10,8 @@ import { createSlice } from '@reduxjs/toolkit';
 //   evolution 0 to 1, only rises (stage 11.3, D43): each increase × (1 − evolution), as in Factorio
 //   evolutionFrom  each source's UNsquashed total (time, pollution, nests), for the shares on
 //                  the screen (Factorio shows each source's percent of the unsquashed total)
+//   lastAttack     { tick, loc, where, biters } of the latest wave, or null (stage 11.4, D44)
+//   attacks        how many waves have set off
 //
 // The rate per minute is not stored: pollutionSources() works it out from what
 // the machines are doing, so the screen and the tick always agree.
@@ -17,7 +19,8 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const pollutionSlice = createSlice({
     name: 'pollution',
-    initialState: { pool: 0, made: 0, absorbed: 0, evolution: 0, evolutionFrom: { time: 0, pollution: 0, nests: 0 } },
+    initialState: { pool: 0, made: 0, absorbed: 0, evolution: 0, evolutionFrom: { time: 0, pollution: 0, nests: 0 },
+        lastAttack: null, attacks: 0 },
     reducers: {
         addPollution: (state, { payload: amount }) => {
             state.pool += amount;
@@ -29,6 +32,14 @@ const pollutionSlice = createSlice({
             state.pool -= taken;
             state.absorbed += taken;
         },
+        // A wave takes its biters' cost from the pool (stage 11.4)
+        spendPollution: (state, { payload: amount }) => {
+            state.pool = Math.max(0, state.pool - amount);
+        },
+        recordAttack: (state, { payload }) => {
+            state.lastAttack = payload;
+            state.attacks += 1;
+        },
         // source: 'time' | 'pollution' | 'nests'; amount: the unsquashed increase
         raiseEvolution: (state, { payload: { source, amount } }) => {
             state.evolution += amount * (1 - state.evolution);
@@ -37,5 +48,5 @@ const pollutionSlice = createSlice({
     },
 });
 
-export const { addPollution, absorbPollution, raiseEvolution } = pollutionSlice.actions;
+export const { addPollution, absorbPollution, raiseEvolution, spendPollution, recordAttack } = pollutionSlice.actions;
 export default pollutionSlice.reducer;
