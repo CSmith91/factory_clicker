@@ -18,7 +18,8 @@
 | 8 | Power, fluids, attachments, day/night (stages 8.0–8.10, D26) | ✅ after each stage |
 | 9 | Labs and first science (red science) (stages 9.1–9.4, done) | ✅ |
 | 10 | Assemblers | ✅ |
-| 11 | Enemy-nest sites (military, biters, map), mobile, art. *(Offline progress removed, D34)* | ✅ |
+| 11 | Pollution, evolution, attacks, repairs, military, nests (stages 11.0–11.9, D40) | ✅ after each stage |
+| 12 | Expansion map, mobile, art. *(Offline progress removed, D34)* | ✅ |
 
 > **Why this is good practice:** this ordering is sometimes called the *strangler fig* approach. The new system grows around the old one a piece at a time until the old one can be removed.
 > - Every phase ends with a working game, so mistakes show up immediately and you can always stop and ship.
@@ -446,9 +447,80 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 ---
 
-## Phase 11: later work
-- ~~Offline progress~~ **Removed (D34, 2026-12-19):** the player must be present, because enemies will attack. No idle-tab catch-up and no offline progress; the game pauses while its tab is hidden.
-- **Military, biters and the expansion map** (D30; Q11.1–Q11.5). Each found row is guarded by biter nests that grow stronger further out. On the Expansion screen the player equips items from the **military** inventory and tests them against the nests. The items are spent whether they win or lose. Winning clears the nest, leaving only trees. Losing returns to the base, which runs at **quarter speed for 30 s**. The screen grows into a map (dwarf-fortress meets Factorio; a smaller first version is fine).
+## Phase 11: pollution, enemies, attacks, repairs, military (stages 11.0–11.9, D40)
+*(Restaged 2026-12-22. Nests guard rows 3 and beyond (site 7 onward); row 2 (sites 4–6) is not guarded. Every number goes through D25 proposals at its stage. Pollution, evolution and attacks all run in the tick, so they stop when the game is paused or hidden (D34, D38).)*
+
+| Stage | What | Gate questions (asked at the stage) |
+|---|---|---|
+| 11.0 | Docs (this plan) | none |
+| 11.1 | Pollution made by machines; the Pollution stats button | Where the button goes; are electric machines scaled by power satisfaction? |
+| 11.2 | Forest absorption (half-point curve) | `ROW_ABSORB`, `ROW_HALF` |
+| 11.3 | Evolution (squashed, Factorio) | none (Factorio factors) |
+| 11.4 | Attack waves, harmless (alert only) | The pool threshold; how the target is chosen; warning time |
+| 11.5 | Hardcore Metal Work and its five items | Factorio recipe check; sprites (D29) |
+| 11.6 | Health and damage | Attack length; what happens at 0 HP; does damage stop a site? |
+| 11.7 | Repairs (Repair Pack) | Healing rate; manual or automatic |
+| 11.8 | Player equipment (armour, gun, ammo) and defending | How the player's shots meet a wave; ammo use |
+| 11.9 | Nests (site 7+) and raids | Q11.2–Q11.5, nest stats |
+
+### 11.0 Docs ✅ (2026-12-22)
+- D40 records the answers; this table; ARCHITECTURE gains the pollution, evolution and attack model.
+
+### 11.1 Pollution made
+- D25 proposals: a `pollution` value on each polluting machine in `items.js`, in **Factorio's units (per minute)**. Factorio: Stone Furnace 2, Steel Furnace 4, Burner Mining Drill 12, Electric Mining Drill 10, Boiler 30, Assembling Machine 1 4; Steam Engine, Lab and Offshore Pump 0.
+- Tick step 5b: only machines that **worked** this tick pollute (per minute ÷ 1200 per tick).
+- New saved `pollution` slice: the pool and running totals.
+- A **Pollution** button opens a screen (like the Power screen) showing pollution made, absorbed, the pool, and per-second rates.
+
+**Acceptance:** a working Stone Furnace adds 2 pollution a minute to the pool; an idle one adds nothing; the numbers show on the screen.
+
+### 11.2 Forest absorption
+- `absorbed/s = CAP × H ÷ (H + Wood harvested)`, with `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (rows found, 1 at the start). New `src/data/pollution.js` (D25).
+- Each tick: `pool += made`, then `pool −= min(pool, absorbed)`.
+
+**Acceptance:** with 0 Wood harvested the trees absorb at CAP; at H Wood, half; finding a row raises both.
+
+### 11.3 Evolution
+- Saved; only rises. Each increase × (1 − evolution) (Factorio's squash). Sources: time 0.000004/s, pollution made 0.0000009 per unit, nests destroyed 0.002 (wired in 11.9).
+- Shown on the Pollution screen, with each source's share of the total.
+
+**Acceptance:** evolution rises slowly with time alone, faster with pollution, and never reaches 1.
+
+### 11.4 Attack waves (harmless)
+- New `src/data/enemies.js` (D25): the small biter (15 HP, 0.6 HP/s regeneration, 43.2 km/h, 4 pollution to join an attack, 7 physical damage, 1.71 attacks/s, range 0.5, no resistances).
+- When the pool reaches the threshold, it is **spent** on a wave of floor(pool ÷ 4) small biters. Not before the tutorial ends (`craft1`), and at least **60 s** between attacks.
+- A wave picks a site or patch, preferring polluters. In this stage it only raises an alert.
+
+**Acceptance:** a polluting base gets an alert naming the target and size; no two waves within 60 s; none before Gears.
+
+### 11.5 Hardcore Metal Work
+- A pre-lab research: 20 Iron Plate, appears when **site 3 is cleared** (a new `siteCleared` condition). It unlocks Firearm Magazine, Iron Stick, Light Armor, Pistol and Repair Pack (Factorio recipes; D25 proposals).
+- These go in the Military craft tab.
+- Attacks may come before this research; the user accepted that (D40). Re-check at 11.6.
+
+### 11.6 Health and damage
+- Every entity gets a maximum health (Factorio's, D25): machines, inserters, and Pole, Belt and Pipe Lanes.
+- A wave deals 7 × 1.71/s per biter to its target, **polluting entities first**.
+
+### 11.7 Repairs
+- Repair Packs heal damaged entities.
+
+### 11.8 Player equipment
+- Armour, gun and ammo slots, used to fight off attacks (an autobattle the player watches).
+
+### 11.9 Nests and raids
+- Nests guard rows 3 and beyond (site 7 onward). The player "ventures forth" with weapons and ammo, which must out-shoot the nests faster than they replace their biters. Supplies are spent as the fight runs. Destroying a nest adds 0.002 evolution. A lost raid follows D30's quarter-speed penalty unless changed at the gate.
+
+### Later
+- Walls and turrets (research), spitters and worms, medium/big/behemoth sizes chosen by evolution, spawner cooldown (360 → 150 ticks with evolution).
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
+
+> **Why this is good practice:** the stages follow cause and effect: pollution first, then what removes it, then what it causes. Each stage can be watched working on the stats screen before the next depends on it. Harmless waves come before damage so the trigger rules (threshold, cooldown, tutorial) can be tuned without wrecking anyone's factory, the same way games test a spawner before giving it teeth.
+
+---
+
+## Phase 12: later work
+- ~~Offline progress~~ **Removed (D34, 2026-12-19):** the player must be present, because enemies will attack. No idle-tab catch-up and no offline progress; the game pauses while its tab is hidden.
+- The expansion map (Q11.4): dwarf-fortress meets Factorio; a smaller first version is fine.
 - Mobile layout.
 - Art: the user replaces placeholders and any third-party sprites (D10).

@@ -46,6 +46,7 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 3. **Power** (Phase 8, D20): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch. Priority (D21): own fuel, then the machine's single fuel slot (the loaded fuel, or the best fuel in stock), then input. They fill only to `INSERTER_FILL_FRACTION` (20%) of the limit, leaving the rest in the inventory.
 5. **Machines**: run `machineStep` for every active site (`advanceSites`) and `drillStep` for every patch drill (`advanceDrills`).
+5b. **Pollution** *(planned, Phase 11, D40)*: add what the machines that worked this tick polluted to the pool, subtract what the trees absorb, raise evolution, and check whether an attack forms. After machines (it needs to know what worked), before belts.
 6. **Belts** (stage 8.8, built: `advanceBelts`): the Belt Lanes attached to each patch or site carry its bank into the inventory at the sum of their `beltSpeed`s (items per second).
 7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
 8. `tickCount += 1`.
@@ -196,11 +197,11 @@ state.attachments['patch:Stone'] = { 'Belt Lane': 1 }
 
 ### Expansion (stage 8.9, D30)
 ```js
-state.sites.list   // grows by SITES_PER_ROW per found row: sites 4-6 are row 2 (siteRow(id) = ceil(id / 3))
+state.sites.list   // grows by SITES_PER_ROW per found row: sites 4-6 are row 2, unguarded; nests from row 3 (siteRow(id) = ceil(id / 3))
 state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2); getStorageLimit applies it
 ```
 - `features/expansion/expansionThunks.js`: `findRow` spends `radarsToFindRow(rowsFound)` Radars (5 × 2ⁿ) and adds a row blocked by trees. The Expansion screen appears with the `radar` research.
-- Later (Phase 11): each row gets biter nests to clear before its trees.
+- Later (Phase 11, D40): rows 3 and beyond (site 7 onward) get biter nests to clear before their trees. Row 2 is not guarded.
 
 ### Lab research (Phase 9, D32/D33; built in 9.1-9.3)
 - **Two kinds of research.** Instant ones have a `cost`, paid from the inventory (as since Phase 5; `labs` is the last, the bootstrap). **Pack researches** have `units`, `unitCost` and `unitTime` instead, and are worked by labs.
@@ -208,6 +209,24 @@ state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2);
 - **Engine:** `features/labs/labsThunks.js` `labStep`, called by `machineStep` (tick step 5). Completing applies the research's `effects` like an instant research.
 - **Visibility:** roots appear once a Lab site exists (`labSitePlaced`), the rest once everything in `requires` is done (D33). No `visibleWhen`.
 - **Packs** are any item with `isSciencePack`, so later colours are just data.
+
+### Pollution, evolution and attacks (Phase 11, D40; planned)
+```js
+state.pollution = {
+  pool: 0,              // pollution not yet absorbed; spent by attacks
+  made: 0, absorbed: 0, // running totals, for the stats screen
+  evolution: 0,         // 0 to 1, only rises
+  evolutionFrom: { time: 0, pollution: 0, nests: 0 },   // unsquashed shares, for display
+  lastAttackTick: null,
+}
+```
+- **Made** (tick step 5b): each machine that worked this tick adds its `pollution` (per minute, Factorio's units, in `items.js`) ÷ 1200.
+- **Absorbed:** `CAP × H ÷ (H + ores.Wood.harvested)` per second, where `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (`src/data/pollution.js`). It halves at H Wood and never reaches 0; each new row adds forest. Each tick: `pool += made`, then `pool −= min(pool, absorbed)`.
+- **Evolution:** each increase (time 0.000004/s, pollution 0.0000009 per unit made, a destroyed nest 0.002) × (1 − evolution), as in Factorio.
+- **Attacks:** when the pool reaches its threshold, the tutorial is over (`craft1`) and 60 s have passed since the last attack, the pool is spent on floor(pool ÷ 4) small biters (`src/data/enemies.js`), aimed at a site or patch, polluters first.
+- Saved through `mergeSaved`, so older saves start with an empty pool and no migration is needed.
+
+> **Why this is good practice:** the pool is a single number that links cause (machines) to effect (attacks), so it is easy to show, test and tune. Keeping the curve's two numbers in a data file means balancing never touches the logic.
 
 ### Time of day (Phase 8.10)
 - Built in 8.10 (D31). `timeOfDay = (state.game.tickCount mod 12,000) / 12,000`, derived, not stored: the tick count is already saved and advances with debug speed (it pauses with the game; no catch-up, D34). 0 = start of the day.
