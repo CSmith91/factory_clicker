@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-20 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made done** (D41). Next: 11.2 forest absorption. |
-| **Branch** | `pollution` at `9a7d2c5` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **337/337 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41) and **11.2 forest absorption** (D42) done. Next: 11.3 evolution. |
+| **Branch** | `pollution` at `c9fd28e` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **341/341 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.1 (pollution made). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.1, then asks for **11.2** (forest absorption): `ROW_ABSORB` and `ROW_HALF`, then the D25 proposal for `src/data/pollution.js`. |
+| **Uncommitted work** | Stage 11.2 (forest absorption). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.2, then asks for **11.3** (evolution): D25 proposals for Factorio's evolution factors, no gate questions. |
 
 ---
 
@@ -153,7 +153,7 @@ Still open, each asked at its stage:
 
 ### Phase 11 *(restaged 2026-12-22, D40; stage table in the ROADMAP)*
 - ~~**11.1**~~ answered (D41).
-- **11.2:** `ROW_ABSORB` (pollution/s per row of forest) and `ROW_HALF` (Wood per row until absorption halves).
+- ~~**11.2**~~ answered (D42).
 - **11.4:** the pool threshold for an attack; how the target is chosen (most pollution, or weighted random); is there a warning time (from the 43.2 km/h speed and row distance)?
 - **11.5:** confirm Factorio's recipes for the five items; sprite report (D29).
 - **11.6:** how long an attack lasts; what happens at 0 HP (lost, refunded, or disabled until repaired); does damage stop a site working? Re-check the early-attack risk: HMW appears only at site 3.
@@ -211,6 +211,7 @@ Still open, each asked at its stage:
 | D39 | 2026-12-20 | **Beginner's guide** (user's request; early game overwhelming). **Shape:** a "Next step" card under the top bar, with one instruction and, when the step leads to a research, that research's real card (buyable there). **Highlight:** a new game darkens everything except Site 1's Clear trees button, once, with a dismissable message ("Got it" or Esc); after that, the thing to click has an amber outline. **Hiding:** a "Hide guide" link hides it until a new game. It ends when Gears (`craft1`) is researched. | User | The early chain was spread over three panels and a closed screen. One visible goal at a time gives direction without taking control away. |
 | D40 | 2026-12-22 | **Phase 11 restaged** (11.0–11.9, see ROADMAP): pollution, evolution, attacks, repairs, military, nests. **Nests guard site 7 onward** (rows 3+), not sites 4–6 (amends D30). **Absorption:** a half-point forest curve: `absorbed/s = CAP × H ÷ (H + Wood harvested)`, `CAP = ROW_ABSORB × rows`, `H = ROW_HALF × rows`; it never reaches 0, and each new row adds forest; the trees absorb from the pool. **Attacks spend the pool:** at a threshold (set at 11.4) the pool buys small biters at 4 each; not before the tutorial (`craft1`); at least 60 s apart. **Evolution:** squashed like Factorio (each increase × (1 − evolution)); time 0.000004/s, pollution 0.0000009 per unit, nest 0.002. **Hardcore Metal Work:** pre-lab, 20 Iron Plate, appears when **site 3 is cleared**; unlocks Firearm Magazine, Iron Stick, Light Armor, Pistol, Repair Pack. Attacks may come before it (accepted). **Debug:** all pollution stats and evolution at the click of a button. Small biter stats recorded for 11.4. | User | Pollution becomes the link between building and danger; a forest that never dies keeps wood harvesting possible forever; the pool and evolution are visible from the first stage so they can be tuned. |
 | D41 | 2026-12-22 | **Stage 11.1 answers.** A **Pollution** button in the top bar, always shown, with the rate; it or **O** opens a Pollution screen (made, absorbed, pool, total, each polluter). **Like Factorio:** only working machines pollute; electric machines × power speed; boilers × load. **Unit:** per minute. **Data (D25, all accepted):** `pollution` per minute on Stone Furnace 2, Steel Furnace 4, Electric Furnace 1, Burner Drill 12, Electric Drill 10, Boiler 30, Assembling Machine 1 4 (Steam Engine, Lab, Offshore Pump: none). | User | Factorio's numbers and rules, so the wiki's ratios hold; one always-visible number links building to danger. |
+| D42 | 2026-12-22 | **Stage 11.2 answers.** `ROW_ABSORB` = **15 /min** per row (Factorio-like: 246 row-1 trees × 0.06/min); `ROW_HALF` = **500 Wood** per row. In the new data file `src/data/pollution.js` (D25 accepted). Per minute, to match D41 (the plan said per second). | User | A Factorio-sized forest: an early base of a drill and a few furnaces is soaked up, more fills the pool; Wood use matters, but slowly. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -237,6 +238,24 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-22: Stage 11.2: forest absorption (D42)
+**Intent.** User committed 11.1 (`c9fd28e`) and asked for 11.2.
+**Asked** (pop-up, with scale: row 1 has 246 trees, a Factorio tree absorbs about 0.06/min, a Burner Drill makes 12/min): `ROW_ABSORB` 15 /min, `ROW_HALF` 500 Wood (**D42**).
+**D25 proposal:** new `src/data/pollution.js` with the two numbers. **Accepted.**
+**Outcome.**
+- `pollutionThunks.js`:
+  - `forestRows` (rows of sites found);
+  - `forestHealth` (H ÷ (H + Wood harvested));
+  - `absorptionPerMinute` (capacity);
+  - `absorbingPerMinute` (what is actually absorbed: capacity while there is a pool, else only what is made).
+  - `advancePollution` now absorbs after adding.
+- `pollutionSlice.js`: `absorbPollution` (never takes the pool below 0) and the `absorbed` total. 11.1 saves get `absorbed: 0` through `mergeSaved`.
+- Pollution screen: the real Absorbed rate, and a Forest line ("1 row of forest can absorb up to 10.1 /min: 67% of full strength after 241 Wood harvested.").
+- **Tests:** 4 new (the curve, rows, emptying the pool, the screen); the 11.1 furnace test now checks that the forest absorbs its 2/min; saving covers 11.1 saves. **341/341 pass**; lint clean.
+- **Screenshot checked:** 3 Burner Drills (36/min) against 10.1/min absorbed after 241 Wood.
+
+> **Why this is good practice:** the curve's two numbers live in a data file, so balancing is a one-line change that can't break the logic. Showing "what is absorbed" separately from "what could be absorbed" makes the screen honest when the pool is empty: the trees can't take pollution that isn't there.
 
 ### 2026-12-22: Stage 11.1: pollution made (D41)
 **Intent.** User committed the Phase 11 plan (`9a7d2c5`) and asked for 11.1.

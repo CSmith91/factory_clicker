@@ -8,9 +8,15 @@
 //   - boilers: × their load (the power this site makes ÷ what its boilers could burn),
 //     so a boiler at half load makes half its 30/min.
 // Runs after the machines (step 5), so it sees what worked this tick.
+//
+// FOREST ABSORPTION (stage 11.2, D40/D42): the trees take from the pool, up to
+//   ROW_ABSORB × rows × H ÷ (H + Wood harvested) per minute, H = ROW_HALF × rows.
+// Each row of sites found adds forest; harvesting Wood thins it but never to 0.
 // =====================================================================
 
-import { addPollution } from './pollutionSlice';
+import { addPollution, absorbPollution } from './pollutionSlice';
+import { ROW_ABSORB, ROW_HALF } from '../../../data/pollution';
+import { SITES_PER_ROW } from '../../../data/sites';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { TICKS_PER_SECOND } from '../../engine/constants';
 import { isElectric, electricSpeed } from '../power/consumers';
@@ -53,8 +59,28 @@ export const pollutionSources = (state) => {
 export const pollutionPerMinute = (state) =>
     pollutionSources(state).reduce((total, s) => total + s.perMinute, 0);
 
-// Tick step 5b: add this tick's share of the per-minute rate to the pool.
+// Rows of sites found so far (1 at the start; each expansion adds one).
+export const forestRows = (state) => Math.max(1, Math.ceil((state.sites?.list?.length || 0) / SITES_PER_ROW));
+
+// How much of its full strength the forest has left (1 → never 0).
+export const forestHealth = (state) => {
+    const half = ROW_HALF * forestRows(state);
+    return half / (half + (state.ores?.Wood?.harvested || 0));
+};
+
+// The most the trees can absorb per minute right now.
+export const absorptionPerMinute = (state) => ROW_ABSORB * forestRows(state) * forestHealth(state);
+
+// What the trees are actually absorbing: their full capacity while there's a pool,
+// otherwise only what is being made (they can't take what isn't there).
+export const absorbingPerMinute = (state) => {
+    const capacity = absorptionPerMinute(state);
+    return state.pollution.pool > 1e-9 ? capacity : Math.min(capacity, pollutionPerMinute(state));
+};
+
+// Tick step 5b: add this tick's share of the per-minute rate to the pool, then the trees absorb.
 export const advancePollution = () => (dispatch, getState) => {
     const made = pollutionPerMinute(getState()) / TICKS_PER_MINUTE;
     if (made > 0) dispatch(addPollution(made));
+    if (getState().pollution.pool > 0) dispatch(absorbPollution(absorptionPerMinute(getState()) / TICKS_PER_MINUTE));
 };

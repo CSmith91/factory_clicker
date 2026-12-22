@@ -1,12 +1,12 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { useScreenToggle } from '../hooks/useScreenToggle';
-import { pollutionSources } from '../app/features/pollution/pollutionThunks';
+import { pollutionSources, absorbingPerMinute, absorptionPerMinute, forestRows, forestHealth } from '../app/features/pollution/pollutionThunks';
 
 // Pollution (stage 11.1, D41): a top-bar button, always shown, with the rate made per minute.
 // It, or O, opens a screen like the Power screen: made, absorbed and the pool, then every
-// polluting machine. Per minute, Factorio's unit. Trees absorb from stage 11.2 and
-// evolution joins in 11.3.
+// polluting machine. Per minute, Factorio's unit. Trees absorb from the pool (stage 11.2,
+// D42); evolution joins in 11.3.
 
 const perMinute = (n) => `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })} /min`;
 const amount = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -20,6 +20,11 @@ const PollutionScreen = () => {
     const sources = useSelector(pollutionSources, sameSources);
     const pool = useSelector(state => state.pollution.pool);
     const made = useSelector(state => state.pollution.made);
+    const absorbing = useSelector(absorbingPerMinute);
+    const capacity = useSelector(absorptionPerMinute);
+    const rows = useSelector(forestRows);
+    const health = useSelector(forestHealth);
+    const wood = useSelector(state => state.ores.Wood.harvested);
     const rate = sources.reduce((total, s) => total + s.perMinute, 0);
 
     return (
@@ -50,11 +55,17 @@ const PollutionScreen = () => {
                             <p className="power-cell">Pool</p>
                             <p className="power-cell">Made in total</p>
                             <p className="power-value" aria-label="Made">{perMinute(rate)}</p>
-                            <p className="power-value" aria-label="Absorbed">{perMinute(0)}</p>
+                            <p className="power-value" aria-label="Absorbed">{perMinute(absorbing)}</p>
                             <p className="power-value" aria-label="Pool">{amount(pool)}</p>
                             <p className="power-value" aria-label="Made in total">{amount(made)}</p>
                         </div>
-                        <p className="muted">Pollution not absorbed collects in the pool. Trees will absorb it in a later stage.</p>
+                        <p className="muted">Pollution the trees can't absorb collects in the pool.</p>
+
+                        <h3 className="power-heading">Forest</h3>
+                        <p aria-label="Forest">
+                            {rows} {rows === 1 ? 'row' : 'rows'} of forest can absorb up to {perMinute(capacity)}:
+                            {' '}{Math.round(health * 100)}% of full strength after {wood.toLocaleString()} Wood harvested.
+                        </p>
 
                         <h3 className="power-heading">Polluting now</h3>
                         {sources.length === 0

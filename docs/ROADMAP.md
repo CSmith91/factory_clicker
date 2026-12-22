@@ -474,8 +474,8 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** a working Stone Furnace adds 2 pollution a minute to the pool; an idle one adds nothing; the numbers show on the screen.
 
-### 11.2 Forest absorption
-- `absorbed/s = CAP × H ÷ (H + Wood harvested)`, with `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (rows found, 1 at the start). New `src/data/pollution.js` (D25).
+### 11.2 Forest absorption ✅ (2026-12-22, D42: 15 /min and 500 Wood per row)
+- `absorbed per minute = CAP × H ÷ (H + Wood harvested)`, with `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (rows found, 1 at the start). New `src/data/pollution.js` (D25).
 - Each tick: `pool += made`, then `pool −= min(pool, absorbed)`.
 
 **Acceptance:** with 0 Wood harvested the trees absorb at CAP; at H Wood, half; finding a row raises both.
