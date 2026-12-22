@@ -222,7 +222,7 @@ state.pollution = {
 ```
 - **Made** (tick step 5b, built): `pollutionSources(state)` lists each machine working now with its `pollution` (per minute, Factorio's units, in `items.js`) × machines; electric ones × their power speed, boilers × load (D41). The tick adds the total ÷ 1200 to `pool` and `made`. The Pollution screen shows the same list.
 - **Absorbed** (built, 11.2): `CAP × H ÷ (H + ores.Wood.harvested)` per minute (15 and 500 per row, D42), where `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (`src/data/pollution.js`). It halves at H Wood and never reaches 0; each new row adds forest. Each tick: `pool += made`, then `pool −= min(pool, absorbed)`.
-- **Evolution:** each increase (time 0.000004/s, pollution 0.0000009 per unit made, a destroyed nest 0.002) × (1 − evolution), as in Factorio.
+- **Evolution** (built, 11.3, D43; numbers in `src/data/enemies.js`): each tick, and each increase (time 0.000004/s, pollution 0.0000009 per unit made, a destroyed nest 0.002) × (1 − evolution), as in Factorio.
 - **Attacks:** when the pool reaches its threshold, the tutorial is over (`craft1`) and 60 s have passed since the last attack, the pool is spent on floor(pool ÷ 4) small biters (`src/data/enemies.js`), aimed at a site or patch, polluters first.
 - Saved through `mergeSaved`, so older saves start with an empty pool and no migration is needed.
 

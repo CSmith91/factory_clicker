@@ -1,12 +1,12 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { useScreenToggle } from '../hooks/useScreenToggle';
-import { pollutionSources, absorbingPerMinute, absorptionPerMinute, forestRows, forestHealth } from '../app/features/pollution/pollutionThunks';
+import { pollutionSources, absorbingPerMinute, absorptionPerMinute, forestRows, forestHealth, evolutionShares } from '../app/features/pollution/pollutionThunks';
 
 // Pollution (stage 11.1, D41): a top-bar button, always shown, with the rate made per minute.
 // It, or O, opens a screen like the Power screen: made, absorbed and the pool, then every
 // polluting machine. Per minute, Factorio's unit. Trees absorb from the pool (stage 11.2,
-// D42); evolution joins in 11.3.
+// D42). Evolution (stage 11.3, D43) as Factorio shows it: 4 decimals, and each source's share.
 
 const perMinute = (n) => `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })} /min`;
 const amount = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -25,13 +25,15 @@ const PollutionScreen = () => {
     const rows = useSelector(forestRows);
     const health = useSelector(forestHealth);
     const wood = useSelector(state => state.ores.Wood.harvested);
+    const evolution = useSelector(state => state.pollution.evolution);
+    const shares = useSelector(evolutionShares, (a, b) => a.time === b.time && a.pollution === b.pollution && a.nests === b.nests);
+    const pct = (n) => `${Math.round(n * 100)}%`;
     const rate = sources.reduce((total, s) => total + s.perMinute, 0);
 
     return (
         <>
             <button
                 ref={openButton}
-                className="lit-at-night"
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 title="Pollution (O)"
@@ -65,6 +67,12 @@ const PollutionScreen = () => {
                         <p aria-label="Forest">
                             {rows} {rows === 1 ? 'row' : 'rows'} of forest can absorb up to {perMinute(capacity)}:
                             {' '}{Math.round(health * 100)}% of full strength after {wood.toLocaleString()} Wood harvested.
+                        </p>
+
+                        <h3 className="power-heading">Evolution</h3>
+                        <p aria-label="Evolution">
+                            The enemy has evolved to {evolution.toFixed(4)} ({(evolution * 100).toFixed(2)}%).
+                            {' '}From time {pct(shares.time)}, pollution {pct(shares.pollution)}, nests destroyed {pct(shares.nests)}.
                         </p>
 
                         <h3 className="power-heading">Polluting now</h3>

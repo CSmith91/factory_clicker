@@ -7,6 +7,9 @@ import { createSlice } from '@reduxjs/toolkit';
 //          attacks will spend it (stage 11.4).
 //   made      all pollution ever made, for the Pollution screen (and evolution, 11.3)
 //   absorbed  all pollution the trees ever absorbed (stage 11.2)
+//   evolution 0 to 1, only rises (stage 11.3, D43): each increase × (1 − evolution), as in Factorio
+//   evolutionFrom  each source's UNsquashed total (time, pollution, nests), for the shares on
+//                  the screen (Factorio shows each source's percent of the unsquashed total)
 //
 // The rate per minute is not stored: pollutionSources() works it out from what
 // the machines are doing, so the screen and the tick always agree.
@@ -14,7 +17,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const pollutionSlice = createSlice({
     name: 'pollution',
-    initialState: { pool: 0, made: 0, absorbed: 0 },
+    initialState: { pool: 0, made: 0, absorbed: 0, evolution: 0, evolutionFrom: { time: 0, pollution: 0, nests: 0 } },
     reducers: {
         addPollution: (state, { payload: amount }) => {
             state.pool += amount;
@@ -26,8 +29,13 @@ const pollutionSlice = createSlice({
             state.pool -= taken;
             state.absorbed += taken;
         },
+        // source: 'time' | 'pollution' | 'nests'; amount: the unsquashed increase
+        raiseEvolution: (state, { payload: { source, amount } }) => {
+            state.evolution += amount * (1 - state.evolution);
+            state.evolutionFrom[source] += amount;
+        },
     },
 });
 
-export const { addPollution, absorbPollution } = pollutionSlice.actions;
+export const { addPollution, absorbPollution, raiseEvolution } = pollutionSlice.actions;
 export default pollutionSlice.reducer;

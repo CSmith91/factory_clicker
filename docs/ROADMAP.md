@@ -480,7 +480,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** with 0 Wood harvested the trees absorb at CAP; at H Wood, half; finding a row raises both.
 
-### 11.3 Evolution
+### 11.3 Evolution ✅ (2026-12-22, D43)
 - Saved; only rises. Each increase × (1 − evolution) (Factorio's squash). Sources: time 0.000004/s, pollution made 0.0000009 per unit, nests destroyed 0.002 (wired in 11.9).
 - Shown on the Pollution screen, with each source's share of the total.
 

@@ -9,8 +9,9 @@ import { changeInventory } from '../../inventory';
 import { serialize, mergeSaved } from '../../persistence';
 import { unlock } from '../ingredients/ingredientsSlice';
 import { chooseMachineType, chooseRecipe, addMachineToSite, loadSite } from '../sites/sitesThunks';
-import { pollutionSources, pollutionPerMinute, absorptionPerMinute, forestRows, TICKS_PER_MINUTE } from './pollutionThunks';
-import { addPollution } from './pollutionSlice';
+import { pollutionSources, pollutionPerMinute, absorptionPerMinute, forestRows, evolutionShares, TICKS_PER_MINUTE } from './pollutionThunks';
+import { EVOLUTION_PER_NEST } from '../../../data/enemies';
+import { addPollution, raiseEvolution } from './pollutionSlice';
 import PollutionScreen from '../../../Components/PollutionScreen';
 
 // A state with site 1 replaced by `site` (and anything else in `extra`)
@@ -64,7 +65,8 @@ test('drills on a patch pollute while mining', () => {
   expect(pollutionSources(state)).toEqual([{ where: 'Stone patch', machine: 'Burner Drill', count: 2, perMinute: 24 }]);
 });
 
-test('the tick: a working Stone Furnace makes 2 a minute, and the forest absorbs it', () => {
+// Site 1 as a real Stone Furnace site with 10 Iron Ore and 10 Wood loaded (32 s of smelting)
+const realFurnace = () => {
   const store = makeSite1Store();
   ['Stone Furnace', 'Iron Plate'].forEach(itemName => store.dispatch(unlock({ itemName })));
   changeInventory(store.dispatch, 'Stone Furnace', 1);
@@ -74,6 +76,11 @@ test('the tick: a working Stone Furnace makes 2 a minute, and the forest absorbs
   store.dispatch(chooseRecipe(1, 'Iron Plate'));
   store.dispatch(addMachineToSite(1));
   for (let i = 0; i < 10; i++) { store.dispatch(loadSite(1, 'Iron Ore')); store.dispatch(loadSite(1, 'Wood')); }
+  return store;
+};
+
+test('the tick: a working Stone Furnace makes 2 a minute, and the forest absorbs it', () => {
+  const store = realFurnace();
   store.dispatch(simulateTicks(TICKS_PER_MINUTE / 6));           // 10 s of smelting
   expect(store.getState().pollution.made).toBeCloseTo(2 / 6, 2);
   // 11.2: the forest (15/min) absorbs all of it, so nothing is left in the pool
@@ -85,12 +92,12 @@ test('the pool is saved; older saves start with none', () => {
   const store = makeStore();
   store.dispatch(addPollution(12.5));
   const saved = serialize(store.getState());
-  expect(saved.pollution).toEqual({ pool: 12.5, made: 12.5, absorbed: 0 });
+  expect(saved.pollution).toMatchObject({ pool: 12.5, made: 12.5, absorbed: 0 });
   const initial = rootReducer(undefined, { type: '@@test/init' });
   const { pollution, ...older } = saved;
-  expect(mergeSaved(initial, older).pollution).toEqual({ pool: 0, made: 0, absorbed: 0 });
+  expect(mergeSaved(initial, older).pollution).toEqual(initial.pollution);
   // An 11.1 save (no `absorbed`) gets the new field's default
-  expect(mergeSaved(initial, { ...saved, pollution: { pool: 3, made: 5 } }).pollution).toEqual({ pool: 3, made: 5, absorbed: 0 });
+  expect(mergeSaved(initial, { ...saved, pollution: { pool: 3, made: 5 } }).pollution).toEqual({ ...initial.pollution, pool: 3, made: 5 });
 });
 
 test('the Pollution screen shows the rate, the pool and each polluter', () => {
@@ -145,4 +152,44 @@ test('the screen: what the trees absorb and how strong the forest is', () => {
   fireEvent.click(screen.getByRole('button', { name: /^Pollution/ }));
   expect(screen.getByLabelText('Absorbed')).toHaveTextContent('7.5 /min');
   expect(screen.getByLabelText('Forest')).toHaveTextContent('1 row of forest can absorb up to 7.5 /min: 50% of full strength after 500 Wood harvested.');
+});
+
+// ---- Stage 11.3: evolution (D43: Factorio's factors, squashed) ----
+test('time alone: one game hour of an empty base is about 0.0143 (Factorio: 0.000004/s, squashed)', () => {
+  const store = makeStore();
+  store.dispatch(simulateTicks(TICKS_PER_MINUTE * 60));
+  const { evolution, evolutionFrom } = store.getState().pollution;
+  expect(evolutionFrom.time).toBeCloseTo(0.0144, 6);         // unsquashed: 3600 × 0.000004
+  expect(evolution).toBeCloseTo(1 - Math.exp(-0.0144), 5);   // squashed: a little less
+  expect(evolutionShares(store.getState())).toEqual({ time: 1, pollution: 0, nests: 0 });
+});
+
+test('pollution made raises it too, by 0.0000009 per unit, whether or not the trees absorb it', () => {
+  const store = realFurnace();
+  store.dispatch(simulateTicks(TICKS_PER_MINUTE / 6));         // 10 s: 1/3 made, all absorbed by the forest
+  const { evolutionFrom, pool, made } = store.getState().pollution;
+  expect(pool).toBe(0);
+  expect(evolutionFrom.pollution).toBeCloseTo(made * 0.0000009, 12);
+  expect(evolutionFrom.time).toBeCloseTo(10 * 0.000004, 12);
+  expect(evolutionShares(store.getState()).pollution).toBeCloseTo(made * 0.0000009 / (made * 0.0000009 + 0.00004), 6);
+});
+
+test('squashing: each increase is multiplied by (1 - evolution), so it never reaches 1', () => {
+  const store = makeStore();
+  store.dispatch(raiseEvolution({ source: 'nests', amount: 0.5 }));
+  store.dispatch(raiseEvolution({ source: 'nests', amount: 0.5 }));
+  expect(store.getState().pollution.evolution).toBe(0.75);    // 0.5, then 0.5 × (1 - 0.5)
+  for (let i = 0; i < 2000; i++) store.dispatch(raiseEvolution({ source: 'nests', amount: EVOLUTION_PER_NEST * 100 }));
+  expect(store.getState().pollution.evolution).toBeLessThan(1);
+  expect(store.getState().pollution.evolutionFrom.nests).toBeCloseTo(1 + 2000 * 0.2, 6);   // unsquashed total
+});
+
+test('the screen shows evolution with 4 decimals and each source\'s share', () => {
+  const store = makeStore();
+  store.dispatch(raiseEvolution({ source: 'time', amount: 0.003 }));
+  store.dispatch(raiseEvolution({ source: 'pollution', amount: 0.001 }));
+  render(<Provider store={store}><PollutionScreen /></Provider>);
+  fireEvent.click(screen.getByRole('button', { name: /^Pollution/ }));
+  expect(screen.getByLabelText('Evolution')).toHaveTextContent(
+    'The enemy has evolved to 0.0040 (0.40%). From time 75%, pollution 25%, nests destroyed 0%.');
 });
