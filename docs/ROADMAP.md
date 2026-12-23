@@ -494,7 +494,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** a polluting base gets an alert naming the target and size; no two waves within 60 s; none before Gears.
 
-### 11.5 Hardcore Metal Work
+### 11.5 Hardcore Metal Work ✅ (2026-12-23, D46: groups m1 Pistol, m2 Magazine, m4 Light Armor, p1 Repair Pack, i5 Iron Stick)
 - A pre-lab research: 20 Iron Plate, appears when **site 3 is cleared** (a new `siteCleared` condition). It unlocks Firearm Magazine, Iron Stick, Light Armor, Pistol and Repair Pack (Factorio recipes; D25 proposals).
 - These go in the Military craft tab.
 - Attacks may come before this research; the user accepted that (D40). Re-check at 11.6.

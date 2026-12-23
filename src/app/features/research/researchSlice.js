@@ -28,6 +28,7 @@ const initialState = {
   redScience: { isVisible: false, unlocked: false },
   labs: { isVisible: true, unlocked: false },
   storage3: { isVisible: false, unlocked: false },
+  metalwork1: { isVisible: false, unlocked: false },
   automation1: { isVisible: false, unlocked: false },
   steel: { isVisible: false, unlocked: false },
   military1: { isVisible: false, unlocked: false },

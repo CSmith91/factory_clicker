@@ -66,12 +66,17 @@ export const INGREDIENT_DEFS = {
     "Plastic":                { group: 'i3', cost: { "Coal": 1, "Petroleum": 20 },                                           multiplier: 2, isCraftable: false, craftTime: 1 },
     "Wire":                   { group: 'i5', cost: { "Copper Plate": 1 },                                                    multiplier: 2, isCraftable: true,  craftTime: 0.5 },
     "Gear":                   { group: 'i5', cost: { "Iron Plate": 2 },                                                                      isCraftable: true,  craftTime: 0.5 },
+    "Iron Stick":             { group: 'i5', cost: { "Iron Plate": 1 },                                                    multiplier: 2, isCraftable: true,  craftTime: 0.5 },
     "Electronic Circuit":     { group: 'i5', cost: { "Wire": 3, "Iron Plate": 1 },                                                           isCraftable: true,  craftTime: 0.5 },
     "Advanced Circuit":       { group: 'i5', cost: { "Wire": 4, "Electronic Circuit": 2, "Plastic": 2 },                                    isCraftable: true,  craftTime: 6 },
     // Science packs (Phase 9): labs take anything with isSciencePack
     "Red Science":            { group: 'i6', cost: { "Copper Plate": 1, "Gear": 1 },                                                        isCraftable: true,  craftTime: 5, isSciencePack: true },
     // Military
     "Radar":                  { group: 'm1', cost: { "Electronic Circuit": 5, "Gear": 5, "Iron Plate": 10 },                               isCraftable: true,  craftTime: 0.5 },
+    "Firearm Magazine":       { group: 'm2', cost: { "Iron Plate": 4 },                                                                      isCraftable: true,  craftTime: 1 },
+    "Pistol":                 { group: 'm1', cost: { "Copper Plate": 5, "Iron Plate": 5 },                                                  isCraftable: true,  craftTime: 5 },
+    "Light Armor":            { group: 'm4', cost: { "Iron Plate": 40 },                                                                     isCraftable: true,  craftTime: 3 },
+    "Repair Pack":            { group: 'p1', cost: { "Electronic Circuit": 2, "Gear": 2 },                                                   isCraftable: true,  craftTime: 0.5 },
     // Lanes
     "Belt Lane":         { group: 'l2', cost: { "Transport Belt": 50 },         isCraftable: true, craftTime: 10, isBelt: true, max: 4, beltOf: "Transport Belt" },
     "Fast Belt Lane":    { group: 'l2', cost: { "Fast Transport Belt": 50 },    isCraftable: true, craftTime: 20, isBelt: true, max: 4, beltOf: "Fast Transport Belt" },

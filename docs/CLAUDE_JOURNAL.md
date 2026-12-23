@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-23 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45). Next: 11.5 Hardcore Metal Work. |
-| **Branch** | `pollution` at `9178a56` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **354/354 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. Next: 11.6 health and damage. |
+| **Branch** | `pollution` at `e210374` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **359/359 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Forest absorption ×4 (D45). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits D45, then asks for **11.5** (Hardcore Metal Work): Factorio recipe check, then D25 proposals for the five items, the research and the `siteCleared` condition. |
+| **Uncommitted work** | Stage 11.5 (Hardcore Metal Work). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.5 (and maps the five item sprites, D29), then asks for **11.6** (health and damage): gate questions (attack length, 0 HP, does damage stop a site; re-check early attacks), then D25 proposals for Factorio's max health per entity. |
 
 ---
 
@@ -155,7 +155,7 @@ Still open, each asked at its stage:
 - ~~**11.1**~~ answered (D41).
 - ~~**11.2**~~ answered (D42).
 - ~~**11.4**~~ answered (D44).
-- **11.5:** confirm Factorio's recipes for the five items; sprite report (D29).
+- ~~**11.5**~~ answered (D46).
 - **11.6:** how long an attack lasts; what happens at 0 HP (lost, refunded, or disabled until repaired); does damage stop a site working? Re-check the early-attack risk: HMW appears only at site 3.
 - **11.7:** repair rate; manual or automatic.
 - **11.8:** how the player's weapons meet a wave; ammo use.
@@ -215,6 +215,7 @@ Still open, each asked at its stage:
 | D43 | 2026-12-22 | **Stage 11.3: evolution** (no gate questions; Factorio's rules, D40). New data file `src/data/enemies.js` (D25, three proposals accepted): `EVOLUTION_PER_SECOND` 0.000004, `EVOLUTION_PER_POLLUTION` 0.0000009 (per unit **made**, absorbed or not, as in Factorio), `EVOLUTION_PER_NEST` 0.002 (used from 11.9). Each increase × (1 − evolution). Shown with 4 decimals and each source's share of the unsquashed total. | User | Factorio's numbers keep the wiki's expectations true (an idle hour ≈ 0.014); the shares show the player why the enemy is evolving. |
 | D44 | 2026-12-22 | **Stage 11.4 answers** (amends D40's "the attack spends the pool"). **Wave size:** at most (sites **cleared**)² small biters, capped at **50** (1 → 1, 3 → 9, 8+ → 50). **Trigger:** only when the pool can buy a **full** wave (4 pollution per biter), so the threshold grows with the base (3 cleared → 36). **Pool:** the wave takes 4 per biter; the rest stays. Still never before Gears and at least 60 s apart. **Target:** a polluting site or patch, random, weighted by its pollution per minute. **No warning.** Data (D25, three proposals accepted, `src/data/enemies.js`): `ENEMY_DEFS['Small Biter']` (Factorio stats), `ATTACK_COOLDOWN_SECONDS` 60, `MAX_WAVE_BITERS` 50 with `maxWaveSize`. | User | Waves grow with the base rather than with neglect: a new player meets 1-biter waves, a big base 50. |
 | D45 | 2026-12-23 | **Forest 4× stronger** (amends D42): after playtesting 11.4, the user found attacks far too frequent. `ROW_ABSORB` **15 → 60 /min** per row (D25 accepted); `ROW_HALF` stays 500 Wood. An early row now absorbs up to 5 Burner Drills or 30 Stone Furnaces before the pool fills. | User | Attacks should be an occasional pressure, not a constant one; the forest is the dial the user chose. |
+| D46 | 2026-12-23 | **Stage 11.5: Hardcore Metal Work.** Factorio's recipes confirmed: Firearm Magazine (4 Iron Plate, 1 s), Iron Stick (1 Iron Plate → 2, 0.5 s), Light Armor (40 Iron Plate, 3 s), Pistol (5 Copper + 5 Iron Plate, 5 s), Repair Pack (2 Electronic Circuit + 2 Gear, 0.5 s; craftable only once Green Chips is done too). **Groups (user's):** Pistol `m1` (with Radar), Firearm Magazine `m2`, Light Armor `m4`, Repair Pack `p1` (alone, first row of Production), Iron Stick `i5` (with Gear). Research `metalwork1`: 20 Iron Plate, visible at `siteCleared: 3` (a new condition type). D25: seven proposals accepted (Pistol changed to m1, Light Armor to m4, Repair Pack to p1). | User | Factorio's recipes, laid out in Factorio-style craft rows; arms come as the first row is finished. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -241,6 +242,30 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-23: Stage 11.5: Hardcore Metal Work (D46)
+**Intent.** User committed D45 (`e210374`) and asked for 11.5.
+**Asked** (pop-up):
+- Factorio's recipes: **confirmed**.
+- The Repair Pack needs circuits: **keep Factorio's** (it is craftable once Green Chips is done too).
+- Craft tabs: Military tab plus Intermediates.
+
+**D25 proposals** (one pop-up each; each item paired with its `ingredientsSlice` line):
+1. Iron Stick `i5`: **accepted**
+2. Firearm Magazine `m2`: **accepted**
+3. Pistol: **changed to `m1`** ("pistol is m1 group")
+4. Light Armor: **changed to `m4`**
+5. Repair Pack: **changed to `p1`**, "the only item to go in this group"
+6. `metalwork1` research (20 Iron Plate; Claude's placeholder description) and its `researchSlice` line: **accepted**
+7. A `siteCleared` line in the `research.js` header: **accepted**
+
+**Outcome.**
+- `researchThunks.js`: the `siteCleared` condition.
+- `Inventory.jsx`: Production tab gains `p1`; Military tab gains `m2` and `m4`. `m1` now also shows with HMW (not only Radar), so the Pistol isn't hidden. `m2`, `m4` and `p1` show with HMW.
+- **Tests:** new `metalwork.test.js` (5: the data, appears at site 3, 20 Iron Plate unlocks the five, craft tabs, 1 Iron Stick craft → 2); research golden table updated. **359/359 pass**; lint clean.
+- **Screenshot checked:** the Military tab shows Pistol, Firearm Magazine and Light Armor with costs. All five use the placeholder icon (D29 report given to the user; the user has matching files in `unsorted-images/`).
+
+> **Why this is good practice:** the user's corrections (m1, m4, p1) came through the proposal pop-ups, not after the fact. That is the D25 protocol working as meant: the data stays the user's, and Claude only wires it up.
 
 ### 2026-12-23: Forest absorption ×4 (D45)
 **Intent.** User committed 11.4 (`9178a56`): "attacks are way too frequent... make forest absorption rate quadruply stronger."

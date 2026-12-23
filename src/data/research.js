@@ -17,6 +17,7 @@
 // Condition types: { harvestedAtLeast: ['Wood', 20] }      ores[...].harvested >= n
 //                  { patchSizeAtMost: ['Stone', 119988] }  the patch has shrunk to n or less (here: 12 mined)
 //                  { countAtLeast: ['Stone Furnace', 1] }  you own at least n
+//                  { siteCleared: 3 }                      site 3's trees are cleared (Phase 11)
 //
 // Lab (pack) researches, Phase 9 (D32). Researched by labs, one unit at a
 // time per lab; one active research, chosen on the Research screen.
@@ -93,6 +94,10 @@ export const RESEARCH_DEFS = {
     inserters2: { cost: { "Copper Ore": 30 }, title: 'Electric Inserters', desc: 'The standard inserter. You will grow to love them.',
                effects: [{ unlock: 'Inserter' }],   // Q8.5 (2026-12-16); pole1 also reveals it
                visibleWhen: [{ placedAtLeast: ['Burner Inserter', 1, 'site'] }] },
+    metalwork1: { cost: { "Iron Plate": 20 }, title: 'Hardcore Metal Work',
+        desc: 'Something is out there. Best be ready for it: guns, ammo, armour and something to patch things up.',
+        effects: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armor' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],
+        visibleWhen: [{ siteCleared: 3 }] },   // Phase 11 (D40): site 3's trees cleared
     radar: { cost: { "Electronic Circuit": 50 }, title: 'Radar',
                desc: 'Scan the world beyond your base - such that it may become yours. Hopefully there\'s nothing else out there...',
                effects: [{ unlock: 'Radar' }],     // also opens the Expansion screen (stage 8.9)

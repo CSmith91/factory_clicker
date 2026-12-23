@@ -87,6 +87,8 @@ const CONDITIONS = {
         (state.ores[name]?.count || 0) >= getStorageLimit(state.storage, name)),
     // Stage 9.3 (D33): a site has been set to Lab
     labSitePlaced:    (state) => state.sites.list.some(site => site.purpose === 'lab'),
+    // Stage 11.5 (D40): site n's trees are cleared (it is empty or in use)
+    siteCleared:      (state, n) => state.sites.list.some(site => site.id === n && site.status !== 'blocked'),
     // Another research is done, e.g. { researched: 'lanes1' }
     researched:       (state, key) => Boolean(state.unlockables[key]?.unlocked),
 };
