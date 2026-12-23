@@ -84,7 +84,7 @@ test('the tick: a working Stone Furnace makes 2 a minute, and the forest absorbs
   const store = realFurnace();
   store.dispatch(simulateTicks(TICKS_PER_MINUTE / 6));           // 10 s of smelting
   expect(store.getState().pollution.made).toBeCloseTo(2 / 6, 2);
-  // 11.2: the forest (15/min) absorbs all of it, so nothing is left in the pool
+  // 11.2: the forest (60/min, D45) absorbs all of it, so nothing is left in the pool
   expect(store.getState().pollution.pool).toBe(0);
   expect(store.getState().pollution.absorbed).toBeCloseTo(store.getState().pollution.made, 10);
 });
@@ -112,7 +112,7 @@ test('the Pollution screen shows the rate, the pool and each polluter', () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-// ---- Stage 11.2: forest absorption (D42: 15 /min per row, halves at 500 Wood per row) ----
+// ---- Stage 11.2: forest absorption (D42: halves at 500 Wood per row; D45: 60 /min per row) ----
 const forestState = ({ rows = 1, wood = 0, pool = 0 } = {}) => {
   const initial = rootReducer(undefined, { type: '@@test/init' });
   const list = Array.from({ length: rows * 3 }, (_, i) => ({ ...initial.sites.list[0], id: i + 1 }));
@@ -125,34 +125,34 @@ const forestState = ({ rows = 1, wood = 0, pool = 0 } = {}) => {
 };
 
 test('the forest curve: full at 0 Wood, half at 500, a quarter at 1500, never 0', () => {
-  expect(absorptionPerMinute(forestState())).toBe(15);
-  expect(absorptionPerMinute(forestState({ wood: 500 }))).toBe(7.5);
-  expect(absorptionPerMinute(forestState({ wood: 1500 }))).toBe(3.75);
+  expect(absorptionPerMinute(forestState())).toBe(60);
+  expect(absorptionPerMinute(forestState({ wood: 500 }))).toBe(30);
+  expect(absorptionPerMinute(forestState({ wood: 1500 }))).toBe(15);
   expect(absorptionPerMinute(forestState({ wood: 1e9 }))).toBeGreaterThan(0);
 });
 
 test('each row found adds forest: double the capacity and the half-point', () => {
   expect(forestRows(forestState({ rows: 2 }))).toBe(2);
-  expect(absorptionPerMinute(forestState({ rows: 2 }))).toBe(30);
-  expect(absorptionPerMinute(forestState({ rows: 2, wood: 1000 }))).toBe(15);   // half, at 2 × 500
+  expect(absorptionPerMinute(forestState({ rows: 2 }))).toBe(120);
+  expect(absorptionPerMinute(forestState({ rows: 2, wood: 1000 }))).toBe(60);   // half, at 2 × 500
 });
 
 test('the trees empty the pool at their rate, never below 0', () => {
-  const store = makeStore(forestState({ pool: 1 }));
-  store.dispatch(simulateTicks(TICKS_PER_MINUTE / 60));                   // 1 s: 15/min = 0.25
-  expect(store.getState().pollution.pool).toBeCloseTo(0.75, 6);
-  expect(store.getState().pollution.absorbed).toBeCloseTo(0.25, 6);
+  const store = makeStore(forestState({ pool: 4 }));
+  store.dispatch(simulateTicks(TICKS_PER_MINUTE / 60));                   // 1 s: 60/min = 1
+  expect(store.getState().pollution.pool).toBeCloseTo(3, 6);
+  expect(store.getState().pollution.absorbed).toBeCloseTo(1, 6);
   store.dispatch(simulateTicks(TICKS_PER_MINUTE / 6));                    // 10 s more: empty
   expect(store.getState().pollution.pool).toBe(0);
-  expect(store.getState().pollution.absorbed).toBeCloseTo(1, 6);
+  expect(store.getState().pollution.absorbed).toBeCloseTo(4, 6);
 });
 
 test('the screen: what the trees absorb and how strong the forest is', () => {
   const store = makeStore(forestState({ wood: 500, pool: 3 }));
   render(<Provider store={store}><PollutionScreen /></Provider>);
   fireEvent.click(screen.getByRole('button', { name: /^Pollution/ }));
-  expect(screen.getByLabelText('Absorbed')).toHaveTextContent('7.5 /min');
-  expect(screen.getByLabelText('Forest')).toHaveTextContent('1 row of forest can absorb up to 7.5 /min: 50% of full strength after 500 Wood harvested.');
+  expect(screen.getByLabelText('Absorbed')).toHaveTextContent('30 /min');
+  expect(screen.getByLabelText('Forest')).toHaveTextContent('1 row of forest can absorb up to 30 /min: 50% of full strength after 500 Wood harvested.');
 });
 
 // ---- Stage 11.3: evolution (D43: Factorio's factors, squashed) ----

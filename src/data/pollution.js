@@ -6,7 +6,9 @@
 
 // Pollution one row of forest absorbs per
 // minute, before any Wood is harvested.
-export const ROW_ABSORB = 15;
+// (D45: 4× the Factorio-like 15, as attacks
+// came too often.)
+export const ROW_ABSORB = 60;
 
 // Wood harvested that halves one row's
 // absorption (quarter at 3×, never 0).
