@@ -111,16 +111,16 @@ export const RESEARCH_DEFS = {
                effects: [{ laneCap: 2 }],               // every lane type: 8 -> 16
                visibleWhen: [{ researched: 'lanes1' }, { laneCapReached: true }] },
     // lanes3 (100 Concrete, 16 -> 32) waits for Concrete (earmarked, Q8.16d)
+    storage3: { cost: { Steel: 128 }, title: 'Steel Chests',
+               desc: 'Store vastly more ores and ingredients both at source and in your inventory.',
+               effects: [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000 and 1,000 -> 10,000
+               visibleWhen: [{ oreAtStorageCap: true }] },   // any ore in the inventory at its cap
     redScience: { cost: { "Copper Plate": 20, "Brick": 20 }, title: 'Red Science', desc: 'The first of a beautiful colourful bottle of magic science juice.',
             effects: [{ unlock: 'Red Science' }],
             visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
     labs: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
                effects: [{ unlock: 'Lab' }] },   // unlocks labs as an ingredient (machine) and also the site
-    storage3: { cost: { Steel: 128 }, title: 'Steel Chests',
-        desc: 'Store vastly more ores and ingredients both at source and in your inventory.',
-        effects: [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000 and 1,000 -> 10,000
-        visibleWhen: [{ oreAtStorageCap: true }] },   // any ore in the inventory at its cap
-    // conventional Factorio research tree below
+   // conventional Factorio research tree below
     automation1: { title: 'Automation',
         desc: 'This is it. The end of the beginning. Machines that can craft anything you can craft. And more.',
         units: 10, unitCost: { "Red Science": 1 }, unitTime: 10,
