@@ -221,8 +221,8 @@ const FurnaceSite = ({ site }) => {
             <Stepper
                 minusLabel={`Remove ${type}`}
                 plusLabel={`Add ${type}`}
-                onMinus={() => dispatch(removeMachineFromSite(site.id))}
-                onPlus={() => dispatch(addMachineToSite(site.id))}
+                minusAction={() => removeMachineFromSite(site.id)}
+                plusAction={() => addMachineToSite(site.id)}
                 minusMark={mark(`${at}:minus`)}
                 plusMark={mark(`${at}:plus`)}
             >
@@ -241,14 +241,14 @@ const FurnaceSite = ({ site }) => {
                 <div className="panel-section">
                     {input && (
                         <SlotRow item={input.name} amount={site.input} limit={limit}
-                            onAdd={() => dispatch(loadSite(site.id, input.name))}
+                            addAction={() => loadSite(site.id, input.name)}
                             addMark={mark(`${at}:add:${input.name}`)} />
                     )}
                     {isBurner(type) && unlockedFuels.map(fuelName => {
                         const occupant = loadedFuel(site.fuel);
                         return (
                             <SlotRow key={fuelName} item={fuelName} amount={showAmount(site.fuel[fuelName])} limit={limit}
-                                onAdd={() => dispatch(loadSite(site.id, fuelName))}
+                                addAction={() => loadSite(site.id, fuelName)}
                                 addMark={mark(`${at}:add:${fuelName}`)}
                                 // single fuel slot (D21): another fuel waits until this one burns out
                                 disabled={Boolean(occupant) && occupant !== fuelName}
@@ -306,8 +306,8 @@ const AssemblerSite = ({ site }) => {
             <Stepper
                 minusLabel={`Remove ${type}`}
                 plusLabel={`Add ${type}`}
-                onMinus={() => dispatch(removeMachineFromSite(site.id))}
-                onPlus={() => dispatch(addMachineToSite(site.id))}
+                minusAction={() => removeMachineFromSite(site.id)}
+                plusAction={() => addMachineToSite(site.id)}
             >
                 {site.machines} / {cap} <span className="muted">({idle} idle)</span>
             </Stepper>
@@ -324,7 +324,7 @@ const AssemblerSite = ({ site }) => {
                     <p className="panel-label">Ingredients</p>
                     {Object.keys(recipeCost(site.recipeId)).map(item => (
                         <SlotRow key={item} item={item} amount={loaded[item] || 0} limit={slotLimit(site, item)}
-                            onAdd={() => dispatch(loadSite(site.id, item))} />
+                            addAction={() => loadSite(site.id, item)} />
                     ))}
                 </div>
             )}
@@ -377,8 +377,8 @@ const LabSite = ({ site }) => {
             <Stepper
                 minusLabel={`Remove ${LAB}`}
                 plusLabel={`Add ${LAB}`}
-                onMinus={() => dispatch(removeMachineFromSite(site.id))}
-                onPlus={() => dispatch(addMachineToSite(site.id))}
+                minusAction={() => removeMachineFromSite(site.id)}
+                plusAction={() => addMachineToSite(site.id)}
             >
                 {site.machines} / {cap} <span className="muted">({idle} idle)</span>
             </Stepper>
@@ -387,7 +387,7 @@ const LabSite = ({ site }) => {
                 <p className="panel-label">Science packs</p>
                 {packs.map(name => (
                     <SlotRow key={name} item={name} amount={loaded[name] || 0} limit={limit}
-                        onAdd={() => dispatch(loadSite(site.id, name))} />
+                        addAction={() => loadSite(site.id, name)} />
                 ))}
             </div>
 
@@ -447,8 +447,8 @@ const PowerSite = ({ site }) => {
             <Stepper
                 minusLabel={`Remove ${POWER_BOILER}`}
                 plusLabel={`Add ${POWER_BOILER}`}
-                onMinus={() => dispatch(removeMachineFromSite(site.id))}
-                onPlus={() => dispatch(addMachineToSite(site.id))}
+                minusAction={() => removeMachineFromSite(site.id)}
+                plusAction={() => addMachineToSite(site.id)}
             >
                 {site.machines} / {cap} <span className="muted">({idleBoilers} idle)</span>
             </Stepper>
@@ -458,7 +458,7 @@ const PowerSite = ({ site }) => {
                 <p className="panel-label">Boiler fuel</p>
                 {unlockedFuels.map(fuelName => (
                     <SlotRow key={fuelName} item={fuelName} amount={showAmount(site.fuel[fuelName])} limit={limit}
-                        onAdd={() => dispatch(loadSite(site.id, fuelName))}
+                        addAction={() => loadSite(site.id, fuelName)}
                         // single fuel slot (D21): another fuel waits until this one burns out
                         disabled={Boolean(occupant) && occupant !== fuelName}
                         disabledTitle={occupant ? slotTakenAlert(occupant) : undefined} />
@@ -475,8 +475,8 @@ const PowerSite = ({ site }) => {
                         <Stepper
                             minusLabel={`Remove ${PIPE_LANE}`}
                             plusLabel={`Add ${PIPE_LANE}`}
-                            onMinus={() => dispatch(detachPipeLane(site.id))}
-                            onPlus={() => dispatch(attachPipeLane(site.id))}
+                            minusAction={() => detachPipeLane(site.id)}
+                            plusAction={() => attachPipeLane(site.id)}
                         >
                             {pipeLanes} / {pipeLanesNeeded} <span className="muted">({idlePipeLanes} idle)</span>
                         </Stepper>
@@ -493,8 +493,8 @@ const PowerSite = ({ site }) => {
             <Stepper
                 minusLabel={`Remove ${POWER_ENGINE}`}
                 plusLabel={`Add ${POWER_ENGINE}`}
-                onMinus={() => dispatch(removeEngineFromSite(site.id))}
-                onPlus={() => dispatch(addEngineToSite(site.id))}
+                minusAction={() => removeEngineFromSite(site.id)}
+                plusAction={() => addEngineToSite(site.id)}
             >
                 {engines} / {cap} <span className="muted">({idleEngines} idle)</span>
             </Stepper>

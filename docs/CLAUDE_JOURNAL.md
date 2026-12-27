@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-27 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **step A Settings** done. Next: step B bulk add. |
-| **Branch** | `pollution` at `3cb1de3` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **363/363 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **step A Settings** and **step B bulk add** done. Next: step C player kit. |
+| **Branch** | `pollution` at `3f1ed2c` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **373/373 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.5+ step A (Settings button). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits step A, then asks for **step B** (bulk add): two D25 proposals (`bulkManualAdd1` in `research.js`, its `researchSlice` line), then the bulk buttons. Steps C (player kit, six proposals) and D (Shoot Trees) follow; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
+| **Uncommitted work** | Stage 11.5+ step B (bulk add). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits step B, then asks for **step C** (player kit: six D25 proposals, the `player` slice, Weapons, Tools & Repairs; the ammo slot uses the bulk buttons). Step D (Shoot Trees) follows; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
 
 ---
 
@@ -243,6 +243,32 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-27: Stage 11.5+ step B: bulk add (D47)
+**Intent.** The user committed step A (`3f1ed2c`) and asked for step B. D25 proposals (one per pop-up): the `bulkManualAdd1` entry in `research.js`, its `researchSlice` line, and a header line for the new `bulkAdd` effect. Then code:
+- every add/remove thunk returns whether it worked and takes `{ quiet }`;
+- `repeatAction` does what it can (1..N), and if it can do none it acts exactly like the single button;
+- `Stepper` and `SlotRow` grow `[−N]`/`[+N]` buttons, shown once researched and switched on in Settings.
+
+Files: `research.js`, `researchSlice.js` (by proposal), `researchThunks.js`, the sites/inserters/attachments/drills/pumps thunks, `machines/common.js`, `MachineControls.jsx`, the panels that use it, `SettingsMenu.jsx`, `App.js`, tests.
+
+**D25 proposals** (one pop-up each):
+1. `bulkManualAdd1` in `research.js` after `metalwork1` (20 Inserter; title "Bulk Handling" and description are Claude's placeholders; `effects: [{ bulkAdd: 5 }]`; `visibleWhen: [{ countAtLeast: ['Firearm Magazine', 1] }]`): **accepted**
+2. its `researchSlice` line: **accepted**
+3. a `{ bulkAdd: 5 }` line in the `research.js` header: **accepted**
+
+**Outcome.**
+- **Change from the plan (simpler):** no thunk was edited. New `app/repeatAction.js`: `repeatAction(makeAction, n)` runs the action with a watching `dispatch`. Any action other than `addAlert` means the try worked; the first try passes its alert through (so "can't do even one" is exactly the single button), later tries drop theirs. This holds because every add/remove thunk checks first and dispatches only its alert when refused (checked: sites, labs, assemblers, inserters, Belt/Pipe/Pole Lanes, drills, pumps). Nested thunks (`loadSite` → `loadLab`) run through the same watcher.
+- `selectBulkAmounts` (same file): the `bulkAdd` amounts of researched entries, smallest first. `applyEffect` accepts `bulkAdd` as a no-op (nothing to store).
+- `BulkContext.js`: `useBulkAmount()` returns the amount, or null before the research or when switched off. `App.js` provides the setters too.
+- `MachineControls.jsx`: `Stepper` takes `minusAction`/`plusAction`, `SlotRow` takes `addAction` (functions returning the thunk); they dispatch once for `[−]`/`[+]` and through `repeatAction` for `[−5]`/`[+5]` (aria-label "… (5 at once)"). The old `onMinus`/`onPlus`/`onAdd` props still work for controls with no bulk (the Power screen's test load).
+- Callers switched: `Site.jsx` (machines, engines, Pipe Lanes, input/fuel/pack/ingredient slots), `Inserters.jsx`, `BeltConnection.jsx`, `PowerConnection.jsx`, `PatchDrills.jsx` (drills and fuel), `PatchPumps.jsx`.
+- `SettingsMenu.jsx`: a "Bulk change" section once researched: an Amount dropdown (only 5) and a "Bulk buttons: shown/hidden" switch.
+- `App.css`: bulk buttons are the same 24px square as the singles (11px text, orange outline), and a stepper with them uses a 3px gap. The first try (wider buttons) squeezed the blocked site tiles so "Clear trees" wrapped; fixed.
+- **Tests:** new `app/bulk.test.js` (10): +5 with 3 idle places 3 quietly; can't do one = the same single alert and state as +; stops at the site cap; −5 removes what is there; slot +5 limited by stock and by the slot; the research appears at 1 magazine and gives [5]; buttons hidden before the research, then work; Settings lists 5 and hides them (the single + stays); no Settings section before. Research golden tables updated. **373/373 pass**; lint clean.
+- **Screenshots checked:** a furnace site shows `[−5] [−] 1 / 10 (6 idle) [+] [+5]`, slot rows `[+] [+5]`, the Burner Inserter row with ±5; the Settings panel shows Bulk change → Amount 5, Bulk buttons: shown.
+
+> **Why this is good practice:** the bulk button reuses the single button's own action, so it can never do something the single button would refuse; the rules live in one place. Returning success from each action is what lets the loop stop the moment one try fails, instead of guessing in advance how many will fit.
 
 ### 2026-12-27: Stage 11.5+ step A: Settings button (D47)
 **Intent.** The user committed 11.5 (`a20c19e`), reordered research cards (`c12e02d`) and mapped the five sprites (`3cb1de3`). They proposed Settings, bulk add, a player kit and Shoot Trees before 11.6. Pop-up answers are logged as D47; the plan has four steps (A Settings, B bulk add, C player kit, D Shoot Trees), and the user commits each.

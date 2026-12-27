@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
 import {
     INSERTER_TYPES, inserterGroup, inserterStatus, addInserter, removeInserter,
@@ -23,7 +23,6 @@ const Inserters = ({ loc }) => {
 };
 
 const InserterRow = ({ loc, type }) => {
-    const dispatch = useDispatch();
     const g = useSelector(state => inserterGroup(state, loc, type));
     const idle = useSelector(state => state.ingredients[type]?.idleCount || 0);
     const status = useSelector(state => inserterStatus(state, loc, type));
@@ -37,8 +36,8 @@ const InserterRow = ({ loc, type }) => {
             <Stepper
                 minusLabel={`Remove ${type} from ${loc}`}
                 plusLabel={`Add ${type} to ${loc}`}
-                onMinus={() => dispatch(removeInserter(loc, type))}
-                onPlus={() => dispatch(addInserter(loc, type))}
+                minusAction={() => removeInserter(loc, type)}
+                plusAction={() => addInserter(loc, type)}
             >
                 {g.count} <span className="muted">({idle} idle)</span>
             </Stepper>

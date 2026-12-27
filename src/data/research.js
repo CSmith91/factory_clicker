@@ -14,6 +14,7 @@
 //                 { unlockTool: 'Hammer' }
 //                 { addStorage: { Ores: 20 } }             raise storage caps
 //                 { mineTime: { Wood: 0.5 } }              multiply hand-mining time (a modifier in state, note N5.1)
+//                 { bulkAdd: 5 }                           a bulk amount for the [-N]/[+N] buttons (D47)
 // Condition types: { harvestedAtLeast: ['Wood', 20] }      ores[...].harvested >= n
 //                  { patchSizeAtMost: ['Stone', 119988] }  the patch has shrunk to n or less (here: 12 mined)
 //                  { countAtLeast: ['Stone Furnace', 1] }  you own at least n
@@ -98,6 +99,10 @@ export const RESEARCH_DEFS = {
         desc: 'Something is out there. Best be ready for it: guns, ammo, armour and something to patch things up.',
         effects: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armor' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],
         visibleWhen: [{ siteCleared: 3 }] },   // Phase 11 (D40): site 3's trees cleared
+    bulkManualAdd1: { cost: { "Inserter": 20 }, title: 'Bulk Handling',
+        desc: 'Why move one when you can move five? Adds +5 and -5 buttons beside every + and -.',
+        effects: [{ bulkAdd: 5 }],      // D47: +5/-5 buttons; Settings shows/hides them
+        visibleWhen: [{ countAtLeast: ['Firearm Magazine', 1] }] },   // D47: own 1 magazine
     radar: { cost: { "Electronic Circuit": 50 }, title: 'Radar',
                desc: 'Scan the world beyond your base - such that it may become yours. Hopefully there\'s nothing else out there...',
                effects: [{ unlock: 'Radar' }],     // also opens the Expansion screen (stage 8.9)

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
 import { Stepper } from './MachineControls';
 import { attachPoleLane, detachPoleLane, attachedCount, POLE_LANE_ITEM } from '../app/features/attachments/attachmentsThunks';
@@ -10,7 +10,6 @@ import { selectPoleLanesNeeded } from '../app/selectors';
 // Shown once Pole Lanes are unlocked (or one is attached). Electric machines here only
 // run while it is connected; the note says so when they are waiting.
 const PowerConnection = ({ loc }) => {
-    const dispatch = useDispatch();
     const attached = useSelector(state => attachedCount(state, loc, POLE_LANE_ITEM));
     const needed = useSelector(state => selectPoleLanesNeeded(state, loc));
     const idle = useSelector(state => state.ingredients[POLE_LANE_ITEM]?.idleCount || 0);
@@ -32,8 +31,8 @@ const PowerConnection = ({ loc }) => {
                 <Stepper
                     minusLabel={`Remove ${POLE_LANE_ITEM} from ${loc}`}
                     plusLabel={`Add ${POLE_LANE_ITEM} to ${loc}`}
-                    onMinus={() => dispatch(detachPoleLane(loc))}
-                    onPlus={() => dispatch(attachPoleLane(loc))}
+                    minusAction={() => detachPoleLane(loc)}
+                    plusAction={() => attachPoleLane(loc)}
                 >
                     {attached} / {needed} <span className="muted">({idle} idle)</span>
                 </Stepper>

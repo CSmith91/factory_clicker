@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
 import { pumpTypesFor, pumpCount, pumpRate, addPump, removePump } from '../app/features/pumps/pumpsThunks';
 import { Stepper } from './MachineControls';
@@ -20,7 +20,6 @@ const PatchPumps = ({ fluid }) => {
 };
 
 const PumpRow = ({ fluid, type }) => {
-    const dispatch = useDispatch();
     const placed = useSelector(state => pumpCount(state, fluid, type));
     const idle = useSelector(state => state.ingredients[type]?.idleCount || 0);
 
@@ -32,8 +31,8 @@ const PumpRow = ({ fluid, type }) => {
             <Stepper
                 minusLabel={`Remove ${type} from ${fluid}`}
                 plusLabel={`Add ${type} to ${fluid}`}
-                onMinus={() => dispatch(removePump(fluid, type))}
-                onPlus={() => dispatch(addPump(fluid, type))}
+                minusAction={() => removePump(fluid, type)}
+                plusAction={() => addPump(fluid, type)}
             >
                 {placed} <span className="muted">({idle} idle)</span>
             </Stepper>

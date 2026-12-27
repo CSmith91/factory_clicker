@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
 import Inserters from './Inserters';
 import {
@@ -30,7 +30,6 @@ const PatchDrills = ({ ore }) => {
 };
 
 const DrillRow = ({ ore, type }) => {
-    const dispatch = useDispatch();
     const g = useSelector(state => drillGroup(state, ore, type));
     const idle = useSelector(state => state.ingredients[type]?.idleCount || 0);
     const glow = useSelector(state => drillStatus(state, ore, type));
@@ -47,8 +46,8 @@ const DrillRow = ({ ore, type }) => {
                 <Stepper
                     minusLabel={`Remove ${type} from ${ore}`}
                     plusLabel={`Add ${type} to ${ore}`}
-                    onMinus={() => dispatch(removeDrill(ore, type))}
-                    onPlus={() => dispatch(addDrill(ore, type))}
+                    minusAction={() => removeDrill(ore, type)}
+                    plusAction={() => addDrill(ore, type)}
                 >
                     {g.machines} <span className="muted">({idle} idle)</span>
                 </Stepper>
@@ -57,7 +56,7 @@ const DrillRow = ({ ore, type }) => {
                 const occupant = loadedFuel(g.fuel);
                 return (
                     <SlotRow key={fuelName} item={fuelName} amount={showAmount(g.fuel[fuelName])} limit={limit}
-                        onAdd={() => dispatch(loadDrill(ore, type, fuelName))}
+                        addAction={() => loadDrill(ore, type, fuelName)}
                         // single fuel slot (D21): another fuel waits until this one burns out
                         disabled={Boolean(occupant) && occupant !== fuelName}
                         disabledTitle={occupant ? slotTakenAlert(occupant) : undefined} />

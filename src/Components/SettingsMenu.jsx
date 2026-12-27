@@ -1,5 +1,34 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { SofterNightsToggle } from './Night';
+import { useBulk } from './BulkContext';
+import { selectBulkAmounts } from '../app/repeatAction';
+
+const sameList = (a, b) => a.join() === b.join();
+
+// Bulk change (D47): shown once Bulk Handling is researched. The dropdown lists every bulk
+// amount researched (only 5 for now); the switch shows or hides the [−N] / [+N] buttons.
+const BulkSettings = () => {
+    const { amount, show, setAmount, setShow } = useBulk();
+    const amounts = useSelector(selectBulkAmounts, sameList);
+    if (amounts.length === 0) return null;
+    const chosen = amounts.includes(amount) ? amount : amounts[amounts.length - 1];
+    return (
+        <>
+            <p className="panel-label">Bulk change</p>
+            <label className="settings-row">
+                Amount
+                <select value={chosen} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Bulk amount">
+                    {amounts.map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+            </label>
+            <button className={`softer-nights ${show ? 'on' : ''}`} aria-pressed={show}
+                title="Show or hide the bulk buttons beside every + and −" onClick={() => setShow(!show)}>
+                Bulk buttons: {show ? 'shown' : 'hidden'}
+            </button>
+        </>
+    );
+};
 
 // Settings (stage 11.5+, D47): a top-bar button with a small dropdown for choices about how
 // you play, not what you play. Softer nights lives here; the bulk add choices join it once
@@ -39,6 +68,7 @@ const SettingsMenu = ({ softerNights, setSofterNights, children }) => {
                 <div className="settings-panel" role="dialog" aria-label="Settings">
                     <p className="panel-label">Night</p>
                     <SofterNightsToggle softer={softerNights} setSofter={setSofterNights} />
+                    <BulkSettings />
                     {children}
                 </div>
             )}

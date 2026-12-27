@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
 import { Stepper } from './MachineControls';
 import {
@@ -14,7 +14,6 @@ const perSecond = (n) => `${Number(n.toFixed(3))}/s`;
 // carry its bank to the inventory. Lanes stack, so each one adds its belt's speed.
 // One row per Belt Lane type that is unlocked (or already attached here).
 const BeltConnection = ({ loc }) => {
-    const dispatch = useDispatch();
     const types = useSelector(state => BELT_TYPES.filter(type =>
         state.ingredients[type]?.unlocked || (state.attachments[loc]?.[type] || 0) > 0), sameList);
     const allowed = useSelector(state => beltTarget(state, loc));
@@ -45,8 +44,8 @@ const BeltConnection = ({ loc }) => {
                     <Stepper
                         minusLabel={`Remove ${type} from ${loc}`}
                         plusLabel={`Add ${type} to ${loc}`}
-                        onMinus={() => dispatch(detachBeltLane(loc, type))}
-                        onPlus={() => dispatch(attachBeltLane(loc, type))}
+                        minusAction={() => detachBeltLane(loc, type)}
+                        plusAction={() => attachBeltLane(loc, type)}
                     >
                         {counts[i]} <span className="muted">({idle[i]} idle)</span>
                     </Stepper>

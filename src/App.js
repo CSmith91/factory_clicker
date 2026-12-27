@@ -48,9 +48,10 @@ function App() {
     // "Softer nights" (stage 8.10, Q8.17d): held here so the toggle and the night overlay share it
     const [softerNights, setSofterNights] = useUiPref(SOFTER_NIGHTS_PREF, false);
     // Bulk add/remove (stage 11.5+, D47): per-browser choices, offered in Settings once researched
-    const [bulkAmount] = useUiPref(BULK_AMOUNT_PREF, 5);
-    const [showBulk] = useUiPref(SHOW_BULK_PREF, true);
-    const bulk = React.useMemo(() => ({ amount: bulkAmount, show: showBulk }), [bulkAmount, showBulk]);
+    const [bulkAmount, setBulkAmount] = useUiPref(BULK_AMOUNT_PREF, 5);
+    const [showBulk, setShowBulk] = useUiPref(SHOW_BULK_PREF, true);
+    const bulk = React.useMemo(() => ({ amount: bulkAmount, show: showBulk, setAmount: setBulkAmount, setShow: setShowBulk }),
+        [bulkAmount, showBulk, setBulkAmount, setShowBulk]);
 
     return (
         <BulkContext.Provider value={bulk}>

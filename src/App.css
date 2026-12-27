@@ -1480,3 +1480,22 @@ button:not(:disabled):hover {
 .settings-panel .panel-label {
   margin: 0;
 }
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* Bulk buttons (D47): beside the single [−] / [+], the same 24px square so the steppers stay
+   as compact as possible, with smaller text for "+5" and an accent outline so they read as
+   "more than one" at a glance. A stepper with them uses a tighter gap. */
+.icon-button.bulk-button {
+  font-size: 11px;
+  letter-spacing: -0.5px;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.stepper:has(.bulk-button) {
+  gap: 3px;
+}

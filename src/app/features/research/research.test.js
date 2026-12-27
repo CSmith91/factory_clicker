@@ -42,6 +42,7 @@ const OLD_VISIBILITY = {             // pre-redux/snippets.js
   // Stage 9.4 (user's design, D25): Steel Chests once an ore in the inventory is at its cap
   storage3:   { oreAtStorageCap: true },   // user's choice: the inventory cap alone
   metalwork1: { siteCleared: 3 },          // stage 11.5 (D46)
+  bulkManualAdd1: { countAtLeast: ['Firearm Magazine', 1] },   // stage 11.5+ (D47)
 };
 const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   furnace1:   [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }],
@@ -74,6 +75,7 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   labs:       [{ unlock: 'Lab' }],
   storage3:   [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000, 1,000 -> 10,000
   metalwork1: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armor' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],   // 11.5 (D46)
+  bulkManualAdd1: [{ bulkAdd: 5 }],   // 11.5+ (D47)
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {

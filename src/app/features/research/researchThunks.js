@@ -58,6 +58,8 @@ export const applyEffect = (dispatch, effect) => {
         dispatch(multiplyToolWear(effect.toolWear));   // stage 9.4 Steel Tools: { Hammer: 0.2 }
     } else if (effect.laneCap) {
         dispatch(multiplyStorage({ Lanes: effect.laneCap }));   // stage 8.9: every lane type's cap
+    } else if (effect.bulkAdd) {
+        // D47: nothing to store. The bulk amounts are read from the researched entries (selectBulkAmounts).
     } else {
         console.warn('Unknown research effect:', effect);
     }
