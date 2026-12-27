@@ -40,6 +40,11 @@ import radar from './radar.png'
 import redSciencePack from './red_science_pack.png'
 import lab from './lab.png'
 import assemblingMachine1 from './assembling_machine_1.png'
+import repairPack from './repair_pack.png'
+import firearmMagazine from './firearm_magazine.png'
+import ironStick from './iron_stick.png'
+import lightArmor from './light_armor.png'
+import pistol from './pistol.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
@@ -112,6 +117,11 @@ const images = {
     'Radar': radar,
     'Assembling Machine 1': assemblingMachine1,
     'Lab': lab,
+    'Pistol': pistol,
+    'Repair Pack': repairPack,
+    'Iron Stick': ironStick,
+    'Firearm Magazine': firearmMagazine,
+    'Light Armor': lightArmor,
 
     // Science Packs
     'Red Science': redSciencePack,
