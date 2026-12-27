@@ -11,7 +11,7 @@ import { advanceMining, finishMiningAction } from '../features/patches/patchesSl
 import { addToBank } from '../features/patches/patchesThunks';
 import { advanceCrafting } from '../features/crafting/craftingThunks';
 import { checkResearchVisibility } from '../features/research/researchThunks';
-import { advanceTreeClearing, advanceSites } from '../features/sites/sitesThunks';
+import { advanceTreeClearing, advanceShotCooldown, advanceSites } from '../features/sites/sitesThunks';
 import { advanceDrills } from '../features/drills/drillsThunks';
 import { advanceInserters } from '../features/inserters/insertersThunks';
 import { advanceBelts } from '../features/belts/beltsThunks';
@@ -31,6 +31,7 @@ export const simulateTick = () => (dispatch, getState) => {
     }
 
     dispatch(advanceTreeClearing());
+    dispatch(advanceShotCooldown());   // Shoot Trees (stage 11.5+, D47)
 
     // 2. Hand-craft queue: the first job moves on one tick
     dispatch(advanceCrafting());

@@ -76,6 +76,13 @@ const sitesSlice = createSlice({
             if (site.clearProgress >= treesNeeded) site.status = 'empty';
             state.clearing = null;
         },
+        // Shoot Trees (stage 11.5+, D47): a shot clears `trees` at once (2, or 1 for the last tree).
+        countShotTrees: (state, action) => {
+            const { siteId, trees, treesNeeded } = action.payload;
+            const site = findSite(state, siteId);
+            site.clearProgress = Math.min(treesNeeded, site.clearProgress + trees);
+            if (site.clearProgress >= treesNeeded) site.status = 'empty';
+        },
         // The click finished but couldn't count (Axe broken, Wood full). Progress so far is kept (D18).
         stopClearing: (state) => {
             state.clearing = null;
@@ -181,7 +188,7 @@ const sitesSlice = createSlice({
 });
 
 export const {
-    startClearing, advanceClearing, countClearingClick, stopClearing,
+    startClearing, advanceClearing, countClearingClick, countShotTrees, stopClearing,
     setPurpose, setRecipe, clearPurpose, addSiteRow,
     placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeInputs, changeFuel, changePacks, changeOutput,

@@ -32,6 +32,22 @@ const playerSlice = createSlice({
             if (state.ammo.count === 0) state.ammo = { item, count: 0, rounds: magazineSize };
             state.ammo.count += amount;
         },
+        // One shot (stage 11.5+ step D). The last round of a magazine uses it up: the count
+        // drops by 1 and the next magazine starts full. The last magazine empties the slot.
+        spendRound: (state, { payload: { magazineSize } }) => {
+            if (state.ammo.count < 1) return;
+            state.ammo.rounds -= 1;
+            if (state.ammo.rounds > 0) return;
+            state.ammo.count -= 1;
+            state.ammo = state.ammo.count > 0 ? { ...state.ammo, rounds: magazineSize } : EMPTY_AMMO;
+        },
+        // The weapon's cooldown after a shot: set by the shot, counted down in tick step 1.
+        startShotCooldown: (state, { payload: ticks }) => {
+            state.shotCooldown = ticks;
+        },
+        tickShotCooldown: (state) => {
+            if (state.shotCooldown > 0) state.shotCooldown -= 1;
+        },
         // Whole magazines out of the slot; an empty slot forgets its type.
         removeMagazines: (state, { payload: amount }) => {
             state.ammo.count = Math.max(0, state.ammo.count - amount);
@@ -40,5 +56,5 @@ const playerSlice = createSlice({
     },
 });
 
-export const { setSlot, addMagazines, removeMagazines } = playerSlice.actions;
+export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown } = playerSlice.actions;
 export default playerSlice.reducer;

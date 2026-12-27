@@ -4,7 +4,8 @@ import { selectTools } from '../app/selectors';
 import { repairTool } from '../app/features/research/researchThunks';
 import { getImage } from './Images/images';
 import { Stepper } from './MachineControls';
-import { equip, unequip, loadAmmo, unloadAmmo, itemsForSlot, magazineSize } from '../app/features/player/playerThunks';
+import { equip, unequip, loadAmmo, unloadAmmo, itemsForSlot } from '../app/features/player/playerThunks';
+import RoundsBar from './RoundsBar';
 import { PLAYER_MAX_HEALTH, AMMO_SLOT_SIZE } from '../data/player';
 import { INGREDIENT_DEFS } from '../data/items';
 import './Site.css';   // the shared panel rows (panel-section, control-row, row-icon)
@@ -51,16 +52,10 @@ const EquipRow = ({ item }) => {
 const AmmoRow = ({ item }) => {
     const ammo = useSelector(state => state.player.ammo);
     const mine = ammo.item === item;
-    const size = magazineSize(item);
-    const fill = mine && size > 0 ? ammo.rounds / size : 0;
     return (
         <div className="control-row">
             <img src={getImage(item)} alt={item} title={item} className="row-icon" />
-            <div className="rounds-bar" role="meter" aria-label={`Rounds left in the current ${item}`}
-                aria-valuemin={0} aria-valuemax={size} aria-valuenow={mine ? ammo.rounds : 0}
-                title={mine ? `${ammo.rounds} / ${size} rounds left in this magazine` : 'No magazine loaded'}>
-                <div style={{ height: `${fill * 100}%` }} />
-            </div>
+            <RoundsBar item={item} />
             <Stepper
                 minusLabel={`Unload ${item}`}
                 plusLabel={`Load ${item}`}

@@ -499,11 +499,11 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 - These go in the Military craft tab.
 - Attacks may come before this research; the user accepted that (D40). Re-check at 11.6.
 
-### 11.5+ Settings, bulk add, player kit, Shoot Trees (D47, the user's proposals)
+### 11.5+ Settings, bulk add, player kit, Shoot Trees ✅ (D47, the user's proposals)
 - **A. Settings** ✅ (2026-12-27): a top-bar dropdown, dark at night; Softer nights moves into it.
 - **B. Bulk add** ✅ (2026-12-27): research `bulkManualAdd1` (pre-lab, 20 Inserter, visible at 1 Firearm Magazine). Extra `[−5]`/`[+5]` buttons on every site and patch stepper, slot row and the ammo slot; a bulk press does what it can, and if it can do none it acts exactly like the single button. Settings gains the amount (5; later 10, 100, MAX) and a show/hide switch.
 - **C. Player kit** ✅ (2026-12-27): **Weapons, Tools & Repairs** gets armour, weapon and ammo slots (ammo 50 magazines, one type each); Pistol and Light Armor at most 1 each; player health 250, shown only below full; Firearm Magazine `magazineSize` 10, Pistol `fireRate` 4.
-- **D. Shoot Trees** (row 2 onward): 2 trees and 2 Wood per shot (Wood over the cap is lost), counts as harvested, no Axe wear, 0.25 s cooldown, an orange rounds bar.
+- **D. Shoot Trees** ✅ (2026-12-27) (row 2 onward): 2 trees and 2 Wood per shot (Wood over the cap is lost), counts as harvested, no Axe wear, 0.25 s cooldown, an orange rounds bar.
 
 > **Why this is good practice:** the player gets a body (health and kit) before anything can hurt it, so 11.6–11.9 build on parts that already work. Bulk buttons sit beside the single ones instead of switching a hidden mode, so a click always does what its label says.
 

@@ -41,7 +41,7 @@ Today the two are mixed together inside `oresSlice` and `ingredientsSlice`. Sepa
 
 Durations are converted with `secondsToTicks` (rounded up). Each tick runs the following **in this order**:
 
-1. **Player actions in progress**: mining clicks (including "Find Wood") and tree-clearing clicks (Phase 6, built: `advanceTreeClearing`). Advance their progress and pay out when complete.
+1. **Player actions in progress**: mining clicks (including "Find Wood") and tree-clearing clicks (Phase 6, built: `advanceTreeClearing`). Advance their progress and pay out when complete. The weapon's shot cooldown also counts down here (stage 11.5+, `advanceShotCooldown`, D47); a shot itself is instant, on click (`shootTrees`).
 2. **Hand-craft queue** (Phase 4, built): advance the first job by one tick. When a craft finishes, move to the next craft or group; a final craft hands the product (× multiplier) to the player; when the job ends, its surplus is handed over too.
 3. **Power** (Phase 8, D20): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
 4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch. Priority (D21): own fuel, then the machine's single fuel slot (the loaded fuel, or the best fuel in stock), then input. They fill only to `INSERTER_FILL_FRACTION` (20%) of the limit, leaving the rest in the inventory.

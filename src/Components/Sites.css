@@ -24,6 +24,20 @@
 /* A blocked or empty site's one action button sits at the bottom of its tile, so the
    buttons line up across the row however much is above them. (The grid makes every
    tile in a row the same height; margin-top: auto pushes the button down.) */
-.site-tile > .mine-button {
+.site-tile > .mine-button,
+.site-tile > .site-actions {
   margin-top: auto;
+}
+
+/* A blocked site's actions (stage 11.5+, D47): Shoot trees (with its rounds bar) above Clear trees */
+.site-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.shoot-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }

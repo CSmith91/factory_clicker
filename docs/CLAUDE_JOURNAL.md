@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-27 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **steps A Settings, B bulk add and C player kit** done. Next: step D Shoot Trees. |
-| **Branch** | `pollution` at `4eb732a` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **384/384 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). Next: 11.6 health and damage. |
+| **Branch** | `pollution` at `d7d4a21` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **393/393 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.5+ step C (player kit). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits step C, then asks for **step D** (Shoot Trees: `shootTrees`, the shot cooldown in tick step 1, the button above Clear trees; no data changes expected); then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
+| **Uncommitted work** | Stage 11.5+ step D (Shoot Trees). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits step D; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
 
 ---
 
@@ -243,6 +243,36 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-27: Stage 11.5+ step D: Shoot Trees (D47)
+**Intent.** The user committed step C (`d7d4a21`) and asked for step D. Add a **Shoot trees** button above Clear trees on every blocked site once row 2 exists. It needs a weapon equipped and ammo; each shot clears 2 trees (1 if only 1 is left), gives that much Wood (any over the cap is lost), counts as harvested, causes no Axe wear and spends 1 round (rolling to the next magazine). The cooldown is 1 ÷ fireRate (5 ticks), counted down in tick step 1 so pause stops it. You can't shoot the site the Axe is chopping. The rounds bar also shows beside the button. No data changes.
+Files: `sitesSlice.js`, `sitesThunks.js`, `playerSlice.js`, `simulateTick.js`, `Site.jsx`, `Sites.css`/`App.css`, a small shared `RoundsBar.jsx`, `RepairTools.jsx`, tests.
+
+**Outcome.** No data changes (it uses step C's `fireRate` and `magazineSize`).
+- `sitesThunks.js`:
+  - `shootingOffered` (more than `SITES_PER_ROW` sites);
+  - `shotBlocker`: "Equip a Pistol to shoot trees." / "No ammo. Load Firearm Magazines to shoot trees." / "Your Axe is already chopping this site.";
+  - `shotCooldownTicks` (`secondsToTicks(1 ÷ fireRate)` = 5);
+  - `shootTrees`: `min(2, trees left)` trees; Wood kept up to the room left, the rest lost; harvested += trees; `countShotTrees`; `spendRound`; cooldown;
+  - `advanceShotCooldown`, called in tick step 1 after `advanceTreeClearing`.
+- `sitesSlice.js`: `countShotTrees` (adds trees, opens the site at the total). `playerSlice.js`: `spendRound` (the 10th round uses up the magazine; the next starts full; the last empties the slot), `startShotCooldown`, `tickShotCooldown`.
+- `Site.jsx`: `ShootButton` above Clear trees in a new `.site-actions` column (`Sites.css`; it takes over `margin-top: auto`, so the buttons still line up at the bottom of the row). It is greyed with the reason as its title when it can't fire, and fills like the chop button during the cooldown. New shared `RoundsBar.jsx` sits beside it; the kit tile's ammo row now uses the same component.
+- ARCHITECTURE tick step 1 notes the cooldown.
+- **Tests:** new `app/features/sites/shoot.test.js` (9):
+  - offered only from row 2;
+  - a shot = 2 trees, 2 Wood, +2 harvested, 1 round, no Axe wear;
+  - 5-tick cooldown;
+  - the last tree gives 1 and opens the site;
+  - Wood over the cap is lost but the shot still happens;
+  - the magazine roll-over and the empty slot;
+  - no weapon / no ammo / the Axe at work on this site → alert, no shot (another site is fine);
+  - the button: hidden before row 2, on all 6 blocked sites, greyed with the reason, fires, then cools down.
+
+  **393/393 pass**; lint clean.
+- **Screenshot checked:** sites 4–6 show Shoot trees above Clear trees with the orange rounds bar (6/10); cleared sites 1–3 have none.
+- **11.5+ is complete** (A–D). Next: 11.6 with its gate questions.
+
+> **Why this is good practice:** a cooldown that lives in the game state and counts down in the tick is part of the simulation, so pausing freezes it and a save keeps it. A timer in the browser (setTimeout) would run on while paused and drift from the game. It's the same rule as the chop's progress: the tick owns time.
 
 ### 2026-12-27: Stage 11.5+ step C: player kit, Weapons, Tools & Repairs (D47)
 **Intent.** The user committed step B and asked for step C. Six D25 proposals (one per pop-up): Pistol, Light Armor and Firearm Magazine fields in `items.js`; `idleCount` for Pistol and Light Armor in `ingredientsSlice`; a new `src/data/player.js`. Then code:

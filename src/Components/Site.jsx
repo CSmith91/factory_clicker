@@ -25,6 +25,8 @@ import {
     isAssemblerSite, siteInputs, recipeCost, slotLimit, assemblerSiteNote,
 } from '../app/features/sites/sitesThunks';
 import { unitWork } from '../app/features/labs/labsThunks';
+import { shootTrees, shootingOffered, shotBlocker, shotCooldownTicks } from '../app/features/sites/sitesThunks';
+import RoundsBar from './RoundsBar';
 
 // One site in the Sectors grid. What it shows depends on its status:
 // blocked (trees to clear) → empty (choose what to build) → active (a furnace, power, lab or assembler site).
@@ -37,6 +39,40 @@ const Site = ({ siteId }) => {
     if (isAssemblerSite(site)) return <AssemblerSite site={site} />;
     return <FurnaceSite site={site} />;
 };
+
+// ---------------------------------------------------------------------
+// Shoot trees (stage 11.5+, D47): above Clear trees once row 2 exists. Greyed out (with the
+// reason as its title) without a weapon or ammo, or while the Axe chops this site. After each
+// shot the button fills like the chop button while the weapon cools down.
+// ---------------------------------------------------------------------
+const ShootButton = ({ site }) => {
+    const dispatch = useDispatch();
+    const offered = useSelector(shootingOffered);
+    const blocker = useSelector(state => shotBlocker(state, site.id));
+    const cooldown = useSelector(state => state.player.shotCooldown);
+    const total = useSelector(state => shotCooldownTicks(state.player.weapon));
+    if (!offered) return null;
+    const cooling = cooldown > 0;
+    const progress = cooling ? fillFraction(total - cooldown, total) : 0;
+    return (
+        <div className="shoot-row">
+            <button
+                className={`mine-button shoot-button ${blocker ? 'inert' : ''}`}
+                onClick={() => dispatch(shootTrees(site.id))}
+                disabled={Boolean(blocker) || cooling}
+                title={blocker || `Shoot trees: ${TREES_PER_SHOT_LABEL}`}
+                style={cooling ? {
+                    backgroundPosition: `0 ${progress * 100}%`,
+                    transition: `background-position ${TICK_MS}ms linear`,
+                } : undefined}
+            >
+                Shoot trees
+            </button>
+            <RoundsBar />
+        </div>
+    );
+};
+const TREES_PER_SHOT_LABEL = '2 trees and 2 Wood per round';
 
 // ---------------------------------------------------------------------
 // Blocked: clear the trees, one click at a time (D6)
@@ -58,19 +94,22 @@ const BlockedSite = ({ site }) => {
             <p className="site-tile-title">Site #{site.id}</p>
             <img className="site-scenery" src={getImage('Tree')} alt="Trees" />
             <p>Trees left: {treesLeft}</p>
-            <button
-                className={`mine-button ${inert ? 'inert' : ''} ${mark(`site:${site.id}:clear`)} ${spotlight ? 'spotlit' : ''}`}
-                onClick={() => dispatch(clearTrees(site.id))}
-                disabled={Boolean(clearing) || axeBroken}   // one Axe, one click at a time
-                title={axeBroken ? 'Your Axe is broken. Repair it to clear trees.' : undefined}
-                style={isMine ? {
-                    backgroundPosition: `0 ${progress * 100}%`,
-                    transition: `background-position ${TICK_MS}ms linear`,
-                } : undefined}
-            >
-                Clear trees
-                {spotlight && <SpotlightHole />}
-            </button>
+            <div className="site-actions">
+                <ShootButton site={site} />
+                <button
+                    className={`mine-button ${inert ? 'inert' : ''} ${mark(`site:${site.id}:clear`)} ${spotlight ? 'spotlit' : ''}`}
+                    onClick={() => dispatch(clearTrees(site.id))}
+                    disabled={Boolean(clearing) || axeBroken}   // one Axe, one click at a time
+                    title={axeBroken ? 'Your Axe is broken. Repair it to clear trees.' : undefined}
+                    style={isMine ? {
+                        backgroundPosition: `0 ${progress * 100}%`,
+                        transition: `background-position ${TICK_MS}ms linear`,
+                    } : undefined}
+                >
+                    Clear trees
+                    {spotlight && <SpotlightHole />}
+                </button>
+            </div>
             {spotlight && <SpotlightMessage />}
         </div>
     );

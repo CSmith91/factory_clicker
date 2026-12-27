@@ -17,7 +17,7 @@ import {
 } from '../ingredients/ingredientsSlice';
 import { decrementDurability } from '../tools/toolsSlice';
 import {
-    startClearing, advanceClearing, countClearingClick, stopClearing,
+    startClearing, advanceClearing, countClearingClick, countShotTrees, stopClearing,
     setPurpose, setRecipe, clearPurpose,
     placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeInputs, changeFuel, changePacks, changeOutput,
@@ -27,7 +27,8 @@ import { itemCount, changeInventory } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
 import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap, selectToolWear } from '../../selectors';
 import { INGREDIENT_DEFS, ORE_DEFS, FLUID_DEFS } from '../../../data/items';
-import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES } from '../../../data/sites';
+import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES, SITES_PER_ROW } from '../../../data/sites';
+import { spendRound, startShotCooldown, tickShotCooldown } from '../player/playerSlice';
 
 import { hasWater, isPiped } from '../attachments/attachmentsThunks';
 import { isPowered, electricSpeed } from '../power/consumers';
@@ -140,6 +141,58 @@ export const advanceTreeClearing = () => (dispatch, getState) => {
     changeInventory(dispatch, 'Wood', 1);                               // straight into the inventory (D6)
     dispatch(incrementHarvested({ itemName: 'Wood', amount: 1 }));      // counts for axe2, storage1, copper1 (D17)
     dispatch(countClearingClick({ treesNeeded: treesForSite(clearing.siteId) }));
+};
+
+// ---------------------------------------------------------------------
+// Shoot Trees (stage 11.5+, D47): the pistol clears trees faster than the Axe.
+//   - offered on every blocked site once row 2 of the base exists;
+//   - needs a weapon equipped and ammo in the slot; each shot spends 1 round;
+//   - clears 2 trees (1 if only 1 is left) and gives that much Wood. Wood over the cap is
+//     lost, not refused (unlike chopping). It counts as harvested; no Axe wear;
+//   - then the weapon cools down for 1 ÷ fireRate seconds (tick step 1 counts it down);
+//   - not on the site the Axe is chopping, so its pending click can't overshoot (Claude's default).
+// ---------------------------------------------------------------------
+export const TREES_PER_SHOT = 2;
+
+export const shootingOffered = (state) => state.sites.list.length > SITES_PER_ROW;
+
+// Why a shot can't be fired at this site right now (text for an alert and the button's title), or null.
+// The cooldown is not a reason: the button simply waits it out.
+export const shotBlocker = (state, siteId) => {
+    const { weapon, ammo } = state.player;
+    if (!weapon) return 'Equip a Pistol to shoot trees.';
+    if (ammo.count < 1) return 'No ammo. Load Firearm Magazines to shoot trees.';
+    if (state.sites.clearing?.siteId === siteId) return 'Your Axe is already chopping this site.';
+    return null;
+};
+
+// The weapon's cooldown in ticks: 0.25 s = 5 ticks for the Pistol.
+export const shotCooldownTicks = (weapon) => secondsToTicks(1 / (INGREDIENT_DEFS[weapon]?.fireRate || 1));
+
+export const shootTrees = (siteId) => (dispatch, getState) => {
+    const state = getState();
+    const site = siteOf(state, siteId);
+    if (!site || site.status !== 'blocked' || !shootingOffered(state)) return;
+    const blocker = shotBlocker(state, siteId);
+    if (blocker) {
+        dispatch(addAlert(blocker));
+        return;
+    }
+    if (state.player.shotCooldown > 0) return;
+
+    const treesNeeded = treesForSite(siteId);
+    const trees = Math.min(TREES_PER_SHOT, treesNeeded - site.clearProgress);
+    const kept = Math.min(trees, Math.max(0, roomFor(state, 'Wood')));
+    changeInventory(dispatch, 'Wood', kept);                                  // the rest is lost
+    dispatch(incrementHarvested({ itemName: 'Wood', amount: trees }));        // the trees are gone either way
+    dispatch(countShotTrees({ siteId, trees, treesNeeded }));
+    dispatch(spendRound({ magazineSize: INGREDIENT_DEFS[state.player.ammo.item]?.magazineSize || 1 }));
+    dispatch(startShotCooldown(shotCooldownTicks(state.player.weapon)));
+};
+
+// Tick step 1: the weapon cools down (paused with the rest of the game).
+export const advanceShotCooldown = () => (dispatch, getState) => {
+    if (getState().player.shotCooldown > 0) dispatch(tickShotCooldown());
 };
 
 // ---------------------------------------------------------------------
