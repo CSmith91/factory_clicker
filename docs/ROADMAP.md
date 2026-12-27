@@ -499,21 +499,34 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 - These go in the Military craft tab.
 - Attacks may come before this research; the user accepted that (D40). Re-check at 11.6.
 
+### 11.5+ Settings, bulk add, player kit, Shoot Trees (D47, the user's proposals)
+- **A. Settings** ✅ (2026-12-27): a top-bar dropdown, dark at night; Softer nights moves into it.
+- **B. Bulk add:** research `bulkManualAdd1` (pre-lab, 20 Inserter, visible at 1 Firearm Magazine). Extra `[−5]`/`[+5]` buttons on every site and patch stepper, slot row and the ammo slot; a bulk press does what it can, and if it can do none it acts exactly like the single button. Settings gains the amount (5; later 10, 100, MAX) and a show/hide switch.
+- **C. Player kit:** **Weapons, Tools & Repairs** gets armour, weapon and ammo slots (ammo 50 magazines, one type each); Pistol and Light Armor at most 1 each; player health 250, shown only below full; Firearm Magazine `magazineSize` 10, Pistol `fireRate` 4.
+- **D. Shoot Trees** (row 2 onward): 2 trees and 2 Wood per shot (Wood over the cap is lost), counts as harvested, no Axe wear, 0.25 s cooldown, an orange rounds bar.
+
+> **Why this is good practice:** the player gets a body (health and kit) before anything can hurt it, so 11.6–11.9 build on parts that already work. Bulk buttons sit beside the single ones instead of switching a hidden mode, so a click always does what its label says.
+
 ### 11.6 Health and damage
 - Every entity gets a maximum health (Factorio's, D25): machines, inserters, and Pole, Belt and Pipe Lanes.
 - A wave deals 7 × 1.71/s per biter to its target, **polluting entities first**.
+- Player health already exists (11.5+). Gate question: can a base attack hurt the player, or only raids?
 
 ### 11.7 Repairs
 - Repair Packs heal damaged entities.
+- Gate question (from 11.5+): do Repair Packs also heal the player?
 
 ### 11.8 Player equipment
-- Armour, gun and ammo slots, used to fight off attacks (an autobattle the player watches).
+- The slots, equipping, ammo, magazine size and fire rate came early in 11.5+. What is left: Light Armor's effect (Factorio resistances, D25) and the player's gun fighting off attack waves (an autobattle the player watches).
 
 ### 11.9 Nests and raids
+- The raid reads the weapon slot, `fireRate`, the ammo slot and health (11.5+); pistol damage per round (Factorio) is proposed here.
 - Nests guard rows 3 and beyond (site 7 onward). The player "ventures forth" with weapons and ammo, which must out-shoot the nests faster than they replace their biters. Supplies are spent as the fight runs. Destroying a nest adds 0.002 evolution. A lost raid follows D30's quarter-speed penalty unless changed at the gate.
 
 ### Later
 - Walls and turrets (research), spitters and worms, medium/big/behemoth sizes chosen by evolution, spawner cooldown (360 → 150 ticks with evolution).
+- **Bandolier** (post-lab research, D47): 3 weapon slots and 6 ammo slots.
+- **More bulk** (D47): researches adding 10, 100 and MAX to the Settings bulk amount; bots later replace most manual handling.
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 
 > **Why this is good practice:** the stages follow cause and effect: pollution first, then what removes it, then what it causes. Each stage can be watched working on the stats screen before the next depends on it. Harmless waves come before damage so the trigger rules (threshold, cooldown, tutorial) can be tuned without wrecking anyone's factory, the same way games test a spawner before giving it teeth.

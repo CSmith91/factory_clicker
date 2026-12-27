@@ -17,7 +17,9 @@ import ResearchScreen from './Components/ResearchScreen';
 import PowerScreen from './Components/PowerScreen';
 import PollutionScreen from './Components/PollutionScreen';
 import ExpansionScreen from './Components/ExpansionScreen';
-import Night, { SofterNightsToggle, SOFTER_NIGHTS_PREF } from './Components/Night';
+import Night, { SOFTER_NIGHTS_PREF } from './Components/Night';
+import SettingsMenu from './Components/SettingsMenu';
+import { BulkContext, BULK_AMOUNT_PREF, SHOW_BULK_PREF } from './Components/BulkContext';
 import DayNightHud from './Components/DayNightHud';
 import { PauseButton, PausedBanner } from './Components/PauseControl';
 import { GuideCard } from './Components/Guide';
@@ -45,9 +47,13 @@ function App() {
 
     // "Softer nights" (stage 8.10, Q8.17d): held here so the toggle and the night overlay share it
     const [softerNights, setSofterNights] = useUiPref(SOFTER_NIGHTS_PREF, false);
+    // Bulk add/remove (stage 11.5+, D47): per-browser choices, offered in Settings once researched
+    const [bulkAmount] = useUiPref(BULK_AMOUNT_PREF, 5);
+    const [showBulk] = useUiPref(SHOW_BULK_PREF, true);
+    const bulk = React.useMemo(() => ({ amount: bulkAmount, show: showBulk }), [bulkAmount, showBulk]);
 
     return (
-        <>
+        <BulkContext.Provider value={bulk}>
             <div className="App" style={{ padding: '20px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     {/* Alert Section */}
@@ -77,7 +83,7 @@ function App() {
                     <PollutionScreen />
                     <ExpansionScreen />
                     <DayNightHud />
-                    <SofterNightsToggle softer={softerNights} setSofter={setSofterNights} />
+                    <SettingsMenu softerNights={softerNights} setSofterNights={setSofterNights} />
                     <PauseButton />
                 </div>
                 <PausedBanner />
@@ -101,7 +107,7 @@ function App() {
 
             {/* Day and night (stage 8.10): over the factory, under screens and alerts */}
             <Night softer={softerNights} />
-        </>
+        </BulkContext.Provider>
     );
 }
 

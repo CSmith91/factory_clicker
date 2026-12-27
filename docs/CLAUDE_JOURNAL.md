@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-23 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. Next: 11.6 health and damage. |
-| **Branch** | `pollution` at `e210374` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **359/359 pass**. Save version **4**. |
+| **Last updated** | 2026-12-27 |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **step A Settings** done. Next: step B bulk add. |
+| **Branch** | `pollution` at `3cb1de3` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **363/363 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.5 (Hardcore Metal Work). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.5 (and maps the five item sprites, D29), then asks for **11.6** (health and damage): gate questions (attack length, 0 HP, does damage stop a site; re-check early attacks), then D25 proposals for Factorio's max health per entity. |
+| **Uncommitted work** | Stage 11.5+ step A (Settings button). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits step A, then asks for **step B** (bulk add): two D25 proposals (`bulkManualAdd1` in `research.js`, its `researchSlice` line), then the bulk buttons. Steps C (player kit, six proposals) and D (Shoot Trees) follow; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
 
 ---
 
@@ -216,6 +216,7 @@ Still open, each asked at its stage:
 | D44 | 2026-12-22 | **Stage 11.4 answers** (amends D40's "the attack spends the pool"). **Wave size:** at most (sites **cleared**)² small biters, capped at **50** (1 → 1, 3 → 9, 8+ → 50). **Trigger:** only when the pool can buy a **full** wave (4 pollution per biter), so the threshold grows with the base (3 cleared → 36). **Pool:** the wave takes 4 per biter; the rest stays. Still never before Gears and at least 60 s apart. **Target:** a polluting site or patch, random, weighted by its pollution per minute. **No warning.** Data (D25, three proposals accepted, `src/data/enemies.js`): `ENEMY_DEFS['Small Biter']` (Factorio stats), `ATTACK_COOLDOWN_SECONDS` 60, `MAX_WAVE_BITERS` 50 with `maxWaveSize`. | User | Waves grow with the base rather than with neglect: a new player meets 1-biter waves, a big base 50. |
 | D45 | 2026-12-23 | **Forest 4× stronger** (amends D42): after playtesting 11.4, the user found attacks far too frequent. `ROW_ABSORB` **15 → 60 /min** per row (D25 accepted); `ROW_HALF` stays 500 Wood. An early row now absorbs up to 5 Burner Drills or 30 Stone Furnaces before the pool fills. | User | Attacks should be an occasional pressure, not a constant one; the forest is the dial the user chose. |
 | D46 | 2026-12-23 | **Stage 11.5: Hardcore Metal Work.** Factorio's recipes confirmed: Firearm Magazine (4 Iron Plate, 1 s), Iron Stick (1 Iron Plate → 2, 0.5 s), Light Armor (40 Iron Plate, 3 s), Pistol (5 Copper + 5 Iron Plate, 5 s), Repair Pack (2 Electronic Circuit + 2 Gear, 0.5 s; craftable only once Green Chips is done too). **Groups (user's):** Pistol `m1` (with Radar), Firearm Magazine `m2`, Light Armor `m4`, Repair Pack `p1` (alone, first row of Production), Iron Stick `i5` (with Gear). Research `metalwork1`: 20 Iron Plate, visible at `siteCleared: 3` (a new condition type). D25: seven proposals accepted (Pistol changed to m1, Light Armor to m4, Repair Pack to p1). | User | Factorio's recipes, laid out in Factorio-style craft rows; arms come as the first row is finished. |
+| D47 | 2026-12-27 | **Stage 11.5+: Settings, bulk add, player kit, Shoot Trees** (user's proposals before 11.6; pop-up answers). **Settings** top-bar button, dark at night; Softer nights moves into it; after `bulkManualAdd1` it adds a bulk-amount dropdown (5 only for now; later 10, 100, MAX) and a show/hide bulk buttons switch; remembered per browser. **Bulk buttons** sit outside the existing ones (`[−5] [−] n [+] [+5]`, slot rows `[+] [+5]`) on every site/patch stepper, every slot +, and the ammo slot; a bulk press does what it can (1..N), and if it can do none it behaves exactly like the single button. **`bulkManualAdd1`:** pre-lab, 20 Inserter, visible at 1 Firearm Magazine, after `metalwork1`. **Pistol and Light Armor:** at most 1 each in total (idle or equipped). **Weapons, Tools & Repairs** is the player's box: armour, weapon and ammo slots (one type each; ammo 50 magazines); post-lab **Bandolier** later gives 3 weapon and 6 ammo slots. **Player health** 250, saved, shown only below full. Firearm Magazine `magazineSize` 10; Pistol `fireRate` 4/s. **Shoot Trees** (row 2 onward, above Clear trees): needs a pistol and ammo; 2 trees and 2 Wood per shot (1 if one tree is left), Wood over the cap is lost, counts as harvested, no Axe wear, cooldown 1 ÷ fireRate; an orange bar shows the rounds left. Claude's default: the site being chopped can't be shot. | User | The player gets a body (kit and health) before damage arrives; bulk buttons cut clicking without hidden modes. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -242,6 +243,23 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-27: Stage 11.5+ step A: Settings button (D47)
+**Intent.** The user committed 11.5 (`a20c19e`), reordered research cards (`c12e02d`) and mapped the five sprites (`3cb1de3`). They proposed Settings, bulk add, a player kit and Shoot Trees before 11.6. Pop-up answers are logged as D47; the plan has four steps (A Settings, B bulk add, C player kit, D Shoot Trees), and the user commits each.
+Step A adds a **Settings** top-bar button with a dropdown, dark at night, and moves the Softer nights switch into it. App also holds the per-browser `bulkAmount` and `showBulk` prefs in a `BulkContext` for step B. No data changes.
+Files: new `Components/SettingsMenu.jsx`, `App.js`, `App.css`, the daylight test.
+
+**Outcome.**
+- New `Components/SettingsMenu.jsx`: a "Settings" top-bar button (not lit at night) with a dropdown (`role="dialog"`), closed by Esc, the button, or a click outside. It holds `SofterNightsToggle` under a "Night" label; the top bar no longer has the switch.
+- New `Components/BulkContext.js`: the `bulkAmount` (5) and `showBulk` (on) per-browser prefs. `App.js` holds them with `useUiPref` and provides them; nothing reads them until step B.
+- `App.css`: `.settings-menu`, `.settings-button.open` (orange underline, like Softer nights on), `.settings-panel` (z-index 900, the screens layer).
+- **Tests:** new `SettingsMenu.test.js` (4: the switch moved; it still softens the night and is remembered; Esc / button / outside click close it; not lit at night). The daylight test still drives the switch directly. **363/363 pass**; lint clean.
+- **Screenshot checked:** the panel opens under Settings with "Softer nights: off".
+- **D29 check:** the user's five sprite mappings (`3cb1de3`) compile and resolve: Pistol, Repair Pack, Iron Stick, Firearm Magazine, Light Armor; files present.
+- Note for screenshots: the test page lives at `/factory_clicker/zz_*.html` (the dev server's base path); at `/zz_*.html` it falls back to the game.
+- ROADMAP: 11.5+ (A–D) inserted; 11.6–11.9 and Later updated (new gate questions, 11.8 shrinks, Bandolier and bulk upgrades listed).
+
+> **Why this is good practice:** a settings menu gathers the choices about *how you play* (not *what you play*) in one place, so the top bar stays for game state. Starting with a step that moves an existing switch, and changes no rules, means the new menu is tested on its own before anything depends on it.
 
 ### 2026-12-23: Stage 11.5: Hardcore Metal Work (D46)
 **Intent.** User committed D45 (`e210374`) and asked for 11.5.
