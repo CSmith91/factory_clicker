@@ -214,9 +214,9 @@ test('Reset game button is always shown and asks before wiping', () => {
   confirm.mockRestore();
 });
 
-test('Tools & Repairs shows each unlocked tool\'s condition, with a repair button once worn', () => {
+test('Weapons, Tools & Repairs shows each unlocked tool\'s condition, with a repair button once worn', () => {
   const store = startGame();
-  expect(screen.getByText('Tools & Repairs')).toBeInTheDocument();
+  expect(screen.getByText('Weapons, Tools & Repairs')).toBeInTheDocument();
   expect(screen.getByText('Axe Condition: 100%')).toBeInTheDocument();
   expect(screen.getByText('Pickaxe Condition: 100%')).toBeInTheDocument();
   expect(screen.queryByText(/Hammer Condition/)).not.toBeInTheDocument();   // locked until hammer1

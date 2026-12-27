@@ -1499,3 +1499,36 @@ button:not(:disabled):hover {
 .stepper:has(.bulk-button) {
   gap: 3px;
 }
+
+/* The player's kit (stage 11.5+, D47): a tile like a site's, above the tool cards */
+.kit-tile {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: var(--slot);
+  font-size: 13px;
+}
+.kit-tile .panel-section {
+  margin: 4px 0;
+}
+.kit-tile .control-row {
+  justify-content: center;
+}
+
+/* Rounds left in the magazine being fired: a slim vertical orange bar that empties downwards */
+.rounds-bar {
+  position: relative;
+  width: 5px;
+  height: 26px;
+  border-radius: 2px;
+  background-color: var(--inset);
+  overflow: hidden;
+}
+.rounds-bar > div {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background-color: var(--accent);
+  transition: height 0.15s linear;
+}

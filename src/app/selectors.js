@@ -42,6 +42,10 @@ export const getStorageLimit = (storage, itemName) => {
         // The lane-cap research (8.9, Q8.16d) multiplies every lane type's cap together.
         return ingredient.max * (storage.Lanes ?? 1);
     }
+    if (ingredient?.isEquipment) {
+        // Pistol and Light Armor (D47): at most `max` owned, idle or equipped
+        return ingredient.max;
+    }
     if (ingredient?.isMachine && !ingredient?.isInserter) {
         return storage["Machines"];
     }

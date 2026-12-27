@@ -2,22 +2,119 @@ import React from "react";
 import { useSelector, useDispatch } from 'react-redux';
 import { selectTools } from '../app/selectors';
 import { repairTool } from '../app/features/research/researchThunks';
+import { getImage } from './Images/images';
+import { Stepper } from './MachineControls';
+import { equip, unequip, loadAmmo, unloadAmmo, itemsForSlot, magazineSize } from '../app/features/player/playerThunks';
+import { PLAYER_MAX_HEALTH, AMMO_SLOT_SIZE } from '../data/player';
+import { INGREDIENT_DEFS } from '../data/items';
+import './Site.css';   // the shared panel rows (panel-section, control-row, row-icon)
 
-// Tools & Repairs: the old Tools condition readout (pre-redux Tools.jsx, rendered by the live
+// Which player slot an item goes in ('armor' / 'weapon'), from items.js.
+const INGREDIENT_SLOT = Object.fromEntries(Object.entries(INGREDIENT_DEFS).filter(([, d]) => d.slot).map(([n, d]) => [n, d.slot]));
+
+// Weapons, Tools & Repairs (renamed in stage 11.5+, D47: this box is the player): the old Tools condition readout (pre-redux Tools.jsx, rendered by the live
 // game's FactorySection) merged with the Phase 5 repair buttons.
 // The repair check, cost and alert live in the repairTool thunk.
 // Restyle 3d (D24): one card per tool with a condition bar, green → amber → red as it wears.
 
 // Display only: which status colour the bar uses (App.css .condition-*)
 const conditionClass = (durability) => (durability > 50 ? 'good' : durability > 20 ? 'worn' : 'bad');
+const sameList = (a, b) => a.join() === b.join();
+
+// ---------------------------------------------------------------------
+// The player's kit (stage 11.5+, D47): this box is the player, not the base.
+// Armour and weapon: one item each, taken from its idle pool like a machine (0 / 1, n idle).
+// Ammo: one magazine type, up to AMMO_SLOT_SIZE, with [−5] / [+5] once Bulk Handling is
+// researched; a slim orange bar shows the rounds left in the magazine being fired.
+// Health shows only when it is below full. Appears with Hardcore Metal Work.
+// ---------------------------------------------------------------------
+const EquipRow = ({ item }) => {
+    const dispatch = useDispatch();
+    const slot = useSelector(state => state.player[INGREDIENT_SLOT[item]]);
+    const idle = useSelector(state => state.ingredients[item]?.idleCount || 0);
+    return (
+        <div className="control-row">
+            <img src={getImage(item)} alt={item} title={item} className="row-icon" />
+            {/* No bulk buttons: you can own only one (D47) */}
+            <Stepper
+                minusLabel={`Unequip ${item}`}
+                plusLabel={`Equip ${item}`}
+                onMinus={() => dispatch(unequip(item))}
+                onPlus={() => dispatch(equip(item))}
+            >
+                {slot === item ? 1 : 0} / 1 <span className="muted">({idle} idle)</span>
+            </Stepper>
+        </div>
+    );
+};
+
+const AmmoRow = ({ item }) => {
+    const ammo = useSelector(state => state.player.ammo);
+    const mine = ammo.item === item;
+    const size = magazineSize(item);
+    const fill = mine && size > 0 ? ammo.rounds / size : 0;
+    return (
+        <div className="control-row">
+            <img src={getImage(item)} alt={item} title={item} className="row-icon" />
+            <div className="rounds-bar" role="meter" aria-label={`Rounds left in the current ${item}`}
+                aria-valuemin={0} aria-valuemax={size} aria-valuenow={mine ? ammo.rounds : 0}
+                title={mine ? `${ammo.rounds} / ${size} rounds left in this magazine` : 'No magazine loaded'}>
+                <div style={{ height: `${fill * 100}%` }} />
+            </div>
+            <Stepper
+                minusLabel={`Unload ${item}`}
+                plusLabel={`Load ${item}`}
+                minusAction={() => unloadAmmo(item)}
+                plusAction={() => loadAmmo(item)}
+            >
+                {mine ? ammo.count : 0} / {AMMO_SLOT_SIZE}
+            </Stepper>
+        </div>
+    );
+};
+
+const PlayerKit = () => {
+    const health = useSelector(state => state.player.health);
+    const unlocked = (slot) => (state) => itemsForSlot(slot).filter(name => state.ingredients[name]?.unlocked);
+    const armour = useSelector(unlocked('armor'), sameList);
+    const weapons = useSelector(unlocked('weapon'), sameList);
+    const ammo = useSelector(unlocked('ammo'), sameList);
+    return (
+        <div className="kit-tile">
+            {health < PLAYER_MAX_HEALTH && (
+                <div className="panel-section">
+                    <p className="tool-label">Health: {Math.ceil(health)} / {PLAYER_MAX_HEALTH}</p>
+                    <div className={`condition-bar condition-${conditionClass((health / PLAYER_MAX_HEALTH) * 100)}`} aria-hidden="true">
+                        <div style={{ width: `${Math.max(0, (health / PLAYER_MAX_HEALTH) * 100)}%` }} />
+                    </div>
+                </div>
+            )}
+            <div className="panel-section">
+                <p className="panel-label">Armour</p>
+                {armour.map(item => <EquipRow key={item} item={item} />)}
+            </div>
+            <div className="panel-section">
+                <p className="panel-label">Weapon</p>
+                {weapons.map(item => <EquipRow key={item} item={item} />)}
+            </div>
+            <div className="panel-section">
+                <p className="panel-label">Ammo</p>
+                {ammo.map(item => <AmmoRow key={item} item={item} />)}
+            </div>
+        </div>
+    );
+};
+
 const RepairTools = () => {
     const dispatch = useDispatch();
     const tools = useSelector(selectTools);
     const unlocked = Object.entries(tools).filter(([_, tool]) => tool.unlocked);
+    const kitShown = useSelector(state => Boolean(state.unlockables.metalwork1?.unlocked));
 
     return (
         <div className="tools">
-            <h2 className="lit-at-night">Tools &amp; Repairs</h2>
+            <h2 className="lit-at-night">Weapons, Tools &amp; Repairs</h2>
+            {kitShown && <PlayerKit />}
             <div className="tool-list">
                 {unlocked.map(([toolName, tool]) => (
                     <div key={toolName} className="tool-card">

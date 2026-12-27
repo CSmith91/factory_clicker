@@ -18,7 +18,7 @@ import { ORE_DEFS, INGREDIENT_DEFS } from '../data/items';
 // `count` is how many you own, `idleCount` how many are free to place.
 export const hasIdlePool = (name) => {
     const def = INGREDIENT_DEFS[name];
-    return Boolean(def?.isMachine || def?.isBelt || def?.isPipeLane || def?.isPoleLane);
+    return Boolean(def?.isMachine || def?.isBelt || def?.isPipeLane || def?.isPoleLane || def?.isEquipment);   // equipment: D47
 };
 
 export const itemCount = (state, name) =>

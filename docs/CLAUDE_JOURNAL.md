@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-27 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **step A Settings** and **step B bulk add** done. Next: step C player kit. |
-| **Branch** | `pollution` at `3f1ed2c` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **373/373 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **steps A Settings, B bulk add and C player kit** done. Next: step D Shoot Trees. |
+| **Branch** | `pollution` at `4eb732a` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **384/384 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.5+ step B (bulk add). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits step B, then asks for **step C** (player kit: six D25 proposals, the `player` slice, Weapons, Tools & Repairs; the ammo slot uses the bulk buttons). Step D (Shoot Trees) follows; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
+| **Uncommitted work** | Stage 11.5+ step C (player kit). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits step C, then asks for **step D** (Shoot Trees: `shootTrees`, the shot cooldown in tick step 1, the button above Clear trees; no data changes expected); then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
 
 ---
 
@@ -243,6 +243,33 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-27: Stage 11.5+ step C: player kit, Weapons, Tools & Repairs (D47)
+**Intent.** The user committed step B and asked for step C. Six D25 proposals (one per pop-up): Pistol, Light Armor and Firearm Magazine fields in `items.js`; `idleCount` for Pistol and Light Armor in `ingredientsSlice`; a new `src/data/player.js`. Then code:
+- equipment is capped at its `max` (1) and has an idle pool, like a machine;
+- a new saved `player` slice holds health, the armour and weapon slots and the ammo slot;
+- `equip`/`unequip` and `loadAmmo`/`unloadAmmo` thunks;
+- **Weapons, Tools & Repairs** gets a kit tile: armour and weapon steppers, the ammo row with bulk buttons and the orange rounds bar, and health only when below full.
+
+Files: `items.js`, `ingredientsSlice.js`, `data/player.js` (by proposal), `selectors.js`, `inventory.js`, new `app/features/player/`, `store.js`, `persistence.js`, `RepairTools.jsx`, `App.css`, tests.
+
+**D25 proposals** (one pop-up each), **all accepted**:
+1. Pistol: `isEquipment: true, slot: 'weapon', max: 1, fireRate: 4`
+2. Light Armor: `isEquipment: true, slot: 'armor', max: 1`
+3. Firearm Magazine: `slot: 'ammo', magazineSize: 10`
+4. `ingredientsSlice`: Pistol `idleCount: 0`
+5. `ingredientsSlice`: Light Armor `idleCount: 0`
+6. new `src/data/player.js`: `PLAYER_MAX_HEALTH` 250, `AMMO_SLOT_SIZE` 50, `SLOTS` (armour, weapon, ammo: 1 each; Bandolier note)
+
+**Outcome.**
+- `selectors.js`: `getStorageLimit` returns `max` for equipment, so the planner's existing check (`count + queued >= cap`) refuses a second Pistol or Light Armor ("Storage is full"), counting the craft queue and the equipped one. `inventory.js`: `hasIdlePool` includes equipment, so crafting and refunds move the idle count; the stock tile shows "1 idle" / "all in use" with no change.
+- New saved slice `app/features/player/playerSlice.js`: `{ health: 250, armor, weapon, ammo: { item, count, rounds }, shotCooldown }`. `count` includes the magazine being fired; `rounds` is what is left in it (a magazine loaded into an empty slot starts at 10). An emptied slot forgets its type. Added to `store.js` and `SAVED_SLICES`; old saves get the defaults through `mergeSaved` (no version bump).
+- New `playerThunks.js`: `equip`/`unequip` (idle pool ↔ slot; one item per slot, "Take off your X first."), `loadAmmo` (one type, ≤ 50, "Not enough …" / "… limit reached." like a fuel slot), `unloadAmmo` (whole magazines only: a part-fired one stays; refunds uncapped, D15). Refused = alert only, so the ammo row's ±5 works through `repeatAction`.
+- `RepairTools.jsx`: titled **Weapons, Tools & Repairs**; a kit tile (shown once Hardcore Metal Work is researched) above the tool cards: Armour and Weapon rows (`0/1 (n idle)`, no bulk buttons), the Ammo row (`[−5] [−] n / 50 [+] [+5]`) with a slim vertical orange bar (`role="meter"`) for the rounds left, and Health only below full.
+- **Tests:** new `app/features/player/player.test.js` (11): the data; craft cap counting the queue; an equipped one still counts; equip/unequip move the idle pool; no idle = alert only; loading (first magazine full); +5 to the 50 cap with the single alert after; unloading keeps a part-fired magazine; save/load and old-save defaults; the kit on screen (equip, load, meter at 10, no health at full, no bulk on equipment); health shows at 200. `App.test` title updated. **384/384 pass**; lint clean.
+- **Screenshot checked:** Armour `0 / 1 (1 idle)`, Weapon `1 / 1 (0 idle)`, Ammo `7 / 50` with ±5 and the orange bar at 6/10; stock tiles Pistol "all in use", Light Armor "1 idle", magazines 5.
+
+> **Why this is good practice:** the kit reuses two patterns the game already trusts. Equipment has an idle pool like a machine (owned vs in use), and the ammo slot loads like a furnace's single fuel slot. Reusing a known shape means the rules (refunds, caps, one type per slot) are already proven, and the player already knows how the controls behave.
 
 ### 2026-12-27: Stage 11.5+ step B: bulk add (D47)
 **Intent.** The user committed step A (`3f1ed2c`) and asked for step B. D25 proposals (one per pop-up): the `bulkManualAdd1` entry in `research.js`, its `researchSlice` line, and a header line for the new `bulkAdd` effect. Then code:

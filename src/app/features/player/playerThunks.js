@@ -1,0 +1,80 @@
+// =====================================================================
+// PLAYER KIT ACTIONS (stage 11.5+, D47)
+//
+//   equip(item) / unequip(item)        armour or weapon, between its idle pool and its slot
+//   loadAmmo(item) / unloadAmmo(item)  one magazine between the inventory and the ammo slot
+//
+// Like every other add/remove action, each checks first and, when refused, dispatches only
+// its alert. That is what lets the ammo row's [+5] / [−5] reuse them (repeatAction).
+// =====================================================================
+
+import { addAlert } from '../notifications/notificationsSlice';
+import { decrementIngredientIdleCount, incrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
+import { setSlot, addMagazines, removeMagazines } from './playerSlice';
+import { changeInventory, itemCount } from '../../inventory';
+import { INGREDIENT_DEFS } from '../../../data/items';
+import { AMMO_SLOT_SIZE } from '../../../data/player';
+
+// Items worn or held in a slot ('armor', 'weapon'), and magazines ('ammo'), from items.js.
+export const itemsForSlot = (slot) => Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].slot === slot);
+export const magazineSize = (item) => INGREDIENT_DEFS[item]?.magazineSize || 0;
+
+// Magazines that can come out: whole ones only. A part-fired magazine stays in the slot.
+export const unloadable = (ammo) =>
+    (ammo.count > 0 && ammo.rounds < magazineSize(ammo.item) ? ammo.count - 1 : ammo.count);
+
+export const equip = (item) => (dispatch, getState) => {
+    const state = getState();
+    const def = INGREDIENT_DEFS[item];
+    if (!def?.isEquipment) return;
+    const worn = state.player[def.slot];
+    if (worn === item) {
+        dispatch(addAlert(`${item} is already equipped.`));
+        return;
+    }
+    if (worn) {   // one item per slot: take the other one off first
+        dispatch(addAlert(`Take off your ${worn} first.`));
+        return;
+    }
+    if ((state.ingredients[item]?.idleCount || 0) < 1) {
+        dispatch(addAlert(`No idle ${item}`));
+        return;
+    }
+    dispatch(decrementIngredientIdleCount({ itemName: item, amount: 1 }));
+    dispatch(setSlot({ slot: def.slot, item }));
+};
+
+export const unequip = (item) => (dispatch, getState) => {
+    const def = INGREDIENT_DEFS[item];
+    if (!def?.isEquipment || getState().player[def.slot] !== item) return;
+    dispatch(setSlot({ slot: def.slot, item: null }));
+    dispatch(incrementIngredientIdleCount({ itemName: item, amount: 1 }));
+};
+
+export const loadAmmo = (item) => (dispatch, getState) => {
+    const state = getState();
+    if (INGREDIENT_DEFS[item]?.slot !== 'ammo') return;
+    const { ammo } = state.player;
+    if (ammo.item && ammo.item !== item) {   // one ammo type at a time, like a single fuel slot (D21)
+        dispatch(addAlert(`The ammo slot holds ${ammo.item}. Use them up or take them out first.`));
+        return;
+    }
+    if (itemCount(state, item) < 1) {
+        dispatch(addAlert(`Not enough ${item}`));
+        return;
+    }
+    if (ammo.count >= AMMO_SLOT_SIZE) {
+        dispatch(addAlert(`Cannot add more ${item}, limit reached.`));
+        return;
+    }
+    changeInventory(dispatch, item, -1);
+    dispatch(addMagazines({ item, amount: 1, magazineSize: magazineSize(item) }));
+};
+
+// Refunds are never capped by storage (D15).
+export const unloadAmmo = (item) => (dispatch, getState) => {
+    const { ammo } = getState().player;
+    if (ammo.item !== item || unloadable(ammo) < 1) return;
+    dispatch(removeMagazines(1));
+    changeInventory(dispatch, item, 1);
+};
