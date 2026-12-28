@@ -106,6 +106,10 @@ const sitesSlice = createSlice({
             for (let i = 0; i < action.payload; i++) state.list.push(newSite({ id: next + i, blocked: true }));
         },
         // Back to an empty site (D8). The thunk checks it really is empty first.
+        // A won raid (stage 11.9b, D51): the nests are gone for good; the trees remain.
+        clearNest: (state, action) => {
+            findSite(state, action.payload).nestCleared = true;
+        },
         clearPurpose: (state, action) => {
             const site = findSite(state, action.payload);
             Object.assign(site, newSite({ id: site.id, blocked: false }), { clearProgress: site.clearProgress });
@@ -189,7 +193,7 @@ const sitesSlice = createSlice({
 
 export const {
     startClearing, advanceClearing, countClearingClick, countShotTrees, stopClearing,
-    setPurpose, setRecipe, clearPurpose, addSiteRow,
+    setPurpose, setRecipe, clearPurpose, addSiteRow, clearNest,
     placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeInputs, changeFuel, changePacks, changeOutput,
     startCycle, advanceCycle, endCycle, startLabCycle, advanceCycleBy,

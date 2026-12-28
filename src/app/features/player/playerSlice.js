@@ -4,7 +4,7 @@ import { PLAYER_MAX_HEALTH } from '../../../data/player';
 // =====================================================================
 // THE PLAYER (stage 11.5+, D47). Saved.
 //
-//   health        out of PLAYER_MAX_HEALTH; nothing lowers it yet (raids, 11.9)
+//   health        out of PLAYER_MAX_HEALTH; biters lower it in raids (stage 11.9b)
 //   armor         the item worn in the armour slot, or null
 //   weapon        the item in the weapon slot, or null
 //   ammo          the ammo slot: { item, count, rounds }
@@ -43,6 +43,9 @@ const playerSlice = createSlice({
             state.ammo = state.ammo.count > 0 ? { ...state.ammo, rounds: magazineSize } : EMPTY_AMMO;
         },
         // The weapon's cooldown after a shot: set by the shot, counted down in tick step 1.
+        setHealth: (state, { payload }) => {
+            state.health = Math.max(0, Math.min(PLAYER_MAX_HEALTH, payload));
+        },
         setRepairHealth: (state, { payload }) => {
             state.repairHealth = payload;
         },
@@ -60,5 +63,5 @@ const playerSlice = createSlice({
     },
 });
 
-export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown, setRepairHealth } = playerSlice.actions;
+export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown, setRepairHealth, setHealth } = playerSlice.actions;
 export default playerSlice.reducer;

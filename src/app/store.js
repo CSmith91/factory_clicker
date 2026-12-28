@@ -25,6 +25,7 @@ import playerReducer from './features/player/playerSlice'
 import healthReducer from './features/health/healthSlice'
 import swarmsReducer from './features/swarms/swarmsSlice'
 import ghostsReducer from './features/ghosts/ghostsSlice'
+import raidReducer from './features/raid/raidSlice'
 import { loadSave } from './persistence';
 
 export const rootReducer = combineReducers({
@@ -54,6 +55,7 @@ export const rootReducer = combineReducers({
     health: healthReducer,         // saved: the health of damaged machines (stage 11.6a, D48)
     swarms: swarmsReducer,         // saved: the biter swarms attacking the base (stage 11.6b, D48)
     ghosts: ghostsReducer,         // saved: what swarms destroyed, not yet placed back (stage 11.6c, D48)
+    raid: raidReducer,             // saved: the raid under way, if any (stage 11.9b, D51)
 });
 
 // Factory so tests can create a fresh, isolated store (optionally from a given state)

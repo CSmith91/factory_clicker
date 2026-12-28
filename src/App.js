@@ -23,6 +23,7 @@ import { BulkContext, BULK_AMOUNT_PREF, SHOW_BULK_PREF } from './Components/Bulk
 import DayNightHud from './Components/DayNightHud';
 import { PauseButton, PausedBanner } from './Components/PauseControl';
 import SwarmPanel, { AttackButton } from './Components/SwarmPanel';
+import RaidPanel from './Components/RaidPanel';
 import { GuideCard } from './Components/Guide';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
@@ -92,6 +93,8 @@ function App() {
                 <PausedBanner />
                 {/* Swarms (stage 11.6d, D48): opens on each new wave; does not block play */}
                 <SwarmPanel />
+                {/* The raid (stage 11.9b, D51): a watched autobattle while it runs */}
+                <RaidPanel />
                 {/* Beginner's guide (D39): one next step at a time, until Gears is researched */}
                 <GuideCard />
 

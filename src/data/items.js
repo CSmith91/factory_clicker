@@ -75,7 +75,8 @@ export const INGREDIENT_DEFS = {
     "Radar":                  { group: 'm1', cost: { "Electronic Circuit": 5, "Gear": 5, "Iron Plate": 10 },                               isCraftable: true,  craftTime: 0.5 },
     "Firearm Magazine":       { group: 'm2', cost: { "Iron Plate": 4 },                                                                      isCraftable: true,  craftTime: 1, slot: 'ammo', magazineSize: 10, damage: 5, damageType: 'physical' },
     "Pistol":                 { group: 'm1', cost: { "Copper Plate": 5, "Iron Plate": 5 },                                                  isCraftable: true,  craftTime: 5, isEquipment: true, slot: 'weapon', max: 1, fireRate: 4 },
-    "Light Armor":            { group: 'm4', cost: { "Iron Plate": 40 },                                                                     isCraftable: true,  craftTime: 3, isEquipment: true, slot: 'armor', max: 1 },
+    "Light Armor":            { group: 'm4', cost: { "Iron Plate": 40 },                                                                     isCraftable: true,  craftTime: 3, isEquipment: true, slot: 'armor', max: 1,
+                              resistances: { physical: { flat: 3, percent: 20 }, acid: { flat: 0, percent: 20 }, explosion: { flat: 2, percent: 20 }, fire: { flat: 0, percent: 10 } } },
     "Repair Pack":            { group: 'p1', cost: { "Electronic Circuit": 2, "Gear": 2 },                                                   isCraftable: true,  craftTime: 0.5, repairHealth: 600, repairPerClick: 50 },
     // Lanes
     "Belt Lane":         { group: 'l2', cost: { "Transport Belt": 50 },         isCraftable: true, craftTime: 10, isBelt: true, max: 4, beltOf: "Transport Belt" },

@@ -20,6 +20,7 @@ import { advancePollution } from '../features/pollution/pollutionThunks';
 import { reconcileHealth } from '../features/health/health';
 import { checkAttack } from '../features/pollution/attacks';
 import { advanceSwarms } from '../features/swarms/swarms';
+import { advanceRaid } from '../features/raid/raid';
 
 export const simulateTick = () => (dispatch, getState) => {
     // 1. Player actions in progress: manual mining (including "Find Wood") and tree-clearing
@@ -51,6 +52,8 @@ export const simulateTick = () => (dispatch, getState) => {
     dispatch(checkAttack());
     // 5c. Swarms (stage 11.6b, D48): each attacks one unit where it is; destroys it at 0 HP; lingers, moves on
     dispatch(advanceSwarms());
+    // 5d. The raid (stage 11.9b, D51): the player's gun against a site's nests, and their biters against the player
+    dispatch(advanceRaid());
     // 6. Belts: Belt Lanes attached to a patch or site carry its bank to the inventory (stage 8.8)
     dispatch(advanceBelts());
     // 7. Unlock checks: reveal research whose visibleWhen conditions now hold

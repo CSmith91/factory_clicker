@@ -168,6 +168,7 @@ export const shootingOffered = (state) => state.sites.list.length > SITES_PER_RO
 // shared by Shoot Trees and Fight Back (11.6d), which use the same weapon, ammo and cooldown.
 export const weaponBlocker = (state, doing) => {
     const { weapon, ammo } = state.player;
+    if (state.raid?.active) return 'Your gun is busy with the raid.';   // one gun (stage 11.9b)
     if (!weapon) return `Equip a Pistol to ${doing}.`;
     if (ammo.count < 1) return `No ammo. Load Firearm Magazines to ${doing}.`;
     return null;

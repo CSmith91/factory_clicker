@@ -527,7 +527,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 - The raid is a watched autobattle in a panel (the base keeps running). The equipped gun fires on its own: biters first (weakest first), then nests. Nests start with 7 biters and spawn on Factorio's timer (6 s → 2.5 s with evolution), up to 7 alive. No retreat. Winning opens the site (tree-blocked) and adds 0.002 evolution per nest.
 - Dying: the kit slots are lost (weapon, armour, loaded magazines), home at quarter speed for 30 s (D30), respawn at full health. Health regenerates as in Factorio.
 - **a. Nest sites** ✅ (2026-12-28): nest data (D25), nests on row-3+ sites, shown on the tile; guarded sites can't be cleared or shot.
-- **b. The raid:** the panel, the autobattle, Light Armor's resistances (D25), winning.
+- **b. The raid** ✅ (2026-12-28): the panel, the autobattle, Light Armor's resistances (D25), winning; one raid at a time, the gun busy meanwhile.
 - **c. Dying and healing:** kit loss, the quarter-speed penalty, respawn, regeneration (D25: the delay).
 
 ### Later

@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **11.9a nest sites** done; next 11.9b the raid. |
-| **Branch** | `pollution` at `bfb642d` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **436/436 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **11.9a nest sites** and **11.9b the raid** done; next 11.9c dying and healing. |
+| **Branch** | `pollution` at `3d1d1b1` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **448/448 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | The D50 docs (11.8 folded into 11.9; HEAD was still `bfb642d`), D51, and 11.9a (nest sites). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.9a, then asks for **11.9b the raid** (D25: Light Armor's resistances; the raid panel and autobattle; winning). |
+| **Uncommitted work** | Stage 11.9b (the raid). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.9b, then asks for **11.9c dying and healing** (kit lost on death, quarter speed for 30 s, Factorio regeneration; D25: the regeneration delay). |
 
 ---
 
@@ -247,6 +247,41 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.9b: the raid (D51)
+**Intent.** The user committed 11.9a and the rename, and asked for 11.9b: a **Raid** button on a nest site starts a watched autobattle in a panel under the top bar, with the base still running.
+- The equipped gun fires on its own at its fire rate (shared cooldown and ammo), hitting the weakest biter, then the nests. Firearm Magazine 5 physical; nests resist 2 flat / 15 %.
+- Biters bite the player (7 × 1.71/s each, less Light Armor by Factorio's formula). Nests regenerate 1.2/s and biters 0.6/s.
+- Each nest starts with 7 biters and spawns more on its own timer (6 s → 2.5 s with evolution) while fewer than 7 per living nest are alive.
+- Winning clears the nest (`site.nestCleared`, +0.002 evolution per nest).
+
+D25: Light Armor's resistances. The rest of dying (kit lost, quarter speed, regeneration) is 11.9c. First, pop-ups for the details D51 leaves open. Expected files: `items.js` (by proposal), a new saved `raid` slice and `raid.js` (tick step 5d), the `NestSite` tile, a new `RaidPanel.jsx`, `App.js`, CSS, tests.
+
+> **Why this is good practice:** the raid is its own simulation, run each tick like the swarms, and the panel only displays it. The fight can then be tested tick by tick (who shoots whom, when a nest spawns) without a screen, and a reload mid-raid simply carries on.
+
+**Answers** (pop-ups, part of D51):
+- a raid needs a **Pistol and ammo** to start;
+- victory = **all nests and biters dead**;
+- with no biters alive the gun shoots **the weakest nest**;
+- **one raid at a time**, and the **gun is busy** meanwhile (Shoot Trees and Fight Back say "Your gun is busy with the raid.").
+
+D25 accepted: Light Armor `resistances` (physical 3/20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 %) in `items.js`.
+
+**Outcome.** Built; **448/448** tests pass, lint is clean, and a seeded screenshot was checked (the raid panel on Site #7: your health, the user's Biter Nest sprite, biters).
+- **New saved `raid` slice** `{ active }`. **`raid.js`:** `startRaid` (`raidBlocker`), tick step **5d** `advanceRaid` (heal, spawn, shoot, bite, outcome), and `afterResistance` (Factorio's formula, a small remainder once flat ≥ hit).
+- **Winning:** `sitesSlice.clearNest`, +0.002 evolution per nest as each dies, and an alert.
+- **Losing (for now):** the raid ends, the player respawns at full health, and an alert. 11.9c adds the kit loss and the quarter-speed penalty.
+- `playerSlice.setHealth`; `weaponBlocker` knows the raid.
+- **UI:** a Raid button on `NestSite`; `RaidPanel.jsx` under the swarm panel (lit at night). A rounding fix after the screenshot: nest health showed 351 / 350 as evolution crept up.
+- **Balance check** (a tick-by-tick simulation, not a test):
+  - row 3 with Light Armor and 50 magazines: **won** in 56 s, lowest health 61, 22 magazines used;
+  - with no armour: dead in 4 s;
+  - row 4 (2 nests, 14 biters) with armour: dead in 4 s;
+  - row 3 with 10 magazines: ran out and lost.
+
+  Regeneration (11.9c) will help a little. Row 4+ needs stronger kit (SMG and more, later by proposal).
+- Tests: `raid.test.js` (12).
+
 
 ### 2026-12-28: Stage 11.9: nests and raids (D51); 11.9a nest sites
 **Intent.** The user committed the D50 docs and asked for 11.9, the last stage of Phase 11. Settled so far (D30, D40, D50):

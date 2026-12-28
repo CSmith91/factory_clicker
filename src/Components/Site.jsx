@@ -31,6 +31,7 @@ import DamageNote from './DamageNote';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import GhostBadge from './GhostBadge';
 import { nestAt, NEST_BLOCKS, NEST } from '../app/features/nests/nests';
+import { startRaid, raidBlocker } from '../app/features/raid/raid';
 
 // One site in the Sectors grid. What it shows depends on its status:
 // blocked (trees to clear) → empty (choose what to build) → active (a furnace, power, lab or assembler site).
@@ -84,6 +85,21 @@ const TREES_PER_SHOT_LABEL = '2 trees and 2 Wood per round';
 // ---------------------------------------------------------------------
 // Guarded (stage 11.9a, D51): a row-3+ site's Biter Nests must be raided first (11.9b).
 // ---------------------------------------------------------------------
+const RaidButton = ({ site }) => {
+    const dispatch = useDispatch();
+    const blocker = useSelector(raidBlocker);
+    return (
+        <button
+            className={`mine-button ${blocker ? 'inert' : ''}`}
+            onClick={() => dispatch(startRaid(site.id))}
+            disabled={Boolean(blocker)}
+            title={blocker || 'Raid: your gun fights the nests and their biters on its own. No retreat.'}
+        >
+            Raid
+        </button>
+    );
+};
+
 const NestSite = ({ site, guard }) => (
     <div className="site-tile nest-site">
         <p className="site-tile-title">Site #{site.id}</p>
@@ -91,6 +107,7 @@ const NestSite = ({ site, guard }) => (
         <p>{guard.nests} {NEST}{guard.nests === 1 ? '' : 's'}</p>
         <p className="muted" title={NEST_BLOCKS}>{Math.round(guard.health).toLocaleString()} health each</p>
         <p className="muted">Trees behind them: {treesForSite(site.id) - site.clearProgress}</p>
+        <div className="site-actions"><RaidButton site={site} /></div>
     </div>
 );
 
