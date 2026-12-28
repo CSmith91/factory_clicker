@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). Next: 11.6 health and damage. |
-| **Branch** | `pollution` at `684f8d1` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **395/395 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **11.6a health** done; next 11.6b swarms. |
+| **Branch** | `pollution` at `c9756b0` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **400/400 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Site buttons under the picture and the Select Function menu; Power connection only where power is wanted. Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits the button move; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
+| **Uncommitted work** | Stage 11.6a (health). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.6a, then asks for **11.6b swarms** (D25: the 60 s linger; saved swarms, damage per tick, destruction with losses, retargeting, red flash and swarm icon). |
 
 ---
 
@@ -217,6 +217,7 @@ Still open, each asked at its stage:
 | D45 | 2026-12-23 | **Forest 4× stronger** (amends D42): after playtesting 11.4, the user found attacks far too frequent. `ROW_ABSORB` **15 → 60 /min** per row (D25 accepted); `ROW_HALF` stays 500 Wood. An early row now absorbs up to 5 Burner Drills or 30 Stone Furnaces before the pool fills. | User | Attacks should be an occasional pressure, not a constant one; the forest is the dial the user chose. |
 | D46 | 2026-12-23 | **Stage 11.5: Hardcore Metal Work.** Factorio's recipes confirmed: Firearm Magazine (4 Iron Plate, 1 s), Iron Stick (1 Iron Plate → 2, 0.5 s), Light Armor (40 Iron Plate, 3 s), Pistol (5 Copper + 5 Iron Plate, 5 s), Repair Pack (2 Electronic Circuit + 2 Gear, 0.5 s; craftable only once Green Chips is done too). **Groups (user's):** Pistol `m1` (with Radar), Firearm Magazine `m2`, Light Armor `m4`, Repair Pack `p1` (alone, first row of Production), Iron Stick `i5` (with Gear). Research `metalwork1`: 20 Iron Plate, visible at `siteCleared: 3` (a new condition type). D25: seven proposals accepted (Pistol changed to m1, Light Armor to m4, Repair Pack to p1). | User | Factorio's recipes, laid out in Factorio-style craft rows; arms come as the first row is finished. |
 | D47 | 2026-12-27 | **Stage 11.5+: Settings, bulk add, player kit, Shoot Trees** (user's proposals before 11.6; pop-up answers). **Settings** top-bar button, dark at night; Softer nights moves into it; after `bulkManualAdd1` it adds a bulk-amount dropdown (5 only for now; later 10, 100, MAX) and a show/hide bulk buttons switch; remembered per browser. **Bulk buttons** sit outside the existing ones (`[−5] [−] n [+] [+5]`, slot rows `[+] [+5]`) on every site/patch stepper, every slot +, and the ammo slot; a bulk press does what it can (1..N), and if it can do none it behaves exactly like the single button. **`bulkManualAdd1`:** pre-lab, 20 Inserter, visible at 1 Firearm Magazine, after `metalwork1`. **Pistol and Light Armor:** at most 1 each in total (idle or equipped). **Weapons, Tools & Repairs** is the player's box: armour, weapon and ammo slots (one type each; ammo 50 magazines); post-lab **Bandolier** later gives 3 weapon and 6 ammo slots. **Player health** 250, saved, shown only below full. Firearm Magazine `magazineSize` 10; Pistol `fireRate` 4/s. **Shoot Trees** (row 2 onward, above Clear trees): needs a pistol and ammo; 2 trees and 2 Wood per shot (1 if one tree is left), Wood over the cap is lost, counts as harvested, no Axe wear, cooldown 1 ÷ fireRate; an orange bar shows the rounds left. Claude's default: the site being chopped can't be shot. | User | The player gets a body (kit and health) before damage arrives; bulk buttons cut clicking without hidden modes. |
+| D48 | 2026-12-28 | **Stage 11.6: swarms, health and destruction** (user's design + pop-ups). **A wave is a swarm** that stays until killed: it attacks one targetable entity at a time (random pick) at 7 × 1.71/s per biter (Factorio), until it reaches 0 HP. **Targetable:** furnaces, drills, inserters, assemblers, labs, boilers, steam engines, offshore pumps; never Pole, Pipe or Belt Lanes. **Above 0 HP** an entity works at full speed and loses nothing; its health is tracked; a Repair Pack fixes it (11.7). Removing by hand takes **healthy ones first**. **At 0 HP it is destroyed:** like a hand removal (D18) but the fuel/input over the new limit is **lost**, as is its work in progress; an inserter loses its held item (and its fuel if it was the last of its type there). Output banks are never touched. **Ghost badge:** a blue/purple badge on the site lists what was destroyed for **10 real-world minutes** (forever once bots exist); placing those items back counts it down; it vanishes when all are back; hover lists them. **When a site is wiped:** the swarm stays 60 s, then moves on: polluters first (weighted), else any site/patch with something targetable; if the whole base is empty, it leaves. **Each wave is its own swarm** (separate targets and icons). The targeted site flashes red; a swarm icon sits on it. **Swarm panel** under the top bar (does not block play), with a red **Attack** top-bar button, lit at night, to show/hide it while any swarm lives: each swarm's enemies (number, type) and total health (sum of its biters). **Fight Back:** shoot a swarm like Shoot Trees (same weapon, ammo and cooldown); one biter at a time; biters regenerate (Factorio 0.6/s). **The player is never hurt** by base attacks (only raids, 11.9). **Waves still start at Gears** (re-checked; the user keeps it). | User | Attacks become a standing nuisance that pushes the player to defend and automate, without ever taking banked output. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -243,6 +244,50 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.6: health and damage (gate questions)
+**Intent.** The user committed the layout and power-box tweaks (`c9756b0`) and asked for 11.6. First the gate questions (pop-ups):
+- how long an attack lasts;
+- what happens at 0 HP;
+- whether damage slows a site;
+- whether base attacks can hurt the player;
+- the early-attack risk (attacks start at Gears, HMW at site 3);
+- how damage spreads inside a site;
+- what a wave does once its polluters are down.
+
+Then D25 proposals for Factorio's max health per entity, then code, in small steps.
+
+**Answers** (logged as **D48**): the user described the whole design (a wave is a swarm that never stops; one entity at a time; destroyed at 0 HP; ghost badges for 10 real minutes; 60 s linger then move on; a swarm panel with Fight Back; the player is never hurt; banks never lost). Follow-ups: each wave its own swarm; next target polluters first, then any, and leave if the base is empty; targetable = furnaces, drills, inserters, assemblers, labs, boilers, steam engines, offshore pumps; waves still start at Gears; Fight Back hits one biter at a time; the panel sits under the top bar with a red Attack button; healthy machines come off first; a destroyed machine's losses are as a hand removal (D18) but the excess is destroyed.
+
+**Steps** (the user commits each):
+- **11.6a Health:** D25: Factorio's max health per targetable entity. Damaged-health tracking per location and type; health bars on damaged stacks; healthy-first removal.
+- **11.6b Swarms:** a wave becomes a saved swarm; damage per tick; destruction with losses; 60 s linger and retarget; the targeted site flashes red with a swarm icon. D25: the 60 s linger.
+- **11.6c Ghost badges:** what was destroyed, 10 real-world minutes, counted down as items are placed back. D25: the 10 minutes.
+- **11.6d Swarm panel and Fight Back:** the panel, the Attack button, shooting one biter at a time with regeneration. D25: pistol round damage (Factorio 5).
+
+**11.6a D25 proposals.** Placement asked first (pop-up): `maxHealth` **on each item** in `items.js`, like pollution. Then one pop-up per machine, **all 15 accepted** at Factorio's values: Burner Inserter 100, Inserter 150, Long Inserter 160, Fast Inserter 150, Stack Inserter 160, Boiler 200, Steam Engine 400, Burner Drill 150, Electric Drill 300, Offshore Pump 150, Stone Furnace 200, Steel Furnace 300, Electric Furnace 350, Assembling Machine 1 300, Lab 150.
+
+**11.6a Outcome.**
+- New saved slice `app/features/health/healthSlice.js`: `damaged[unitKey]` lists only *damaged* units' health, lowest first (`unitKey` = `'site:1|Stone Furnace'`, `'patch:Stone|Electric Drill'`, `'patch:Water|Offshore Pump'`). Healthy units are implied, so a healthy base saves nothing. Added to `store.js` and `SAVED_SLICES` (no version bump).
+- New `health.js`:
+  - `maxHealthOf`, `isTargetable` (has `maxHealth`: every machine; lanes never);
+  - `placedUnits` (site machines and steam engines, drills, inserters, pumps);
+  - `damagedAt` (never more than are placed);
+  - `reconcileHealth`, new tick step **7b**.
+- **Healthy first with no special code:** removing a unit leaves the damaged list alone while enough units remain; only when fewer remain than are damaged does step 7b drop the least-damaged entry, and that unit went back to the inventory whole.
+- New `Components/DamageNote.jsx`: "n damaged" and a thin bar for the worst unit (green/amber/red like tool condition), with each unit's health in its title. Nothing at full health. Under the furnace, assembler, lab, boiler and steam engine steppers, inserter rows, drills and pumps (`App.css` `.damage-note`).
+- **Tests:** new `app/features/health/health.test.js` (5):
+  - the 15 values, lanes untargetable, every machine targetable;
+  - `placedUnits`;
+  - healthy-first removal and the least-damaged entry dropped;
+  - saved, old saves clean;
+  - the note on screen (none at full; "2 damaged", title lists 30/200, 150/200).
+
+  **400/400 pass**; lint clean.
+- **Screenshot checked:** furnaces "2 damaged" (red bar), a Burner Inserter "1 damaged", a Burner Drill on Iron Ore "1 damaged"; undamaged stacks show nothing.
+- Nothing can damage anything yet: swarms come in 11.6b.
+
+> **Why this is good practice:** damage is the first rule in the game that takes things away from the player, so its edges (when it stops, what is lost, what can be undone) decide whether attacks feel fair or punishing. Settling them before any code means the health data is shaped for the answers, not retro-fitted.
 
 ### 2026-12-28: Power connection only where power is wanted
 **Intent.** User's design: hide a site's or patch's Power connection box unless something there uses power. It appears once an electric inserter (or an Electric Drill on a patch) is added; Assembler sites always show it. **Asked** (pop-up):

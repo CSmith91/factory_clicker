@@ -17,6 +17,7 @@ import { advanceInserters } from '../features/inserters/insertersThunks';
 import { advanceBelts } from '../features/belts/beltsThunks';
 import { advancePower } from '../features/power/powerThunks';
 import { advancePollution } from '../features/pollution/pollutionThunks';
+import { reconcileHealth } from '../features/health/health';
 import { checkAttack } from '../features/pollution/attacks';
 
 export const simulateTick = () => (dispatch, getState) => {
@@ -51,6 +52,8 @@ export const simulateTick = () => (dispatch, getState) => {
     dispatch(advanceBelts());
     // 7. Unlock checks: reveal research whose visibleWhen conditions now hold
     dispatch(checkResearchVisibility());
+    // 7b. Health (stage 11.6a, D48): forget damage on units that were taken off
+    dispatch(reconcileHealth());
 
     // 8. Count the tick
     dispatch(gameTick());

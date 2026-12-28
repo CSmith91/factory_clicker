@@ -507,10 +507,13 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 > **Why this is good practice:** the player gets a body (health and kit) before anything can hurt it, so 11.6–11.9 build on parts that already work. Bulk buttons sit beside the single ones instead of switching a hidden mode, so a click always does what its label says.
 
-### 11.6 Health and damage
-- Every entity gets a maximum health (Factorio's, D25): machines, inserters, and Pole, Belt and Pipe Lanes.
-- A wave deals 7 × 1.71/s per biter to its target, **polluting entities first**.
-- Player health already exists (11.5+). Gate question: can a base attack hurt the player, or only raids?
+### 11.6 Health, swarms and destruction (D48)
+- **a. Health** ✅ (2026-12-28): Factorio's max health for every targetable entity (furnaces, drills, inserters, assemblers, labs, boilers, steam engines, offshore pumps; never lanes). Damaged health is tracked; healthy machines come off first.
+- **b. Swarms:** a wave stays as a swarm until killed, attacking one random entity at a time (7 × 1.71/s per biter). At 0 HP the entity is destroyed (its excess contents lost; banks never). A wiped site: the swarm lingers 60 s, then moves on (polluters first). The target flashes red with a swarm icon.
+- **c. Ghost badges:** what was destroyed, for 10 real-world minutes, counted down as items are placed back.
+- **d. Swarm panel and Fight Back:** under the top bar with a red Attack button; shoot a swarm one biter at a time (biters regenerate). The player is never hurt by base attacks.
+
+> **Why this is good practice:** each step can be seen working before the next relies on it: health first (testable with no enemies), then what lowers it, then what tells the player what was lost, then how to fight back.
 
 ### 11.7 Repairs
 - Repair Packs heal damaged entities.

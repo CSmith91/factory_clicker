@@ -27,6 +27,7 @@ import {
 import { unitWork } from '../app/features/labs/labsThunks';
 import { shootTrees, shootingOffered, shotBlocker, shotCooldownTicks } from '../app/features/sites/sitesThunks';
 import RoundsBar from './RoundsBar';
+import DamageNote from './DamageNote';
 
 // One site in the Sectors grid. What it shows depends on its status:
 // blocked (trees to clear) → empty (choose what to build) → active (a furnace, power, lab or assembler site).
@@ -271,6 +272,7 @@ const FurnaceSite = ({ site }) => {
             >
                 {site.machines} / {cap} <span className="muted">({idle} idle)</span>
             </Stepper>
+            <DamageNote loc={siteKey(site.id)} type={type} placed={site.machines} />
 
             <div className="panel-section">
                 <p className="panel-label">Recipe</p>
@@ -354,6 +356,7 @@ const AssemblerSite = ({ site }) => {
             >
                 {site.machines} / {cap} <span className="muted">({idle} idle)</span>
             </Stepper>
+            <DamageNote loc={siteKey(site.id)} type={type} placed={site.machines} />
 
             <div className="panel-section">
                 <p className="panel-label">Recipe</p>
@@ -425,6 +428,7 @@ const LabSite = ({ site }) => {
             >
                 {site.machines} / {cap} <span className="muted">({idle} idle)</span>
             </Stepper>
+            <DamageNote loc={siteKey(site.id)} type={LAB} placed={site.machines} />
 
             <div className="panel-section">
                 <p className="panel-label">Science packs</p>
@@ -495,6 +499,7 @@ const PowerSite = ({ site }) => {
             >
                 {site.machines} / {cap} <span className="muted">({idleBoilers} idle)</span>
             </Stepper>
+            <DamageNote loc={siteKey(site.id)} type={POWER_BOILER} placed={site.machines} />
 
 
             <div className="panel-section">
@@ -541,6 +546,7 @@ const PowerSite = ({ site }) => {
             >
                 {engines} / {cap} <span className="muted">({idleEngines} idle)</span>
             </Stepper>
+            <DamageNote loc={siteKey(site.id)} type={POWER_ENGINE} placed={engines} />
 
             {/* Steam gauge (user's choice): steam is a flow, not stored (D26). It fills to the share
                 of the boilers' steam the engines are using; the number is steam used per second.

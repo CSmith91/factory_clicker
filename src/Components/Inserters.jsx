@@ -6,6 +6,7 @@ import {
 } from '../app/features/inserters/insertersThunks';
 import { showAmount } from '../app/features/machines/common';
 import { Stepper } from './MachineControls';
+import DamageNote from './DamageNote';
 
 const sameList = (a, b) => a.join() === b.join();
 
@@ -42,6 +43,7 @@ const InserterRow = ({ loc, type }) => {
                 {g.count} <span className="muted">({idle} idle)</span>
             </Stepper>
             {fuels.map(([name, n]) => <span key={name} className="muted">{name}: {showAmount(n)}</span>)}
+            <DamageNote loc={loc} type={type} placed={g.count} />
         </div>
     );
 };

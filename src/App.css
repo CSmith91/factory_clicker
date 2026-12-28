@@ -1532,3 +1532,19 @@ button:not(:disabled):hover {
   background-color: var(--accent);
   transition: height 0.15s linear;
 }
+
+/* Damaged machines (stage 11.6a, D48): a small note under a stepper, with the worst unit's health */
+.damage-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 120px;
+  margin: 2px auto 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.damage-note .condition-bar {
+  height: 4px;
+}

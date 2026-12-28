@@ -22,6 +22,7 @@ import labResearchReducer from './features/labs/labResearchSlice'
 import guideReducer from './features/guide/guideSlice'
 import pollutionReducer from './features/pollution/pollutionSlice'
 import playerReducer from './features/player/playerSlice'
+import healthReducer from './features/health/healthSlice'
 import { loadSave } from './persistence';
 
 export const rootReducer = combineReducers({
@@ -48,6 +49,7 @@ export const rootReducer = combineReducers({
     guide: guideReducer,   // saved: whether the beginner's guide was hidden (D39)
     pollution: pollutionReducer,   // saved: the pollution pool and total made (stage 11.1)
     player: playerReducer,         // saved: health, armour, weapon and ammo slots (stage 11.5+, D47)
+    health: healthReducer,         // saved: the health of damaged machines (stage 11.6a, D48)
 });
 
 // Factory so tests can create a fresh, isolated store (optionally from a given state)

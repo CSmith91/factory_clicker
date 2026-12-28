@@ -9,6 +9,7 @@ import {
 import { patchKey } from '../app/features/inserters/locations';
 import { FUELS, showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
 import { BUFFER_PER_MACHINE } from '../data/sites';
+import DamageNote from './DamageNote';
 import { Stepper, SlotRow } from './MachineControls';
 
 const sameList = (a, b) => a.join() === b.join();
@@ -52,6 +53,7 @@ const DrillRow = ({ ore, type }) => {
                     {g.machines} <span className="muted">({idle} idle)</span>
                 </Stepper>
             </div>
+            <DamageNote loc={`patch:${ore}`} type={type} placed={g.machines} />
             {isBurnerDrill(type) && g.machines > 0 && fuels.map(fuelName => {
                 const occupant = loadedFuel(g.fuel);
                 return (

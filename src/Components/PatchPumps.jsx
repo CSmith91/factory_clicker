@@ -2,6 +2,7 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
 import { pumpTypesFor, pumpCount, pumpRate, addPump, removePump } from '../app/features/pumps/pumpsThunks';
+import DamageNote from './DamageNote';
 import { Stepper } from './MachineControls';
 
 const sameList = (a, b) => a.join() === b.join();
@@ -36,6 +37,7 @@ const PumpRow = ({ fluid, type }) => {
             >
                 {placed} <span className="muted">({idle} idle)</span>
             </Stepper>
+            <DamageNote loc={`patch:${fluid}`} type={type} placed={placed} />
         </div>
     );
 };
