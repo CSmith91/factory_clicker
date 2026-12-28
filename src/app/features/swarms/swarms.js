@@ -14,6 +14,7 @@
 
 import { updateSwarm, removeSwarm } from './swarmsSlice';
 import { setDamaged } from '../health/healthSlice';
+import { recordLoss, expireGhosts } from '../ghosts/ghostsSlice';
 import { placedUnits, maxHealthOf, unitKey } from '../health/health';
 import { attackTargets, pickTarget } from '../pollution/attacks';
 import { removeMachineFromSite, removeEngineFromSite } from '../sites/sitesThunks';
@@ -22,7 +23,7 @@ import { removeDrill } from '../drills/drillsThunks';
 import { removePump } from '../pumps/pumpsThunks';
 import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
-import { ENEMY_DEFS, SWARM_LINGER_SECONDS } from '../../../data/enemies';
+import { ENEMY_DEFS, SWARM_LINGER_SECONDS, GHOST_BADGE_SECONDS } from '../../../data/enemies';
 
 // 'site:1' → 'Site #1', 'patch:Stone' → 'Stone patch' (the same names the attack alerts use)
 export const whereOf = (loc) => {
@@ -140,10 +141,15 @@ const stepSwarm = (id) => (dispatch, getState) => {
         return;
     }
     dispatch(destroyUnit(swarm.loc, target.type));
+    // The ghost badge (11.6c): one more lost here; restarts the location's badge time
+    dispatch(recordLoss({ loc: swarm.loc, type: target.type, expiresAt: state.game.tickCount + secondsToTicks(GHOST_BADGE_SECONDS) }));
     dispatch(updateSwarm({ id, changes: { target: null } }));
     dispatch(addAlert(`${/^[AEIOU]/.test(target.type) ? 'An' : 'A'} ${target.type} at ${swarm.where} was destroyed.`));
 };
 
 export const advanceSwarms = () => (dispatch, getState) => {
     for (const { id } of getState().swarms.list) dispatch(stepSwarm(id));
+    // Ghost badges whose time ran out (11.6c). Only dispatched when one has.
+    const { tickCount } = getState().game;
+    if (Object.values(getState().ghosts.byLoc).some(g => g.expiresAt <= tickCount)) dispatch(expireGhosts(tickCount));
 };

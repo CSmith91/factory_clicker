@@ -12,6 +12,7 @@
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
+import { placeBack } from '../ghosts/ghostsSlice';
 import { decrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
 import { decrementPatchSize } from '../ores/oresSlice';
 import { incrementBankCount } from '../patches/patchesSlice';
@@ -61,6 +62,7 @@ export const addDrill = (ore, type) => (dispatch, getState) => {
     }
     dispatch(decrementIngredientIdleCount({ itemName: type, amount: 1 }));
     dispatch(placeDrill({ ore, type }));
+    dispatch(placeBack({ loc: `patch:${ore}`, type }));   // counts down a ghost badge (11.6c)
 };
 
 // { destroy: true } (stage 11.6b, D48): a swarm destroyed it; the excess fuel is lost.

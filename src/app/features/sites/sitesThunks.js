@@ -11,6 +11,7 @@
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
+import { placeBack } from '../ghosts/ghostsSlice';
 import { incrementHarvested } from '../ores/oresSlice';
 import {
     decrementIngredientIdleCount,
@@ -289,6 +290,7 @@ export const addMachineToSite = (siteId) => (dispatch, getState) => {
     }
     dispatch(decrementIngredientIdleCount({ itemName: type, amount: 1 }));
     dispatch(placeMachine(siteId));
+    dispatch(placeBack({ loc: `site:${siteId}`, type }));   // counts down a ghost badge (11.6c)
 };
 
 // Steam Engines (stage 8.4): from the idle pool, capped separately from Boilers (Q8.11).
@@ -307,6 +309,7 @@ export const addEngineToSite = (siteId) => (dispatch, getState) => {
     }
     dispatch(decrementIngredientIdleCount({ itemName: POWER_ENGINE, amount: 1 }));
     dispatch(placeEngine(siteId));
+    dispatch(placeBack({ loc: `site:${siteId}`, type: POWER_ENGINE }));
 };
 
 // Engines hold nothing, so removing one refunds nothing but the engine.

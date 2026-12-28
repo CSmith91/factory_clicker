@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **11.6a health** and **11.6b swarms** done; next 11.6c ghost badges. |
-| **Branch** | `pollution` at `8eae467` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **409/409 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **11.6a health**, **11.6b swarms** and **11.6c ghost badges** done; next 11.6d swarm panel and Fight Back. |
+| **Branch** | `pollution` at `2984b3f` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **416/416 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.6b (swarms). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.6b, then asks for **11.6c ghost badges** (D25: the 10 real-world minutes). |
+| **Uncommitted work** | Stage 11.6c (ghost badges). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.6c, then asks for **11.6d swarm panel and Fight Back** (D25: pistol damage per round, Factorio 5; the panel and the red Attack button). |
 
 ---
 
@@ -244,6 +244,26 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.6c: ghost badges (D48)
+**Intent.** The user committed 11.6b (`2984b3f`) and asked for 11.6c. When a swarm destroys a machine, a blue/purple **ghost badge** on that site or patch counts the machines still missing. Placing the same type there again counts it down, and the badge goes when all are back or after **10 real-world minutes** (forever once bots exist, later). Hovering it lists what is missing. First: the design questions (pop-ups) and a D25 proposal for the 10 minutes. Expected files: `enemies.js` (by proposal), a new saved `ghosts` slice, `swarms.js` (records each loss), the add thunks or a tick reconcile (counting down), a `GhostBadge` component on site tiles and patch cards, CSS, tests.
+
+> **Why this is good practice:** the ghost is a *record* of what was lost, kept apart from the machines themselves. The simulation never reads it, so it can't change how the factory runs, and it can later grow (bots rebuilding from it) without touching the swarm code.
+
+**Answers** (pop-ups, part of D48):
+- the badge time is **game time** (paused or hidden time doesn't count);
+- **each new loss at a location restarts its badge**;
+- only the **same type placed at the same location** counts it down;
+- **sites and patches** both get badges.
+
+D25 accepted: `GHOST_BADGE_SECONDS = 600` in `enemies.js`.
+
+**Outcome.** Built; **416/416** tests pass, lint is clean, and a seeded screenshot was checked (a site badge "3" and a Stone patch badge "1").
+- **New saved slice** `ghosts` (`ghostsSlice.js`): `byLoc[loc] = { lost: { type: n }, expiresAt }`, with `recordLoss`, `placeBack` and `expireGhosts`.
+- **Recording:** `swarms.js` records a loss when it destroys a unit (expiresAt = now + 12,000 ticks, restarting the location's badge), and expires badges at the end of `advanceSwarms` (dispatching only when one has run out).
+- **Counting down:** `addMachineToSite`, `addEngineToSite`, `addInserter`, `addDrill` and `addPump` dispatch `placeBack` after a placement.
+- **Display:** `Components/GhostBadge.jsx` shows a dashed blue/purple badge (the first lost machine's sprite, tinted, and the number missing) on active site tiles and patch cards, under the swarm badge. Its title lists the missing machines and the minutes left.
+
 
 ### 2026-12-28: Stage 11.6b: swarms (D48)
 **Intent.** The user committed 11.6a (`8eae467`) and asked for 11.6b. A wave becomes a saved **swarm**:

@@ -1578,3 +1578,25 @@ button:not(:disabled):hover {
 @media (prefers-reduced-motion: reduce) {
   .site-tile.under-attack, .patch-card.under-attack { animation: none; box-shadow: 0 0 0 2px rgba(220, 30, 30, 0.9), 0 4px 8px var(--shadow); }
 }
+
+/* Ghost badges (stage 11.6c, D48): a blue/purple hologram of what a swarm destroyed here,
+   with the number still to place back. */
+.ghost-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 2px 0 4px;
+  padding: 1px 6px 1px 2px;
+  border-radius: 10px;
+  border: 1px dashed rgba(170, 150, 255, 0.9);
+  background: rgba(90, 80, 200, 0.35);
+  color: #d8d0ff;
+  font-size: 12px;
+  font-weight: bold;
+}
+.ghost-badge img {
+  width: 18px;
+  height: 18px;
+  opacity: 0.75;
+  filter: grayscale(1) sepia(1) hue-rotate(200deg) saturate(4) brightness(1.1);
+}

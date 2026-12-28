@@ -7,6 +7,7 @@ import PowerConnection from './PowerConnection';
 import BeltConnection from './BeltConnection';
 import { getImage } from './Images/images';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
+import GhostBadge from './GhostBadge';
 import { useUiPref } from '../hooks/useUiPref';
 import { useGuideMark } from './Guide';
 
@@ -84,6 +85,7 @@ const PatchCard = ({ ore }) => {
             <div className={`patch-card collapsed ${oreClass(ore)} ${working ? 'drills-working' : ''} ${underAttack}`} title={ore}>
                 {bankTile}
                 <SwarmBadge loc={`patch:${ore}`} />
+                <GhostBadge loc={`patch:${ore}`} />
                 <button
                     className={`collapse-toggle ${mark(`mine:${ore}`)}`}   // the mining button is inside
                     aria-label={`Expand ${ore}`}
@@ -117,6 +119,7 @@ const PatchCard = ({ ore }) => {
                 </button>
             </div>
             <SwarmBadge loc={`patch:${ore}`} />
+            <GhostBadge loc={`patch:${ore}`} />
             <div className="oreDiv">
                 {oreData.canHandMine && <OreButton oreName={ore} />}
                 {bankTile}

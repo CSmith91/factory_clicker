@@ -44,6 +44,14 @@ export const ATTACK_COOLDOWN_SECONDS = 60;
 // (user's design, D48). Game seconds.
 export const SWARM_LINGER_SECONDS = 60;
 
+// How long a ghost badge (what a swarm
+// destroyed) stays on a site or patch
+// after its latest loss (user's design,
+// D48). Game seconds: paused or hidden
+// time doesn't count. Forever once bots
+// exist (later).
+export const GHOST_BADGE_SECONDS = 600;
+
 // Most biters in one wave (user's rule, D44)
 export const MAX_WAVE_BITERS = 50;
 

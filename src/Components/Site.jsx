@@ -29,6 +29,7 @@ import { shootTrees, shootingOffered, shotBlocker, shotCooldownTicks } from '../
 import RoundsBar from './RoundsBar';
 import DamageNote from './DamageNote';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
+import GhostBadge from './GhostBadge';
 
 // One site in the Sectors grid. What it shows depends on its status:
 // blocked (trees to clear) → empty (choose what to build) → active (a furnace, power, lab or assembler site).
@@ -260,6 +261,7 @@ const FurnaceSite = ({ site }) => {
         <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: {type}</p>
             <SwarmBadge loc={siteKey(site.id)} />
+            <GhostBadge loc={siteKey(site.id)} />
             {/* The old game's glow: green smelting, amber bank full, flashing red input or fuel needed */}
             <div className={`machineOnSite ${glow}`}>
                 <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
@@ -348,6 +350,7 @@ const AssemblerSite = ({ site }) => {
         <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: {type}</p>
             <SwarmBadge loc={siteKey(site.id)} />
+            <GhostBadge loc={siteKey(site.id)} />
             {/* Green assembling, amber bank full, flashing red for no power or missing ingredients */}
             <div className={`machineOnSite ${glow}`} title={site.machines > 0 ? note : undefined}>
                 <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
@@ -424,6 +427,7 @@ const LabSite = ({ site }) => {
         <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: {LAB}</p>
             <SwarmBadge loc={siteKey(site.id)} />
+            <GhostBadge loc={siteKey(site.id)} />
             <div className={`machineOnSite ${glow}`} title={site.machines > 0 ? note : undefined}>
                 <img src={getImage(LAB)} alt={LAB} style={{ width: '48px', height: '48px' }} />
             </div>
@@ -494,6 +498,7 @@ const PowerSite = ({ site }) => {
         <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: Power</p>
             <SwarmBadge loc={siteKey(site.id)} />
+            <GhostBadge loc={siteKey(site.id)} />
 
             {/* Same size and layout as a furnace site's machine: 48px glow tile, stepper beneath.
                 Boiler glow: flashing red for no fuel, then for no water */}
