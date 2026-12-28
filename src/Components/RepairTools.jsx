@@ -21,6 +21,7 @@ const INGREDIENT_SLOT = Object.fromEntries(Object.entries(INGREDIENT_DEFS).filte
 // Display only: which status colour the bar uses (App.css .condition-*)
 const conditionClass = (durability) => (durability > 50 ? 'good' : durability > 20 ? 'worn' : 'bad');
 const sameList = (a, b) => a.join() === b.join();
+const PACK_HEALTH = INGREDIENT_DEFS['Repair Pack'].repairHealth;   // stage 11.7
 
 // ---------------------------------------------------------------------
 // The player's kit (stage 11.5+, D47): this box is the player, not the base.
@@ -70,6 +71,7 @@ const AmmoRow = ({ item }) => {
 
 const PlayerKit = () => {
     const health = useSelector(state => state.player.health);
+    const repairHealth = useSelector(state => state.player.repairHealth || 0);   // stage 11.7
     const unlocked = (slot) => (state) => itemsForSlot(slot).filter(name => state.ingredients[name]?.unlocked);
     const armour = useSelector(unlocked('armor'), sameList);
     const weapons = useSelector(unlocked('weapon'), sameList);
@@ -96,6 +98,14 @@ const PlayerKit = () => {
                 <p className="panel-label">Ammo</p>
                 {ammo.map(item => <AmmoRow key={item} item={item} />)}
             </div>
+            {repairHealth > 0 && (
+                <div className="panel-section">
+                    <p className="tool-label">Repair Pack in use: {repairHealth} / {PACK_HEALTH} health</p>
+                    <div className="condition-bar condition-good" aria-hidden="true">
+                        <div style={{ width: `${(repairHealth / PACK_HEALTH) * 100}%` }} />
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

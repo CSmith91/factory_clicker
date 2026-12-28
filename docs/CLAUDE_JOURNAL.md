@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); next 11.7 repairs. |
-| **Branch** | `pollution` at `c7f9385` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **422/422 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; next 11.8 player equipment. |
+| **Branch** | `pollution` at `2c7a7c5` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **430/430 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.6d (swarm panel and Fight Back). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.6d (11.6 complete), then asks for **11.7 repairs** (gate question: do Repair Packs also heal the player? plus how repairing works and the heal amount by D25 proposal). |
+| **Uncommitted work** | Stage 11.7 (repairs, D49). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.7, then asks for **11.8 player equipment** (what is left: Light Armor's effect, Factorio resistances by D25; the player's gun against attack waves). |
 
 ---
 
@@ -218,6 +218,7 @@ Still open, each asked at its stage:
 | D46 | 2026-12-23 | **Stage 11.5: Hardcore Metal Work.** Factorio's recipes confirmed: Firearm Magazine (4 Iron Plate, 1 s), Iron Stick (1 Iron Plate → 2, 0.5 s), Light Armor (40 Iron Plate, 3 s), Pistol (5 Copper + 5 Iron Plate, 5 s), Repair Pack (2 Electronic Circuit + 2 Gear, 0.5 s; craftable only once Green Chips is done too). **Groups (user's):** Pistol `m1` (with Radar), Firearm Magazine `m2`, Light Armor `m4`, Repair Pack `p1` (alone, first row of Production), Iron Stick `i5` (with Gear). Research `metalwork1`: 20 Iron Plate, visible at `siteCleared: 3` (a new condition type). D25: seven proposals accepted (Pistol changed to m1, Light Armor to m4, Repair Pack to p1). | User | Factorio's recipes, laid out in Factorio-style craft rows; arms come as the first row is finished. |
 | D47 | 2026-12-27 | **Stage 11.5+: Settings, bulk add, player kit, Shoot Trees** (user's proposals before 11.6; pop-up answers). **Settings** top-bar button, dark at night; Softer nights moves into it; after `bulkManualAdd1` it adds a bulk-amount dropdown (5 only for now; later 10, 100, MAX) and a show/hide bulk buttons switch; remembered per browser. **Bulk buttons** sit outside the existing ones (`[−5] [−] n [+] [+5]`, slot rows `[+] [+5]`) on every site/patch stepper, every slot +, and the ammo slot; a bulk press does what it can (1..N), and if it can do none it behaves exactly like the single button. **`bulkManualAdd1`:** pre-lab, 20 Inserter, visible at 1 Firearm Magazine, after `metalwork1`. **Pistol and Light Armor:** at most 1 each in total (idle or equipped). **Weapons, Tools & Repairs** is the player's box: armour, weapon and ammo slots (one type each; ammo 50 magazines); post-lab **Bandolier** later gives 3 weapon and 6 ammo slots. **Player health** 250, saved, shown only below full. Firearm Magazine `magazineSize` 10; Pistol `fireRate` 4/s. **Shoot Trees** (row 2 onward, above Clear trees): needs a pistol and ammo; 2 trees and 2 Wood per shot (1 if one tree is left), Wood over the cap is lost, counts as harvested, no Axe wear, cooldown 1 ÷ fireRate; an orange bar shows the rounds left. Claude's default: the site being chopped can't be shot. | User | The player gets a body (kit and health) before damage arrives; bulk buttons cut clicking without hidden modes. |
 | D48 | 2026-12-28 | **Stage 11.6: swarms, health and destruction** (user's design + pop-ups). **A wave is a swarm** that stays until killed: it attacks one targetable entity at a time (random pick) at 7 × 1.71/s per biter (Factorio), until it reaches 0 HP. **Targetable:** furnaces, drills, inserters, assemblers, labs, boilers, steam engines, offshore pumps; never Pole, Pipe or Belt Lanes. **Above 0 HP** an entity works at full speed and loses nothing; its health is tracked; a Repair Pack fixes it (11.7). Removing by hand takes **healthy ones first**. **At 0 HP it is destroyed:** like a hand removal (D18) but the fuel/input over the new limit is **lost**, as is its work in progress; an inserter loses its held item (and its fuel if it was the last of its type there). Output banks are never touched. **Ghost badge:** a blue/purple badge on the site lists what was destroyed for **10 real-world minutes** (forever once bots exist); placing those items back counts it down; it vanishes when all are back; hover lists them. **When a site is wiped:** the swarm stays 60 s, then moves on: polluters first (weighted), else any site/patch with something targetable; if the whole base is empty, it leaves. **Each wave is its own swarm** (separate targets and icons). The targeted site flashes red; a swarm icon sits on it. **Swarm panel** under the top bar (does not block play), with a red **Attack** top-bar button, lit at night, to show/hide it while any swarm lives: each swarm's enemies (number, type) and total health (sum of its biters). **Fight Back:** shoot a swarm like Shoot Trees (same weapon, ammo and cooldown); one biter at a time; biters regenerate (Factorio 0.6/s). **The player is never hurt** by base attacks (only raids, 11.9). **Waves still start at Gears** (re-checked; the user keeps it). | User | Attacks become a standing nuisance that pushes the player to defend and automate, without ever taking banked output. |
+| D49 | 2026-12-28 | **Stage 11.7: repairs** (user's answers in pop-ups). **Repair Packs never heal the player.** Fish will (farmed by hand on water patches), shown once the player first loses health (later). **Manual for now:** a Repair button on each damage note; bots will automate repairs after their research and a logistic network (later, comments only). **50 health per click** to the **most damaged** unit of that type there, from a **600-health pack** (Factorio 300 durability × 2). A part-used pack is kept, like the ammo's rounds, and whatever the unit didn't need stays on it. D25: `repairHealth: 600`, `repairPerClick: 50` on the Repair Pack. | User | Repairs undo swarm damage at a material cost (circuits and gears), and stay a hands-on job until bots take it over. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -244,6 +245,37 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.7: repairs (D49)
+**Intent.** The user committed 11.6d (`2c7a7c5`, 11.6 complete) and asked for 11.7: Repair Packs heal damaged machines (tracked since 11.6a). First the gate questions (pop-ups):
+- do Repair Packs also heal the player (carried from 11.5+)?
+- manual or automatic repairs;
+- how fast, and how much each pack restores. Factorio: 600 HP per pack (durability 300 × 2); the wiki gives no HP/s figure to rely on.
+
+Then D25 proposals for the numbers, and the build. Expected files: `items.js` (by proposal), the player or tools slice (a part-used pack), `health.js` (repair), the damage notes (a Repair button), tests.
+
+> **Why this is good practice:** repairs only lower numbers that 11.6 already tracks. No new kind of state is needed for the machines, so the feature is small, and its effect shows up on the damage notes the player already knows.
+
+**Answers** (logged as **D49**):
+- Repair Packs **never** heal the player. Fish will (farmed by hand on water patches), shown once the player first loses health (later).
+- **A Repair button now.** Bots will automate repairs after their research and a logistic network (later, comments only).
+- **50 health per click** from a **600-health pack**. A part-used pack is kept, and whatever a unit didn't need stays on the pack.
+- **Most damaged first.**
+
+D25 accepted, one pop-up each: `repairHealth: 600` and `repairPerClick: 50` on the Repair Pack in `items.js`.
+
+**Outcome.** Built; **430/430** tests pass, lint is clean, and a seeded screenshot was checked (two Repair clicks took a Stone Furnace from 30 to 130 health; the kit tile shows "Repair Pack in use: 500 / 600 health"; packs went from 3 to 2).
+- **`player.repairHealth`:** the health left in the pack in use (saved; old saves get 0). The old-save defaults test in `player.test.js` was updated for the new field.
+- **New `health/repair.js`:**
+  - `repairUnit(loc, type)` heals the most damaged unit, opening the next pack mid-click when needed so a click still heals the full 50;
+  - `repairBlocker` gives "No Repair Packs. Craft some to repair machines.";
+  - `repairHealthLeft` is new.
+- **UI:**
+  - `DamageNote` gains a Repair button once Repair Packs are unlocked (disabled with the reason when there are none);
+  - the kit tile shows the pack in use.
+- **Note:** repairing the unit a swarm is attacking makes the swarm pick its next target again (its target's health no longer matches). This is harmless.
+- **Tests:** `repair.test.js` (8).
+
 
 ### 2026-12-28: Stage 11.6d: swarm panel and Fight Back (D48)
 **Intent.** The user committed 11.6c (`c7f9385`) and asked for 11.6d, the last part of 11.6:

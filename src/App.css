@@ -1644,3 +1644,10 @@ button:not(:disabled):hover {
   font-size: 13px;
 }
 .swarm-info .muted { font-size: 11px; }
+
+/* Repair button on a damage note (stage 11.7) */
+.repair-button {
+  margin-top: 2px;
+  padding: 2px 10px;
+  font-size: 11px;
+}

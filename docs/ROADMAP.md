@@ -515,9 +515,9 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 > **Why this is good practice:** each step can be seen working before the next relies on it: health first (testable with no enemies), then what lowers it, then what tells the player what was lost, then how to fight back.
 
-### 11.7 Repairs
-- Repair Packs heal damaged entities.
-- Gate question (from 11.5+): do Repair Packs also heal the player?
+### 11.7 Repairs ✅ (2026-12-28, D49)
+- A Repair button on each damage note heals the most damaged unit of that type by 50, from a 600-health Repair Pack (a part-used pack is kept).
+- Repair Packs never heal the player (answered: Fish will, later).
 
 ### 11.8 Player equipment
 - The slots, equipping, ammo, magazine size and fire rate came early in 11.5+. What is left: Light Armor's effect (Factorio resistances, D25) and the player's gun fighting off attack waves (an autobattle the player watches).
@@ -529,6 +529,8 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 ### Later
 - Walls and turrets (research), spitters and worms, medium/big/behemoth sizes chosen by evolution, spawner cooldown (360 → 150 ticks with evolution).
 - **Bandolier** (post-lab research, D47): 3 weapon slots and 6 ammo slots.
+- **Fish** (D49): farmed by hand on water patches; they heal the player. Shown once the player first loses health.
+- **Bots repair** (D49): automated repairs after the bot research and a logistic network.
 - **More bulk** (D47): researches adding 10, 100 and MAX to the Settings bulk amount; bots later replace most manual handling.
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 

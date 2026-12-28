@@ -22,7 +22,8 @@ export const EMPTY_AMMO = { item: null, count: 0, rounds: 0 };
 
 const playerSlice = createSlice({
     name: 'player',
-    initialState: { health: PLAYER_MAX_HEALTH, armor: null, weapon: null, ammo: EMPTY_AMMO, shotCooldown: 0 },
+    // repairHealth: health left in the Repair Pack being used (stage 11.7, like the ammo's rounds)
+    initialState: { health: PLAYER_MAX_HEALTH, armor: null, weapon: null, ammo: EMPTY_AMMO, shotCooldown: 0, repairHealth: 0 },
     reducers: {
         setSlot: (state, { payload: { slot, item } }) => {
             state[slot] = item;
@@ -42,6 +43,9 @@ const playerSlice = createSlice({
             state.ammo = state.ammo.count > 0 ? { ...state.ammo, rounds: magazineSize } : EMPTY_AMMO;
         },
         // The weapon's cooldown after a shot: set by the shot, counted down in tick step 1.
+        setRepairHealth: (state, { payload }) => {
+            state.repairHealth = payload;
+        },
         startShotCooldown: (state, { payload: ticks }) => {
             state.shotCooldown = ticks;
         },
@@ -56,5 +60,5 @@ const playerSlice = createSlice({
     },
 });
 
-export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown } = playerSlice.actions;
+export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown, setRepairHealth } = playerSlice.actions;
 export default playerSlice.reducer;
