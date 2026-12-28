@@ -72,6 +72,8 @@ import electronicsImg from './electronics.png';
 import greenScienceImg from './green-science-pack.png';
 import turretsImg from './turrets.png';
 import steelAxe from './steel-axe.png';
+// enemies
+import biterNest from './biter_nest.png';
 
 
 const images = {
@@ -138,10 +140,14 @@ const images = {
     "Production": group2,
     "Intermediate Products": group3,
     "Military": group4,
+
     // Scenery
     'Tree': tree,           // shown on sites that still have trees to clear
     'Landfill': landfill,   // shown on cleared sites with no function chosen yet
-  };
+
+    // Enemies
+    'Biter Nest': biterNest,
+};
   
   // Use this instead of images[name]: it falls back to the placeholder when an item has no sprite yet.
   // To give an item a real sprite, import the file above and add it to the map (the user does this, per D10).

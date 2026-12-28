@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; next 11.8 player equipment. |
-| **Branch** | `pollution` at `2c7a7c5` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **430/430 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **11.9a nest sites** done; next 11.9b the raid. |
+| **Branch** | `pollution` at `bfb642d` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **436/436 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.7 (repairs, D49). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.7, then asks for **11.8 player equipment** (what is left: Light Armor's effect, Factorio resistances by D25; the player's gun against attack waves). |
+| **Uncommitted work** | The D50 docs (11.8 folded into 11.9; HEAD was still `bfb642d`), D51, and 11.9a (nest sites). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.9a, then asks for **11.9b the raid** (D25: Light Armor's resistances; the raid panel and autobattle; winning). |
 
 ---
 
@@ -159,7 +159,7 @@ Still open, each asked at its stage:
 - **11.6:** how long an attack lasts; what happens at 0 HP (lost, refunded, or disabled until repaired); does damage stop a site working? Re-check the early-attack risk: HMW appears only at site 3.
 - **11.7:** repair rate; manual or automatic.
 - **11.8:** how the player's weapons meet a wave; ammo use.
-- **Q11.1** What are the rules for enemy-nest sites? *(Partly answered: D30; D40 moves nests to **site 7 onward**. The raid is an autobattler: the player's weapons and ammo must destroy the nests faster than they replace their biters. Still open: Q11.2–Q11.5 below, at 11.9.)*
+- ✅ **Q11.1–Q11.5 answered (D51).** **Q11.1** What are the rules for enemy-nest sites? *(Partly answered: D30; D40 moves nests to **site 7 onward**. The raid is an autobattler: the player's weapons and ammo must destroy the nests faster than they replace their biters. Still open: Q11.2–Q11.5 below, at 11.9.)*
 - **Q11.2** Military items and equipment slots: which items (Factorio's pistol, SMG, ammo, armour, turrets?), and how is "strength" scored on each side?
 - **Q11.3** How does nest strength rise per row (and per site within a row)?
 - **Q11.4** The expansion map: what does a scaled-down first version look like (a grid of rows? tiles with terrain?)
@@ -219,6 +219,8 @@ Still open, each asked at its stage:
 | D47 | 2026-12-27 | **Stage 11.5+: Settings, bulk add, player kit, Shoot Trees** (user's proposals before 11.6; pop-up answers). **Settings** top-bar button, dark at night; Softer nights moves into it; after `bulkManualAdd1` it adds a bulk-amount dropdown (5 only for now; later 10, 100, MAX) and a show/hide bulk buttons switch; remembered per browser. **Bulk buttons** sit outside the existing ones (`[−5] [−] n [+] [+5]`, slot rows `[+] [+5]`) on every site/patch stepper, every slot +, and the ammo slot; a bulk press does what it can (1..N), and if it can do none it behaves exactly like the single button. **`bulkManualAdd1`:** pre-lab, 20 Inserter, visible at 1 Firearm Magazine, after `metalwork1`. **Pistol and Light Armor:** at most 1 each in total (idle or equipped). **Weapons, Tools & Repairs** is the player's box: armour, weapon and ammo slots (one type each; ammo 50 magazines); post-lab **Bandolier** later gives 3 weapon and 6 ammo slots. **Player health** 250, saved, shown only below full. Firearm Magazine `magazineSize` 10; Pistol `fireRate` 4/s. **Shoot Trees** (row 2 onward, above Clear trees): needs a pistol and ammo; 2 trees and 2 Wood per shot (1 if one tree is left), Wood over the cap is lost, counts as harvested, no Axe wear, cooldown 1 ÷ fireRate; an orange bar shows the rounds left. Claude's default: the site being chopped can't be shot. | User | The player gets a body (kit and health) before damage arrives; bulk buttons cut clicking without hidden modes. |
 | D48 | 2026-12-28 | **Stage 11.6: swarms, health and destruction** (user's design + pop-ups). **A wave is a swarm** that stays until killed: it attacks one targetable entity at a time (random pick) at 7 × 1.71/s per biter (Factorio), until it reaches 0 HP. **Targetable:** furnaces, drills, inserters, assemblers, labs, boilers, steam engines, offshore pumps; never Pole, Pipe or Belt Lanes. **Above 0 HP** an entity works at full speed and loses nothing; its health is tracked; a Repair Pack fixes it (11.7). Removing by hand takes **healthy ones first**. **At 0 HP it is destroyed:** like a hand removal (D18) but the fuel/input over the new limit is **lost**, as is its work in progress; an inserter loses its held item (and its fuel if it was the last of its type there). Output banks are never touched. **Ghost badge:** a blue/purple badge on the site lists what was destroyed for **10 real-world minutes** (forever once bots exist); placing those items back counts it down; it vanishes when all are back; hover lists them. **When a site is wiped:** the swarm stays 60 s, then moves on: polluters first (weighted), else any site/patch with something targetable; if the whole base is empty, it leaves. **Each wave is its own swarm** (separate targets and icons). The targeted site flashes red; a swarm icon sits on it. **Swarm panel** under the top bar (does not block play), with a red **Attack** top-bar button, lit at night, to show/hide it while any swarm lives: each swarm's enemies (number, type) and total health (sum of its biters). **Fight Back:** shoot a swarm like Shoot Trees (same weapon, ammo and cooldown); one biter at a time; biters regenerate (Factorio 0.6/s). **The player is never hurt** by base attacks (only raids, 11.9). **Waves still start at Gears** (re-checked; the user keeps it). | User | Attacks become a standing nuisance that pushes the player to defend and automate, without ever taking banked output. |
 | D49 | 2026-12-28 | **Stage 11.7: repairs** (user's answers in pop-ups). **Repair Packs never heal the player.** Fish will (farmed by hand on water patches), shown once the player first loses health (later). **Manual for now:** a Repair button on each damage note; bots will automate repairs after their research and a logistic network (later, comments only). **50 health per click** to the **most damaged** unit of that type there, from a **600-health pack** (Factorio 300 durability × 2). A part-used pack is kept, like the ammo's rounds, and whatever the unit didn't need stays on it. D25: `repairHealth: 600`, `repairPerClick: 50` on the Repair Pack. | User | Repairs undo swarm damage at a material cost (circuits and gears), and stay a hands-on job until bots take it over. |
+| D50 | 2026-12-28 | **Stage 11.8 folded into 11.9** (user's answers in pop-ups). The player's gun against attack waves needs nothing more: **Fight Back** (11.6d) covers base defence, and the watched autobattle becomes the **raid fight in 11.9**. **Light Armor's effect is deferred to 11.9** (it does nothing until raids can hurt the player, D48). Factorio's stats for the 11.9 proposal: physical 3 flat / 20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 % (a small biter's 7 → 3.2). No code. | User | No feature is built before it has something to act on; each mechanic arrives with the stage that uses it. |
+| D51 | 2026-12-28 | **Stage 11.9: nests and raids** (user's answers in three rounds of pop-ups; closes Q11.1–Q11.5). **Map (Q11.4):** no map yet; nests sit **on the new sites** of rows 3+ (the tile shows the nests and a Raid button); winning makes it a normal tree-blocked site. **Items (Q11.2):** the equipped Pistol, Firearm Magazines and Light Armor only; more weapons later by proposal. **Drops (Q11.5):** none; nests never return. **Strength (Q11.3):** **one more nest per site each row** (row 3: 1, row 4: 2...), Factorio nest stats, evolution speeding spawning. **The fight:** a **watched autobattle** in a **panel** (the base keeps running and can still be attacked). The gun fires on its own at its fire rate: **biters first, weakest to strongest, then nests**. Each nest starts with **7 biters** and spawns more on **Factorio's timer** (6 s at evolution 0 to 2.5 s at 1), up to 7 alive: a race the player wins by out-shooting it with enough ammo. Biters bite the player (7 × 1.71/s each, less Light Armor). **No retreat.** **At 0 health the player dies:** loses the **kit slots** (equipped weapon, armour and all loaded magazines; the main inventory is safe), returns home to **quarter speed for 30 s** (D30), and **respawns at full health**. **Health regenerates** as in Factorio (9/s a short time after the last hit). Destroying a nest adds 0.002 evolution (D40). Wiki-checked: nest 350 health, 1.2/s regeneration, physical 2/15 %; player 250 health, 9/s. **Not confirmed on the wiki:** the 7-biter cap (the user's number) and the regeneration delay (to be proposed). | User | The far rows become a real fight that the factory's output (ammo) and pollution level (evolution) decide, with a cost for losing that hurts but never wipes the base. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -245,6 +247,75 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.9: nests and raids (D51); 11.9a nest sites
+**Intent.** The user committed the D50 docs and asked for 11.9, the last stage of Phase 11. Settled so far (D30, D40, D50):
+- nests guard rows 3 and beyond (site 7 onward);
+- the player raids them as a watched autobattle with the equipped weapon and ammo, spent win or lose;
+- a lost raid sends the player home to quarter speed for 30 s;
+- destroying a nest adds 0.002 evolution;
+- Light Armor's resistances arrive here (D25).
+
+Still open, as gate questions (pop-ups, two rounds), before any numbers are proposed or code is written:
+- Q11.2 (which military items count);
+- Q11.3 (nest strength per row);
+- Q11.4 (the map, scaled down);
+- Q11.5 (drops; can nests return?);
+- how the raid fight runs, the player's health during and after it, and retreating.
+
+The answers will probably split 11.9 into steps, like 11.6.
+
+> **Why this is good practice:** raids join several systems already built (weapon, ammo, health, evolution, expansion, speed). Settling the rules first, in one place, means each step can be built and tested against a known design instead of being reshaped as questions come up mid-build.
+
+**Answers** (logged as **D51**; Q11.1 to Q11.5 closed). Steps (the user commits each):
+- **11.9a nest sites:** nest data (D25), nests on row-3+ sites, the tile showing them;
+- **11.9b the raid:** the autobattle panel, the spawn timer, biters biting the player (Light Armor, D25), winning (the site opens, +0.002 evolution per nest);
+- **11.9c dying and healing:** kit lost, quarter speed for 30 s, respawn at full health, Factorio regeneration (the delay by D25).
+
+**11.9a Outcome (nest sites).** D25, one pop-up each:
+- `NEST_DEFS['Biter Nest']`, **changed by the user**:
+  - health `[350, 3500]` (evolution 0 to 1);
+  - regeneration 1.2/s;
+  - unit Small Biter;
+  - `maxUnits: 7`;
+  - `spawnSeconds: [6, 2.5]`;
+  - resistances physical 2/15 %, explosion 5/0 %, fire 3/60 %.
+- Pop-up: health and spawn time rise **in proportion** with evolution.
+- `NEST_FIRST_ROW = 3` and `nestsForRow(row) = row − 2` (accepted).
+
+Built; **436/436** tests pass, lint is clean, and a seeded screenshot was checked (rows 3 and 4 show "1 Biter Nest" and "2 Biter Nests", 350 health each).
+- **New `nests/nests.js`:** `nestAt(state, siteId)` derives the guard (a blocked row-3+ site without `site.nestCleared`), so nothing is stored and old saves need no migration. Their row-3+ sites become guarded, with tree progress kept. Also `nestHealth` and `spawnSeconds`.
+- `clearTrees` and `shootTrees` refuse a guarded site with "Biter Nests guard this site. Raid them before clearing the trees."
+- `Site.jsx`: `BlockedSite` picks `NestSite` (nest sprite, count, health each, trees behind) or `TreeSite` (the old tile).
+- Sprite: the user added it (now `biter_nest.png`, `biterNest`, key `'Biter Nest'`).
+- Tests: `nests.test.js` (6).
+- Next: **11.9b the raid** (D25: Light Armor's resistances).
+
+**Rename: spawner to nest** (the user's request, with permission to edit every file for this task only). Everything called "spawner" is now "nest":
+- the item `'Biter Spawner'` is now `'Biter Nest'`, and `SPAWNER_DEFS` is now `NEST_DEFS`;
+- `spawnersForRow` is now `nestsForRow`, `spawnerHealth` is now `nestHealth`, `SPAWNER` is now `NEST`, and `nestAt` returns `{ nests, health }`;
+- the UI text reads "2 Biter Nests" and "Biter Nests guard this site...";
+- the tests, this journal and the ROADMAP;
+- the user's sprite file was renamed from `biter_spawner.png` to `biter_nest.png`, with its import `biterNest` and its `images` key `'Biter Nest'` (D29: they change together).
+
+Factorio's own field names (`spawning_cooldown`) are untouched.
+
+
+### 2026-12-28: Stage 11.8: player equipment, folded into 11.9 (D50)
+**Intent.** The user committed 11.7 (`bfb642d`) and asked for 11.8. The ROADMAP leaves two items:
+- **Light Armor's effect.** Factorio: physical 3 flat / 20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 %, so a small biter's 7 becomes (7 − 3) × 0.8 = 3.2.
+- **The player's gun fighting off attack waves,** as "an autobattle the player watches".
+
+Both overlap with earlier decisions, so they go to gate questions (pop-ups) before any code:
+- Base attacks never hurt the player (D48), so armour has nothing to protect against until raids (11.9).
+- Fight Back (11.6d) already lets the player's gun hit swarms by hand.
+
+> **Why this is good practice:** a ROADMAP line written before later decisions can go stale. Checking it against what has been decided since (D48, 11.6d) stops two features doing the same job, or a feature with no effect being built.
+
+**Answers** (logged as **D50**): the autobattle moves to 11.9 (Fight Back covers base defence); Light Armor's effect is deferred to 11.9 as a whole.
+
+**Outcome.** No code; docs only. 11.8 is marked folded into 11.9 in the ROADMAP, and its two items join 11.9's list, with Factorio's armour stats noted for the future D25 proposal. Tests and lint are unchanged (430/430 at `bfb642d`).
+
 
 ### 2026-12-28: Stage 11.7: repairs (D49)
 **Intent.** The user committed 11.6d (`2c7a7c5`, 11.6 complete) and asked for 11.7: Repair Packs heal damaged machines (tracked since 11.6a). First the gate questions (pop-ups):

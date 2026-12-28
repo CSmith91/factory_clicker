@@ -12,7 +12,7 @@ export const EVOLUTION_PER_SECOND = 0.000004;
 // (Factorio pollution_factor)
 export const EVOLUTION_PER_POLLUTION = 0.0000009;
 
-// Per enemy nest (spawner) destroyed; worms
+// Per enemy nest destroyed; worms
 // don't count (Factorio destroy_factor).
 // Used from stage 11.9.
 export const EVOLUTION_PER_NEST = 0.002;
@@ -33,6 +33,37 @@ export const ENEMY_DEFS = {
     resistances: {},
   },
 };
+
+// Enemy nests (Factorio stats, D51). They
+// guard the sites of rows 3+ (stage 11.9).
+export const NEST_DEFS = {
+  "Biter Nest": {
+    health: [350, 3500],   // at evolution 0 and at
+                           // max evolution (1); in
+                           // proportion between (D51)
+    regeneration: 1.2,     // health per second
+    unit: 'Small Biter',   // what it spawns
+    maxUnits: 7,           // alive at once; starts
+                           // full (user's number)
+    spawnSeconds: [6, 2.5],// between biters, at
+                           // evolution 0 and 1
+    resistances: {
+      physical: { flat: 2, percent: 15 },
+      explosion: { flat: 5, percent: 0 },
+      fire: { flat: 3, percent: 60 },
+    },
+  },
+};
+
+// Nests guard every site from this row on
+// (D40: site 7 onward)
+export const NEST_FIRST_ROW = 3;
+
+// Biter Nests on each site of a row
+// (user's rule, D51): row 3 -> 1,
+// row 4 -> 2, row 5 -> 3...
+export const nestsForRow = (row) =>
+  Math.max(0, row - NEST_FIRST_ROW + 1);
 
 // Shortest time between two attack waves
 // (user's rule, D40). Game seconds: paused

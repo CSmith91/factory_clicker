@@ -30,6 +30,7 @@ import RoundsBar from './RoundsBar';
 import DamageNote from './DamageNote';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import GhostBadge from './GhostBadge';
+import { nestAt, NEST_BLOCKS, NEST } from '../app/features/nests/nests';
 
 // One site in the Sectors grid. What it shows depends on its status:
 // blocked (trees to clear) → empty (choose what to build) → active (a furnace, power, lab or assembler site).
@@ -80,7 +81,26 @@ const TREES_PER_SHOT_LABEL = '2 trees and 2 Wood per round';
 // ---------------------------------------------------------------------
 // Blocked: clear the trees, one click at a time (D6)
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// Guarded (stage 11.9a, D51): a row-3+ site's Biter Nests must be raided first (11.9b).
+// ---------------------------------------------------------------------
+const NestSite = ({ site, guard }) => (
+    <div className="site-tile nest-site">
+        <p className="site-tile-title">Site #{site.id}</p>
+        <img className="site-scenery" src={getImage(NEST)} alt={NEST} />
+        <p>{guard.nests} {NEST}{guard.nests === 1 ? '' : 's'}</p>
+        <p className="muted" title={NEST_BLOCKS}>{Math.round(guard.health).toLocaleString()} health each</p>
+        <p className="muted">Trees behind them: {treesForSite(site.id) - site.clearProgress}</p>
+    </div>
+);
+
 const BlockedSite = ({ site }) => {
+    const guard = useSelector(state => nestAt(state, site.id), (a, b) => a?.nests === b?.nests && a?.health === b?.health);
+    if (guard) return <NestSite site={site} guard={guard} />;
+    return <TreeSite site={site} />;
+};
+
+const TreeSite = ({ site }) => {
     const dispatch = useDispatch();
     const clearing = useSelector(state => state.sites.clearing);
     const axeBroken = useSelector(state => state.tools.Axe.durability <= 0);

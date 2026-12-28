@@ -519,22 +519,26 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 - A Repair button on each damage note heals the most damaged unit of that type by 50, from a 600-health Repair Pack (a part-used pack is kept).
 - Repair Packs never heal the player (answered: Fish will, later).
 
-### 11.8 Player equipment
-- The slots, equipping, ammo, magazine size and fire rate came early in 11.5+. What is left: Light Armor's effect (Factorio resistances, D25) and the player's gun fighting off attack waves (an autobattle the player watches).
+### 11.8 Player equipment ✅ folded into 11.9 (2026-12-28, D50)
+- The slots, equipping, ammo, magazine size and fire rate came early in 11.5+, and Fight Back (11.6d) covers the gun against attack waves. What was left (Light Armor's effect and the watched autobattle) moves to 11.9, where raids first give them something to act on.
 
-### 11.9 Nests and raids
-- The raid reads the weapon slot, `fireRate`, the ammo slot and health (11.5+); pistol damage per round (Factorio) is proposed here.
-- Nests guard rows 3 and beyond (site 7 onward). The player "ventures forth" with weapons and ammo, which must out-shoot the nests faster than they replace their biters. Supplies are spent as the fight runs. Destroying a nest adds 0.002 evolution. A lost raid follows D30's quarter-speed penalty unless changed at the gate.
+### 11.9 Nests and raids (D51)
+- Nests sit on the new sites of rows 3+ (site 7 onward): one more nest per site each row (row 3: 1, row 4: 2...), Factorio nest stats. No map yet; no drops; nests never return.
+- The raid is a watched autobattle in a panel (the base keeps running). The equipped gun fires on its own: biters first (weakest first), then nests. Nests start with 7 biters and spawn on Factorio's timer (6 s → 2.5 s with evolution), up to 7 alive. No retreat. Winning opens the site (tree-blocked) and adds 0.002 evolution per nest.
+- Dying: the kit slots are lost (weapon, armour, loaded magazines), home at quarter speed for 30 s (D30), respawn at full health. Health regenerates as in Factorio.
+- **a. Nest sites** ✅ (2026-12-28): nest data (D25), nests on row-3+ sites, shown on the tile; guarded sites can't be cleared or shot.
+- **b. The raid:** the panel, the autobattle, Light Armor's resistances (D25), winning.
+- **c. Dying and healing:** kit loss, the quarter-speed penalty, respawn, regeneration (D25: the delay).
 
 ### Later
-- Walls and turrets (research), spitters and worms, medium/big/behemoth sizes chosen by evolution, spawner cooldown (360 → 150 ticks with evolution).
+- Walls and turrets (research), spitters and worms, medium/big/behemoth sizes chosen by evolution, nest cooldown (360 → 150 ticks with evolution).
 - **Bandolier** (post-lab research, D47): 3 weapon slots and 6 ammo slots.
 - **Fish** (D49): farmed by hand on water patches; they heal the player. Shown once the player first loses health.
 - **Bots repair** (D49): automated repairs after the bot research and a logistic network.
 - **More bulk** (D47): researches adding 10, 100 and MAX to the Settings bulk amount; bots later replace most manual handling.
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 
-> **Why this is good practice:** the stages follow cause and effect: pollution first, then what removes it, then what it causes. Each stage can be watched working on the stats screen before the next depends on it. Harmless waves come before damage so the trigger rules (threshold, cooldown, tutorial) can be tuned without wrecking anyone's factory, the same way games test a spawner before giving it teeth.
+> **Why this is good practice:** the stages follow cause and effect: pollution first, then what removes it, then what it causes. Each stage can be watched working on the stats screen before the next depends on it. Harmless waves come before damage so the trigger rules (threshold, cooldown, tutorial) can be tuned without wrecking anyone's factory, the same way games test a nest before giving it teeth.
 
 ---
 

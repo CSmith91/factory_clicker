@@ -12,6 +12,7 @@
 
 import { addAlert } from '../notifications/notificationsSlice';
 import { placeBack } from '../ghosts/ghostsSlice';
+import { nestAt, NEST_BLOCKS } from '../nests/nests';
 import { incrementHarvested } from '../ores/oresSlice';
 import {
     decrementIngredientIdleCount,
@@ -115,6 +116,10 @@ export const clearTrees = (siteId) => (dispatch, getState) => {
     const state = getState();
     const site = siteOf(state, siteId);
     if (!site || site.status !== 'blocked' || state.sites.clearing) return;
+    if (nestAt(state, siteId)) {                     // stage 11.9a: raid the nest first
+        dispatch(addAlert(NEST_BLOCKS));
+        return;
+    }
 
     const blocker = clearingBlocker(state);
     if (blocker) {
@@ -182,6 +187,10 @@ export const shootTrees = (siteId) => (dispatch, getState) => {
     const state = getState();
     const site = siteOf(state, siteId);
     if (!site || site.status !== 'blocked' || !shootingOffered(state)) return;
+    if (nestAt(state, siteId)) {                     // stage 11.9a: raid the nest first
+        dispatch(addAlert(NEST_BLOCKS));
+        return;
+    }
     const blocker = shotBlocker(state, siteId);
     if (blocker) {
         dispatch(addAlert(blocker));
