@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-27 |
+| **Last updated** | 2026-12-28 |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). Next: 11.6 health and damage. |
-| **Branch** | `pollution` at `d7d4a21` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **393/393 pass**. Save version **4**. |
+| **Branch** | `pollution` at `684f8d1` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **395/395 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.5+ step D (Shoot Trees). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits step D; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
+| **Uncommitted work** | Site buttons under the picture and the Select Function menu; Power connection only where power is wanted. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits the button move; then 11.6 with its gate questions (plus the new one: can base attacks hurt the player?). |
 
 ---
 
@@ -244,6 +244,33 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-28: Power connection only where power is wanted
+**Intent.** User's design: hide a site's or patch's Power connection box unless something there uses power. It appears once an electric inserter (or an Electric Drill on a patch) is added; Assembler sites always show it. **Asked** (pop-up):
+- Lab and Electric Furnace sites always show it too: **yes**;
+- after the last electric thing is removed, the box stays while any Pole Lane is attached, so the lanes can be taken back: **yes**.
+
+Files: `power/consumers.js`, `PowerConnection.jsx`, tests.
+
+> **Why this is good practice:** showing a control only when it can matter is *progressive disclosure*. A stone furnace never needs power, so a Pole Lane box there is noise the player must read past. The rule lives in one function (`needsPowerConnection`), so the patch card and every site type agree, and the "stay while lanes attached" case means hiding the box can never strand items.
+
+**Outcome.**
+- `consumers.js`: `needsPowerConnection(state, loc)` is true on a site whose machine type is electric (has `energy` in `items.js`: Assembling Machines, Lab, Electric Furnace), even with none placed; true where `hasElectricMachines` (electric inserters, Electric Drills, placed lab/assembler machines); and true while a Pole Lane is attached.
+- `PowerConnection.jsx`: returns nothing when it is false. The existing "No power" note before Pole Lanes are unlocked is unchanged.
+- **Tests** (`consumers.test.js`): the old "row once Pole Lanes are unlocked" patch test was rewritten for the new rule (hidden → Electric Drill → shown → drill removed, lane still attached → shown → lane removed → hidden). New: a stone furnace site needs it only for an electric inserter (not a Burner Inserter); Assembler, Lab and Electric Furnace sites always, Steel Furnace never. **395/395 pass**; lint clean.
+- **Screenshot checked:** stone furnace site and the Stone patch without the box; the empty Assembler site and the Iron Ore patch with an Electric Drill with it.
+
+### 2026-12-28: Site buttons under the picture, not at the tile's bottom
+**Intent.** The user committed step D (`684f8d1`). Beside an active site, a blocked site's Shoot trees and Clear trees sat at the bottom of a tall tile, far from the tree count. Move them up under the tree count. Asked (pop-up): should an empty site's Select function move up too? **Yes.** This replaces the 2026-12-14 bottom alignment (buttons lined up across a row). Files: `Sites.css`.
+
+> **Why this is good practice:** a control belongs next to what it changes. Gestalt "proximity": the eye groups things that are close. Lining buttons up across a row looked tidy while every tile was short, but once one tile grew tall it pulled the buttons away from their tree count. Small layout rules like this are worth revisiting when the content around them changes.
+
+**Outcome.**
+- `Sites.css`: removed `.site-tile > .mine-button, .site-tile > .site-actions { margin-top: auto }`, with a comment saying why. Blocked and empty tiles now put their buttons right under the picture (empty) or the tree count (blocked).
+- **Checks:** 393/393 pass; lint clean. Screenshot: beside an active furnace site (site 1), site 3's Shoot trees and Clear trees sit under "Trees left: 108", and site 2's Select function sits under its picture; row 2 tiles likewise.
+- **Follow-up (user):** the picture and the button were too close, and the Select Function menu still opened at the bottom of the tile (it was placed `top: 100%` of the whole tile).
+  - `Site.jsx`: the button and its menu share a new `.select-function` wrapper (`position: relative`), so the menu opens right under the button, centred on it (`Site.css`).
+  - `Sites.css`: an 8px gap above `.select-function` and `.site-actions`.
+  - 393/393 pass; lint clean. Screenshot: the menu (Furnace, Power) opens under site 2's button beside the tall furnace tile.
 ### 2026-12-27: Stage 11.5+ step D: Shoot Trees (D47)
 **Intent.** The user committed step C (`d7d4a21`) and asked for step D. Add a **Shoot trees** button above Clear trees on every blocked site once row 2 exists. It needs a weapon equipped and ammo; each shot clears 2 trees (1 if only 1 is left), gives that much Wood (any over the cap is lost), counts as harvested, causes no Axe wear and spends 1 round (rolling to the next magazine). The cooldown is 1 ÷ fireRate (5 ticks), counted down in tick step 1 so pause stops it. You can't shoot the site the Axe is chopping. The rounds bar also shows beside the button. No data changes.
 Files: `sitesSlice.js`, `sitesThunks.js`, `playerSlice.js`, `simulateTick.js`, `Site.jsx`, `Sites.css`/`App.css`, a small shared `RoundsBar.jsx`, `RepairTools.jsx`, tests.

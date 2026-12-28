@@ -159,43 +159,47 @@ const EmptySite = ({ site }) => {
         <div className="site-tile">
             <p className="site-tile-title">Site #{site.id}</p>
             <img className="site-scenery" src={getImage('Landfill')} alt="Landfill" />
-            {/* Same style as "Clear trees": an empty site has one clear action, so it gets one button */}
-            <button className={`mine-button ${menuOpen ? '' : guided}`} onClick={toggleMenu} aria-expanded={menuOpen}>
-                Select function
-            </button>
+            {/* The menu opens under the button (not under the whole tile), so it follows the button
+                now that the button sits under the picture (2026-12-28). */}
+            <div className="select-function">
+                {/* Same style as "Clear trees": an empty site has one clear action, so it gets one button */}
+                <button className={`mine-button ${menuOpen ? '' : guided}`} onClick={toggleMenu} aria-expanded={menuOpen}>
+                    Select function
+                </button>
 
-            {menuOpen && (
-                <div className="menu-popup" onClick={(e) => e.stopPropagation()}>
-                    {!purpose ? (
-                        <>
-                            <p>Select Function:</p>
-                            <ul>
-                                {purposes.map(name => (
-                                    // Power and Lab have one layout each, so they are chosen straight away
-                                    <li key={name} className={name === 'Furnace' ? guided : ''} onClick={() => (CHOOSE[name]
-                                        ? dispatch(CHOOSE[name](site.id))
-                                        : setPurposeChoice(name))}>{name}</li>
-                                ))}
-                            </ul>
-                        </>
-                    ) : (
-                        <>
-                            <button onClick={() => setPurposeChoice(null)}>← Back</button>
-                            <div className="sub-menu">
-                                {unlockedTypes.length === 0 ? (
-                                    <p>No {purpose.toLowerCase()} unlocked yet.</p>
-                                ) : (
-                                    <ul>
-                                        {unlockedTypes.map(name => (
-                                            <li key={name} className={purpose === 'Furnace' ? guided : ''} onClick={() => dispatch(chooseMachineType(site.id, name))}>{name}</li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                        </>
-                    )}
-                </div>
-            )}
+                {menuOpen && (
+                    <div className="menu-popup" onClick={(e) => e.stopPropagation()}>
+                        {!purpose ? (
+                            <>
+                                <p>Select Function:</p>
+                                <ul>
+                                    {purposes.map(name => (
+                                        // Power and Lab have one layout each, so they are chosen straight away
+                                        <li key={name} className={name === 'Furnace' ? guided : ''} onClick={() => (CHOOSE[name]
+                                            ? dispatch(CHOOSE[name](site.id))
+                                            : setPurposeChoice(name))}>{name}</li>
+                                    ))}
+                                </ul>
+                            </>
+                        ) : (
+                            <>
+                                <button onClick={() => setPurposeChoice(null)}>← Back</button>
+                                <div className="sub-menu">
+                                    {unlockedTypes.length === 0 ? (
+                                        <p>No {purpose.toLowerCase()} unlocked yet.</p>
+                                    ) : (
+                                        <ul>
+                                            {unlockedTypes.map(name => (
+                                                <li key={name} className={purpose === 'Furnace' ? guided : ''} onClick={() => dispatch(chooseMachineType(site.id, name))}>{name}</li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

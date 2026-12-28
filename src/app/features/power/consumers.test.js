@@ -15,7 +15,10 @@ import { chooseMachineType, chooseRecipe, addMachineToSite, repurposeSite } from
 import { attachPoleLane, detachPoleLane } from '../attachments/attachmentsThunks';
 import { BELT_TYPES } from '../belts/beltsThunks';
 import { changeTestLoad } from './powerSlice';
-import { isPowered, consumerDemand } from './consumers';
+import { isPowered, consumerDemand, needsPowerConnection } from './consumers';
+import { removeDrill } from '../drills/drillsThunks';
+import { setPurpose } from '../sites/sitesSlice';
+import { act } from '@testing-library/react';
 import Patches from '../../../Components/Patches';
 
 const STONE = 'patch:Stone';
@@ -140,11 +143,48 @@ test('research: Electric Inserters appears once a Burner Inserter is on a site, 
   expect(store.getState().unlockables.inserters2.isVisible).toBe(true);
 });
 
-test('patch card: a Power connection row once Pole Lanes are unlocked', () => {
+// Power connection box only where power is wanted (user's design, 2026-12-28).
+test('patch card: no Power connection until an Electric Drill is there; it stays while a lane is attached', () => {
   const store = makeStore();
   store.dispatch(unlock({ itemName: 'Pole Lane' }));
   changeInventory(store.dispatch, 'Pole Lane', 1);
   render(<Provider store={store}><Patches /></Provider>);
-  fireEvent.click(screen.getByRole('button', { name: `Add Pole Lane to ${STONE}` }));
+  const addLane = () => screen.queryByRole('button', { name: `Add Pole Lane to ${STONE}` });
+  expect(addLane()).not.toBeInTheDocument();            // nothing on the patch uses power
+
+  act(() => {
+    changeInventory(store.dispatch, 'Electric Drill', 1);
+    store.dispatch(addDrill('Stone', 'Electric Drill'));
+  });
+  fireEvent.click(addLane());
   expect(store.getState().attachments[STONE]).toEqual({ 'Pole Lane': 1 });
+
+  act(() => { store.dispatch(removeDrill('Stone', 'Electric Drill')); });
+  expect(addLane()).toBeInTheDocument();                // a lane is still attached: take it back from here
+  act(() => { store.dispatch(detachPoleLane(STONE)); });
+  expect(addLane()).not.toBeInTheDocument();
+});
+
+test('needsPowerConnection: stone furnace sites and patches only with something electric', () => {
+  const store = makeSite1Store();
+  store.dispatch(setPurpose({ siteId: 1, purpose: 'furnace', machineType: 'Stone Furnace' }));
+  expect(needsPowerConnection(store.getState(), 'site:1')).toBe(false);
+  expect(needsPowerConnection(store.getState(), STONE)).toBe(false);
+
+  changeInventory(store.dispatch, 'Burner Inserter', 1);
+  store.dispatch(addInserter('site:1', 'Burner Inserter'));
+  expect(needsPowerConnection(store.getState(), 'site:1')).toBe(false);   // a burner needs no power
+
+  changeInventory(store.dispatch, 'Inserter', 1);
+  store.dispatch(addInserter('site:1', 'Inserter'));
+  expect(needsPowerConnection(store.getState(), 'site:1')).toBe(true);    // an electric inserter does
+});
+
+test('needsPowerConnection: Assembler, Lab and Electric Furnace sites always, even with no machines', () => {
+  for (const [purpose, machineType] of [['assembler', 'Assembling Machine 1'], ['lab', 'Lab'], ['furnace', 'Electric Furnace'], ['furnace', 'Steel Furnace']]) {
+    const store = makeSite1Store();
+    store.dispatch(setPurpose({ siteId: 1, purpose, machineType }));
+    expect([machineType, needsPowerConnection(store.getState(), 'site:1')])
+      .toEqual([machineType, machineType !== 'Steel Furnace']);
+  }
 });

@@ -4,10 +4,17 @@
     cursor: pointer;
 }
 
+/* An empty site's button and its menu. The menu is placed under this wrapper, so it opens
+   right under "Select function" wherever the button sits in the tile. */
+.select-function {
+    position: relative;
+}
+
 .menu-popup {
     position: absolute;
     top: 100%;
-    left: 0;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 10;
     background-color: var(--inset);
     border: 1px solid var(--border);

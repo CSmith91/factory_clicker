@@ -52,6 +52,20 @@ export const consumerDemand = (state) => {
     return kW;
 };
 
+// Should this location show its Power connection box? (User's design, 2026-12-28.)
+//   - always on a site whose machine type is electric (Assembler, Lab, Electric Furnace),
+//     even with none placed, because everything it holds runs on power;
+//   - elsewhere (stone and steel furnace sites, ore patches) once something electric is
+//     there: an electric inserter, or an Electric Drill on a patch;
+//   - and while any Pole Lane is still attached, so it can always be taken back.
+export const needsPowerConnection = (state, loc) => {
+    const [kind, ...rest] = loc.split(':');
+    const site = kind === 'site' && state.sites.list.find(s => s.id === Number(rest.join(':')));
+    return Boolean(site && isElectric(site.machineType))
+        || hasElectricMachines(state, loc)
+        || attachedCount(state, loc, POLE_LANE) > 0;
+};
+
 // Does this location have electric machines that want power? (For the "No power" notes.)
 export const hasElectricMachines = (state, loc) => {
     const [kind, ...rest] = loc.split(':');
