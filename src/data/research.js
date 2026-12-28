@@ -137,7 +137,7 @@ export const RESEARCH_DEFS = {
         requires: [],
         effects: [{ unlock: 'Steel' }] },   // Factorio: Steel (plate); the Steel Chest is the pre-Factorio storage3 research
     military1: { title: 'Military',
-        desc: 'Don\'t laugh, but this will let you wage war on the trees.',
+        desc: 'Wage an even larger war on the trees.',
         units: 15, unitCost: { "Red Science": 1}, unitTime: 15,
         requires: [],
         effects: [] },   // Factorio: Submachine Gun, Shotgun, Shotgun Shells

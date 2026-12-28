@@ -1594,7 +1594,55 @@ button:not(:disabled):hover {
   font-size: 12px;
   font-weight: bold;
 }
-.ghost-badge img {
+.ghost-badge { position: relative; cursor: default; }
+.ghost-badge:focus-visible { outline: 2px solid rgba(170, 150, 255, 0.9); outline-offset: 2px; }
+
+/* Its hover box (stage 11.6c follow-up): each lost machine as an icon with the number in the
+   corner (like the craft and research tiles) and its name, then when the memory fades. */
+.ghost-tip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  min-width: 170px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(170, 150, 255, 0.9);
+  background: #1f1b3a;
+  box-shadow: 0 4px 12px var(--shadow);
+  color: #e4defd;
+  font-weight: normal;
+  text-align: left;
+  white-space: normal;
+  flex-direction: column;
+  gap: 6px;
+}
+.ghost-badge:hover .ghost-tip,
+.ghost-badge:focus-within .ghost-tip { display: flex; }
+.ghost-tip-row { display: flex; align-items: center; gap: 8px; }
+.ghost-tip-icon {
+  position: relative;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 6px;
+  background: rgba(90, 80, 200, 0.35);
+}
+.ghost-badge .ghost-tip-icon img { width: 28px; height: 28px; }
+.ghost-tip-count {
+  position: absolute;
+  bottom: -2px;
+  right: -4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background-color: var(--overlay);
+  color: var(--text);
+  font-size: 11px;
+}
+.ghost-tip-name { font-size: 13px; }
+.ghost-tip-note { font-size: 11px; color: #b9b0e8; }
+.ghost-badge > img {
   width: 18px;
   height: 18px;
   opacity: 0.75;

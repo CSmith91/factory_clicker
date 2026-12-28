@@ -1,7 +1,7 @@
 // Ghost badges (stage 11.6c, D48): what swarms destroyed, counted down as it is placed back,
 // gone when all are back or GHOST_BADGE_SECONDS of game time after the latest loss.
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { makeStore, rootReducer } from '../../store';
 import { serialize } from '../../persistence';
@@ -87,7 +87,7 @@ test('ghosts are saved', () => {
   expect(serialize(store.getState()).ghosts.byLoc['site:1'].lost).toEqual({ 'Stone Furnace': 1 });
 });
 
-test('the badge shows the number missing and lists them on hover', () => {
+test('the badge shows the number missing; its hover box lists each one and when the memory fades', () => {
   const store = world();
   store.dispatch(recordLoss({ loc: 'site:1', type: 'Stone Furnace', expiresAt: LIFE }));
   store.dispatch(recordLoss({ loc: 'site:1', type: 'Stone Furnace', expiresAt: LIFE }));
@@ -95,6 +95,13 @@ test('the badge shows the number missing and lists them on hover', () => {
   render(<Provider store={store}><GhostBadge loc="site:1" /><GhostBadge loc="site:2" /></Provider>);
   const badge = screen.getByLabelText('3 destroyed, not yet replaced');
   expect(badge).toHaveTextContent('3');
-  expect(badge).toHaveAttribute('title', 'Destroyed, not yet placed back: 2 Stone Furnaces, 1 Inserter. Clears in about 10 min (game time).');
+  expect(badge).not.toHaveAttribute('title');                      // no browser tooltip
+  const tip = screen.getByRole('tooltip');
+  expect(badge).toHaveAttribute('aria-describedby', tip.id);
+  expect(within(tip).getByText('Stone Furnace')).toBeInTheDocument();   // the name beside the icon...
+  expect(within(tip).getByText('2')).toBeInTheDocument();               // ...and the count in its corner
+  expect(within(tip).getByText('Inserter')).toBeInTheDocument();
+  expect(within(tip).getByText('1')).toBeInTheDocument();
+  expect(tip).toHaveTextContent('This memory will disappear in about 10 minutes.');
   expect(screen.getAllByRole('status')).toHaveLength(1);
 });

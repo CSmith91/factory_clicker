@@ -248,6 +248,15 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-28: Ghost badge hover box (11.6c follow-up)
+**Intent and outcome.** The user asked for the ghost badge's hover to be a special box instead of the browser's default tooltip. The box shows each lost machine as its icon with the number in the corner (like the craft and research tiles) and its name beside it, then "This memory will disappear in about x minutes." The user's words; the minutes are game time.
+- `GhostBadge.jsx`: the `title` is gone. A `role="tooltip"` box opens on hover **and on keyboard focus** (the badge is focusable; `aria-describedby` links them).
+- CSS: `.ghost-tip*`, dark purple with the badge's border colour. The list icons are untinted, so the machines are easy to recognise.
+- `ghosts.test.js` updated for the box.
+- **Checks:** 453/453 tests pass (run before the lint fix in the test), lint is clean afterwards, and the ghost tests were re-run after the fix. Screenshot checked with the box forced open: 2 Stone Furnaces and 1 Burner Inserter, "about 8 minutes".
+
+> **Why this is good practice:** a custom hover box can show pictures and layout, which the browser's tooltip can't. It also opens on keyboard focus, so players who don't use a mouse get the same information.
+
 ### 2026-12-28: Stage 11.9c: dying and healing (D51)
 **Intent.** The user committed 11.9b (`06bf7ea`) and asked for 11.9c, the last step of Phase 11:
 - **dying** loses the kit slots: the equipped weapon and armour (owned count −1 each) and every loaded magazine;
