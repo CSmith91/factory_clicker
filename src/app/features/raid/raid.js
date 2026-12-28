@@ -12,13 +12,16 @@
 //   5. all nests and biters dead: victory (the site's trees can be cleared; +0.002 evolution
 //      per nest, as each dies). The player at 0 health: the raid is lost.
 // No retreat. While a raid runs the gun is busy (no Shoot Trees or Fight Back).
-// Dying (11.9c will add the kit loss and the quarter-speed penalty): for now the player
-// respawns at full health (D51).
+// Dying (11.9c, D51): the kit slots are lost (the equipped weapon and armour, owned count −1
+// each, and every loaded magazine; the main inventory is safe), the player respawns at full
+// health, and their hands work at a quarter speed for 30 s (recovery.js). No raid meanwhile.
 // =====================================================================
 
 import { setRaid } from './raidSlice';
 import { clearNest } from '../sites/sitesSlice';
-import { setHealth, spendRound, startShotCooldown } from '../player/playerSlice';
+import { setHealth, spendRound, startShotCooldown, markHit, setRecovering, setSlot, EMPTY_AMMO } from '../player/playerSlice';
+import { decrementIngredientCount } from '../ingredients/ingredientsSlice';
+import { isRecovering, recoverySecondsLeft } from '../player/recovery';
 import { raiseEvolution } from '../pollution/pollutionSlice';
 import { addAlert } from '../notifications/notificationsSlice';
 import { weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
@@ -26,7 +29,7 @@ import { nestAt, nestHealth, spawnSeconds, NEST } from '../nests/nests';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { NEST_DEFS, ENEMY_DEFS, EVOLUTION_PER_NEST } from '../../../data/enemies';
 import { INGREDIENT_DEFS } from '../../../data/items';
-import { PLAYER_MAX_HEALTH } from '../../../data/player';
+import { PLAYER_MAX_HEALTH, DEATH_SLOWDOWN_SECONDS } from '../../../data/player';
 
 const NEST_DEF = NEST_DEFS[NEST];
 const BITER = ENEMY_DEFS[NEST_DEF.unit];
@@ -40,8 +43,28 @@ export const afterResistance = (damage, resistance) => {
     return afterFlat * (1 - resistance.percent / 100);
 };
 
-export const raidBlocker = (state) =>
-    (state.raid.active ? 'A raid is already under way.' : weaponBlocker(state, 'raid'));
+export const raidBlocker = (state) => {
+    if (state.raid.active) return 'A raid is already under way.';
+    if (isRecovering(state)) return `You're still recovering (${recoverySecondsLeft(state)} s).`;
+    return weaponBlocker(state, 'raid');
+};
+
+// What dying costs (D51): the kit slots. Returns the alert's list of what was lost.
+const loseKit = (dispatch, player) => {
+    const lost = [];
+    for (const slot of ['weapon', 'armor']) {
+        const item = player[slot];
+        if (!item) continue;
+        dispatch(setSlot({ slot, item: null }));
+        dispatch(decrementIngredientCount({ itemName: item, amount: 1 }));   // it was owned but not idle
+        lost.push(`your ${item}`);
+    }
+    if (player.ammo.count > 0) {
+        dispatch(setSlot({ slot: 'ammo', item: EMPTY_AMMO }));           // loaded magazines are already out of the inventory
+        lost.push(`${player.ammo.count} ${player.ammo.item}${player.ammo.count === 1 ? '' : 's'}`);
+    }
+    return lost;
+};
 
 export const startRaid = (siteId) => (dispatch, getState) => {
     const state = getState();
@@ -109,7 +132,10 @@ export const advanceRaid = () => (dispatch, getState) => {
     const armour = INGREDIENT_DEFS[player.armor]?.resistances?.[BITER.damageType];
     const bite = afterResistance(BITER.damage, armour) * BITER.attacksPerSecond / TICKS_PER_SECOND;
     const health = player.health - biters.length * bite;
-    dispatch(setHealth(health));
+    if (biters.length > 0) {
+        dispatch(setHealth(health));
+        dispatch(markHit(state.game.tickCount));   // regeneration waits after the last hit (11.9c)
+    }
 
     // 5. The outcome
     if (nests.length === 0 && biters.length === 0) {
@@ -120,8 +146,11 @@ export const advanceRaid = () => (dispatch, getState) => {
     }
     if (health <= 0) {
         dispatch(setRaid(null));
+        const lost = loseKit(dispatch, player);
         dispatch(setHealth(PLAYER_MAX_HEALTH));   // respawn at full health (D51)
-        dispatch(addAlert(`You died raiding ${raid.where}. The nests are still there.`));
+        dispatch(setRecovering(secondsToTicks(DEATH_SLOWDOWN_SECONDS)));
+        const what = lost.length ? ` You lost ${lost.join(', ')}.` : '';
+        dispatch(addAlert(`You died raiding ${raid.where}. The nests are still there.${what} Your hands are slowed for ${DEATH_SLOWDOWN_SECONDS} s.`));
         return;
     }
     dispatch(setRaid({ ...raid, nests, biters }));

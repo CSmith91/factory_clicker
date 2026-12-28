@@ -120,14 +120,14 @@ test('a dead nest is not victory while its biters live', () => {
   expect(raid(store).biters).toHaveLength(1);
 });
 
-test('at 0 health the raid is lost; the player respawns at full health', () => {
+test('at 0 health the raid is lost; the player respawns at full health (the kit loss: recovery.test.js)', () => {
   const store = world({ magazines: 0, health: 1 });
   fight(store, { biters: Array(7).fill(15) });
   store.dispatch(advanceRaid());
   expect(raid(store)).toBeNull();
   expect(store.getState().player.health).toBe(250);
   expect(nestAt(store.getState(), 7)).not.toBeNull();
-  expect(alerts(store)).toContain('You died raiding Site #7. The nests are still there.');
+  expect(alerts(store)).toContain('You died raiding Site #7. The nests are still there. You lost your Pistol. Your hands are slowed for 30 s.');
 });
 
 test('the raid is saved', () => {

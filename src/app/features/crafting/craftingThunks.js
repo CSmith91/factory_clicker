@@ -10,6 +10,7 @@
 // finishes or is cancelled. Because of that, nothing can be spent twice.
 // =====================================================================
 
+import { handSpeed } from '../player/recovery';
 import { addAlert } from '../notifications/notificationsSlice';
 import { adjustDurability } from '../tools/toolsSlice';
 import { enqueueJob, tickCraft, finishCraft, removeJob } from '../queue/craftQueueSlice';
@@ -78,8 +79,9 @@ export const advanceCrafting = () => (dispatch, getState) => {
         return;
     }
 
-    dispatch(tickCraft());
-    if (job.ticksDone + 1 < craftTicks(step.item)) return;
+    const speed = handSpeed(getState());   // a quarter while recovering from a death (11.9c)
+    dispatch(tickCraft(speed));
+    if (job.ticksDone + speed < craftTicks(step.item)) return;
 
     const isFinal = job.stepIndex === job.steps.length - 1;
     dispatch(finishCraft());

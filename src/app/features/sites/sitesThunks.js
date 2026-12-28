@@ -10,6 +10,7 @@
 //   - removal and repurposing refunds: D8 and D18
 // =====================================================================
 
+import { handSpeed } from '../player/recovery';
 import { addAlert } from '../notifications/notificationsSlice';
 import { placeBack } from '../ghosts/ghostsSlice';
 import { nestAt, NEST_BLOCKS } from '../nests/nests';
@@ -132,7 +133,7 @@ export const clearTrees = (siteId) => (dispatch, getState) => {
 
 // Tick step 1: advance the click in progress and, when it completes, pay it out.
 export const advanceTreeClearing = () => (dispatch, getState) => {
-    dispatch(advanceClearing());
+    dispatch(advanceClearing(handSpeed(getState())));   // a quarter while recovering (11.9c)
     const { clearing } = getState().sites;
     if (!clearing || clearing.ticksDone < clearing.ticksNeeded) return;
 

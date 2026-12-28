@@ -65,8 +65,8 @@ const sitesSlice = createSlice({
             const { siteId, ticksNeeded } = action.payload;
             state.clearing = { siteId, ticksDone: 0, ticksNeeded };
         },
-        advanceClearing: (state) => {
-            if (state.clearing) state.clearing.ticksDone += 1;
+        advanceClearing: (state, action) => {
+            if (state.clearing) state.clearing.ticksDone += action.payload ?? 1;   // hand speed (11.9c)
         },
         // The click finished and counted. treesNeeded comes from src/data/sites.js.
         countClearingClick: (state, action) => {

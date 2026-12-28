@@ -4,7 +4,8 @@ import { getImage } from './Images/images';
 import RoundsBar from './RoundsBar';
 import { NEST, nestHealth } from '../app/features/nests/nests';
 import { NEST_DEFS, ENEMY_DEFS } from '../data/enemies';
-import { PLAYER_MAX_HEALTH } from '../data/player';
+import { PLAYER_MAX_HEALTH, DEATH_SLOWDOWN } from '../data/player';
+import { recoverySecondsLeft } from '../app/features/player/recovery';
 
 // =====================================================================
 // RAID PANEL (stage 11.9b, D51): the watched autobattle, under the top bar while a raid runs.
@@ -60,6 +61,18 @@ const RaidPanel = () => {
                 </li>
             </ul>
         </section>
+    );
+};
+
+// After dying in a raid (stage 11.9c, D51): a red top-bar note while the hands are slowed.
+export const RecoveringBadge = () => {
+    const seconds = useSelector(recoverySecondsLeft);
+    if (seconds <= 0) return null;
+    return (
+        <span className="recovering-badge lit-at-night" role="status"
+            title={`You died in a raid. Hand mining, Find Wood, tree clearing and hand crafting take ${DEATH_SLOWDOWN} times as long until you recover.`}>
+            Recovering {seconds} s
+        </span>
     );
 };
 

@@ -21,10 +21,11 @@ import { reconcileHealth } from '../features/health/health';
 import { checkAttack } from '../features/pollution/attacks';
 import { advanceSwarms } from '../features/swarms/swarms';
 import { advanceRaid } from '../features/raid/raid';
+import { advancePlayer, handSpeed } from '../features/player/recovery';
 
 export const simulateTick = () => (dispatch, getState) => {
     // 1. Player actions in progress: manual mining (including "Find Wood") and tree-clearing
-    dispatch(advanceMining());
+    dispatch(advanceMining(handSpeed(getState())));   // a quarter while recovering from a death (11.9c)
     const mining = getState().patches.mining;
     for (const [itemName, job] of Object.entries(mining)) {
         if (job.ticksDone >= job.ticksNeeded) {
@@ -35,6 +36,7 @@ export const simulateTick = () => (dispatch, getState) => {
 
     dispatch(advanceTreeClearing());
     dispatch(advanceShotCooldown());   // Shoot Trees (stage 11.5+, D47)
+    dispatch(advancePlayer());         // recovery countdown and health regeneration (stage 11.9c)
 
     // 2. Hand-craft queue: the first job moves on one tick
     dispatch(advanceCrafting());

@@ -23,7 +23,7 @@ import { BulkContext, BULK_AMOUNT_PREF, SHOW_BULK_PREF } from './Components/Bulk
 import DayNightHud from './Components/DayNightHud';
 import { PauseButton, PausedBanner } from './Components/PauseControl';
 import SwarmPanel, { AttackButton } from './Components/SwarmPanel';
-import RaidPanel from './Components/RaidPanel';
+import RaidPanel, { RecoveringBadge } from './Components/RaidPanel';
 import { GuideCard } from './Components/Guide';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
@@ -85,6 +85,7 @@ function App() {
                     <PowerScreen />
                     <PollutionScreen />
                     <AttackButton />
+                    <RecoveringBadge />
                     <ExpansionScreen />
                     <DayNightHud />
                     <SettingsMenu softerNights={softerNights} setSofterNights={setSofterNights} />

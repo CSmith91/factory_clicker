@@ -23,7 +23,9 @@ export const EMPTY_AMMO = { item: null, count: 0, rounds: 0 };
 const playerSlice = createSlice({
     name: 'player',
     // repairHealth: health left in the Repair Pack being used (stage 11.7, like the ammo's rounds)
-    initialState: { health: PLAYER_MAX_HEALTH, armor: null, weapon: null, ammo: EMPTY_AMMO, shotCooldown: 0, repairHealth: 0 },
+    // lastHitTick: the game tick of the last hit (regeneration waits after it); recoveringTicks: the
+    // death penalty's countdown, hands at a quarter speed while > 0 (stage 11.9c, D51)
+    initialState: { health: PLAYER_MAX_HEALTH, armor: null, weapon: null, ammo: EMPTY_AMMO, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 },
     reducers: {
         setSlot: (state, { payload: { slot, item } }) => {
             state[slot] = item;
@@ -46,6 +48,12 @@ const playerSlice = createSlice({
         setHealth: (state, { payload }) => {
             state.health = Math.max(0, Math.min(PLAYER_MAX_HEALTH, payload));
         },
+        markHit: (state, { payload: tick }) => {
+            state.lastHitTick = tick;
+        },
+        setRecovering: (state, { payload: ticks }) => {
+            state.recoveringTicks = ticks;
+        },
         setRepairHealth: (state, { payload }) => {
             state.repairHealth = payload;
         },
@@ -63,5 +71,5 @@ const playerSlice = createSlice({
     },
 });
 
-export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown, setRepairHealth, setHealth } = playerSlice.actions;
+export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown, setRepairHealth, setHealth, markHit, setRecovering } = playerSlice.actions;
 export default playerSlice.reducer;

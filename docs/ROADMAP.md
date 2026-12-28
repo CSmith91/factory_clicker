@@ -522,19 +522,20 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 ### 11.8 Player equipment ✅ folded into 11.9 (2026-12-28, D50)
 - The slots, equipping, ammo, magazine size and fire rate came early in 11.5+, and Fight Back (11.6d) covers the gun against attack waves. What was left (Light Armor's effect and the watched autobattle) moves to 11.9, where raids first give them something to act on.
 
-### 11.9 Nests and raids (D51)
+### 11.9 Nests and raids (D51) ✅
 - Nests sit on the new sites of rows 3+ (site 7 onward): one more nest per site each row (row 3: 1, row 4: 2...), Factorio nest stats. No map yet; no drops; nests never return.
 - The raid is a watched autobattle in a panel (the base keeps running). The equipped gun fires on its own: biters first (weakest first), then nests. Nests start with 7 biters and spawn on Factorio's timer (6 s → 2.5 s with evolution), up to 7 alive. No retreat. Winning opens the site (tree-blocked) and adds 0.002 evolution per nest.
 - Dying: the kit slots are lost (weapon, armour, loaded magazines), home at quarter speed for 30 s (D30), respawn at full health. Health regenerates as in Factorio.
 - **a. Nest sites** ✅ (2026-12-28): nest data (D25), nests on row-3+ sites, shown on the tile; guarded sites can't be cleared or shot.
 - **b. The raid** ✅ (2026-12-28): the panel, the autobattle, Light Armor's resistances (D25), winning; one raid at a time, the gun busy meanwhile.
-- **c. Dying and healing:** kit loss, the quarter-speed penalty, respawn, regeneration (D25: the delay).
+- **c. Dying and healing** ✅ (2026-12-28): kit loss, the player's hands at a quarter speed for 30 game seconds (no raid meanwhile), respawn at full health, regeneration 9/s after 10 s (D25).
 
 ### Later
 - Walls and turrets (research), spitters and worms, medium/big/behemoth sizes chosen by evolution, nest cooldown (360 → 150 ticks with evolution).
 - **Bandolier** (post-lab research, D47): 3 weapon slots and 6 ammo slots.
 - **Fish** (D49): farmed by hand on water patches; they heal the player. Shown once the player first loses health.
 - **Bots repair** (D49): automated repairs after the bot research and a logistic network.
+- **Stronger kit for rows 4+** (11.9b balance check): with the Pistol and Light Armor, row 4 (2 nests) can't be won. The SMG, piercing ammo, heavy armour and turrets come by proposal.
 - **More bulk** (D47): researches adding 10, 100 and MAX to the Settings bulk amount; bots later replace most manual handling.
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 

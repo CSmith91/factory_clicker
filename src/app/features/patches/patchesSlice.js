@@ -45,10 +45,10 @@ const patchesSlice = createSlice({
             const { itemName, ticksNeeded } = action.payload;
             state.mining[itemName] = { ticksDone: 0, ticksNeeded };
         },
-        advanceMining: (state) => {
-            // one tick of progress for every mine in progress
+        advanceMining: (state, action) => {
+            // one tick of progress for every mine in progress (less while recovering, stage 11.9c)
             for (const job of Object.values(state.mining)) {
-                job.ticksDone += 1;
+                job.ticksDone += action.payload ?? 1;
             }
         },
         finishMiningAction: (state, action) => {

@@ -44,8 +44,8 @@ const craftQueueSlice = createSlice({
       state.nextId += 1;
     },
     // One tick of work on the first job's current craft.
-    tickCraft: (state) => {
-      if (state.jobs.length > 0) state.jobs[0].ticksDone += 1;
+    tickCraft: (state, action) => {
+      if (state.jobs.length > 0) state.jobs[0].ticksDone += action.payload ?? 1;   // hand speed (11.9c)
     },
     // The first job's current craft is complete: move to the next craft or group.
     finishCraft: (state) => {

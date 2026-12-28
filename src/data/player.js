@@ -4,6 +4,15 @@
 // Factorio's character health. Shown only below full.
 export const PLAYER_MAX_HEALTH = 250;
 
+// Health the player regenerates per
+// second, once out of combat (Factorio).
+export const PLAYER_REGEN_PER_SECOND = 9;
+
+// Game seconds after the last hit before
+// health regenerates (user's number; the
+// wiki says only 'a few seconds').
+export const PLAYER_REGEN_DELAY_SECONDS = 10;
+
 // Magazines the ammo slot holds (user's choice).
 export const AMMO_SLOT_SIZE = 50;
 
@@ -11,3 +20,11 @@ export const AMMO_SLOT_SIZE = 50;
 // Later: a post-lab Bandolier research gives
 // 3 weapon slots and 6 ammo slots.
 export const SLOTS = { armor: 1, weapon: 1, ammo: 1 };
+
+// After dying in a raid (D30, D51): hand
+// mining, Find Wood, tree clearing and
+// hand crafting take this many times as
+// long (quarter speed)...
+export const DEATH_SLOWDOWN = 4;
+// ...for this many game seconds.
+export const DEATH_SLOWDOWN_SECONDS = 30;

@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **11.9a nest sites** and **11.9b the raid** done; next 11.9c dying and healing. |
-| **Branch** | `pollution` at `3d1d1b1` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **448/448 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. |
+| **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **453/453 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.9b (the raid). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.9b, then asks for **11.9c dying and healing** (kit lost on death, quarter speed for 30 s, Factorio regeneration; D25: the regeneration delay). |
+| **Uncommitted work** | Stage 11.9c (dying and healing). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.9c, which completes **Phase 11**. Then the user chooses what is next: the Phase 12 list, the ROADMAP's Later items (SMG and stronger kit for rows 4+, Fish, bots, Bandolier, more bulk), or merging `pollution` (D1: Claude never touches `main` or deploys unless asked). |
 
 ---
 
@@ -247,6 +247,44 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.9c: dying and healing (D51)
+**Intent.** The user committed 11.9b (`06bf7ea`) and asked for 11.9c, the last step of Phase 11:
+- **dying** loses the kit slots: the equipped weapon and armour (owned count −1 each) and every loaded magazine;
+- then home at **quarter speed for 30 s** (D30);
+- then respawn at full health (already built in 11.9b);
+- **health regenerates** at Factorio's 9/s, a short time after the last hit.
+
+Open: what "quarter speed" slows, and whether those 30 s are real or game time (pop-up); D25 for the regeneration rate and delay (the wiki only says "a few seconds"). Expected files: `data/player.js` (by proposal), `raid.js` (death), `playerSlice.js` (the last-hit time), a regeneration tick step, the speed penalty (where the answer puts it), the kit tile and top bar, tests.
+
+> **Why this is good practice:** a penalty is easier to understand and tune when it lives in one place with its numbers in data. The player sees exactly what dying cost (the kit, 30 s of slowness), and the base itself is never at risk (D30).
+
+**Answers** (pop-ups, part of D51):
+- quarter speed slows **only the player's hands** (hand mining, Find Wood, tree clearing, hand crafting), never the factory;
+- **game time**;
+- **no raid while recovering**;
+- a **red top-bar badge** ("Recovering n s", lit at night).
+
+D25 accepted, one pop-up each, in `data/player.js`:
+- `PLAYER_REGEN_PER_SECOND = 9` (wiki);
+- `PLAYER_REGEN_DELAY_SECONDS = 10` (the user's number; the wiki only says "a few seconds");
+- `DEATH_SLOWDOWN = 4` and `DEATH_SLOWDOWN_SECONDS = 30` (D30).
+
+**Outcome.** Built; **453/453** tests pass, lint is clean, and a seeded screenshot was checked (after dying on Site #7: "Recovering 26 s" in the top bar, the Pistol and Light Armor at 0 / 1).
+- **`player`** gains `lastHitTick` and `recoveringTicks` (old saves get the defaults), plus `markHit` and `setRecovering`.
+- **New `player/recovery.js`:** `advancePlayer` (tick step 1: the recovery countdown, and regeneration after the delay), `handSpeed`, `isRecovering` and `recoverySecondsLeft`.
+- `advanceMining`, `advanceClearing` and `tickCraft` take a step (default 1); the tick, `advanceTreeClearing` and `advanceCrafting` pass `handSpeed`.
+- **`raid.js`:**
+  - on death, `loseKit` (the weapon and armour slots emptied with owned count −1, and the loaded magazines gone; the main inventory untouched);
+  - respawn at full health and 600 ticks of recovery;
+  - an alert listing the losses;
+  - `raidBlocker` refuses while recovering;
+  - a hit marks `lastHitTick`.
+- `RecoveringBadge` in the top bar.
+- **Older tests updated for the new behaviour:** the death alert in `raid.test.js`, and the old-save defaults in `player.test.js`.
+- Tests: `recovery.test.js` (5).
+- **Phase 11 is complete** (11.0–11.9).
+
 
 ### 2026-12-28: Stage 11.9b: the raid (D51)
 **Intent.** The user committed 11.9a and the rename, and asked for 11.9b: a **Raid** button on a nest site starts a watched autobattle in a panel under the top bar, with the base still running.
