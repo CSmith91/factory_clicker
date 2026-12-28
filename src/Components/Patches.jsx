@@ -6,6 +6,7 @@ import PatchPumps from './PatchPumps';
 import PowerConnection from './PowerConnection';
 import BeltConnection from './BeltConnection';
 import { getImage } from './Images/images';
+import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import { useUiPref } from '../hooks/useUiPref';
 import { useGuideMark } from './Guide';
 
@@ -49,6 +50,7 @@ const PatchCard = ({ ore }) => {
     const [collapsed, setCollapsed] = useUiPref(`patch-collapsed:${ore}`, false);
     const isFluid = Boolean(oreData.isFluid);
     const working = drillsWorking || pumping;
+    const underAttack = useUnderAttack(`patch:${ore}`);   // swarms (11.6b)
 
     // The same bank slot is used expanded and collapsed: click to move the bank into the inventory.
     // A fluid patch has no bank: its slot is a gauge of spare flow per second, and can't be clicked (stage 8.3).
@@ -79,8 +81,9 @@ const PatchCard = ({ ore }) => {
 
     if (collapsed) {
         return (
-            <div className={`patch-card collapsed ${oreClass(ore)} ${working ? 'drills-working' : ''}`} title={ore}>
+            <div className={`patch-card collapsed ${oreClass(ore)} ${working ? 'drills-working' : ''} ${underAttack}`} title={ore}>
                 {bankTile}
+                <SwarmBadge loc={`patch:${ore}`} />
                 <button
                     className={`collapse-toggle ${mark(`mine:${ore}`)}`}   // the mining button is inside
                     aria-label={`Expand ${ore}`}
@@ -99,7 +102,7 @@ const PatchCard = ({ ore }) => {
         : `${oreData.harvested} harvested`;
 
     return (
-        <div className={`patch-card ${oreClass(ore)} ${working ? 'drills-working' : ''}`}>
+        <div className={`patch-card ${oreClass(ore)} ${working ? 'drills-working' : ''} ${underAttack}`}>
             <div className="patch-header">
                 <img className="patch-icon" src={getImage(ore)} alt="" />
                 <span className="patch-name">{ore}</span>
@@ -113,6 +116,7 @@ const PatchCard = ({ ore }) => {
                     ▾
                 </button>
             </div>
+            <SwarmBadge loc={`patch:${ore}`} />
             <div className="oreDiv">
                 {oreData.canHandMine && <OreButton oreName={ore} />}
                 {bankTile}

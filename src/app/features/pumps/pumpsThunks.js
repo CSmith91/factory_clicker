@@ -7,7 +7,8 @@
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
-import { decrementIngredientIdleCount, incrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
+import { decrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
+import { unplaceUnit } from '../../inventory';
 import { placePump, takePump } from './pumpsSlice';
 import { INGREDIENT_DEFS } from '../../../data/items';
 
@@ -44,8 +45,9 @@ export const addPump = (fluid, type) => (dispatch, getState) => {
     dispatch(placePump({ fluid, type }));
 };
 
-export const removePump = (fluid, type) => (dispatch, getState) => {
+// { destroy: true } (stage 11.6b, D48): a swarm destroyed it.
+export const removePump = (fluid, type, { destroy = false } = {}) => (dispatch, getState) => {
     if (pumpCount(getState(), fluid, type) < 1) return;
     dispatch(takePump({ fluid, type }));
-    dispatch(incrementIngredientIdleCount({ itemName: type, amount: 1 }));
+    unplaceUnit(dispatch, type, destroy);
 };

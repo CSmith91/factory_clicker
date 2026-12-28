@@ -10,7 +10,7 @@
 // The wave takes 4 pollution per biter; the rest of the pool stays.
 // Target: a site or patch that is polluting now, picked at random in proportion to
 // its pollution per minute (the biggest polluter is hit most often, not always).
-// No warning. In 11.4 a wave is only an alert: damage comes in 11.6.
+// No warning. Since 11.6b the wave stays on as a swarm that attacks (swarms/swarms.js).
 // =====================================================================
 
 import { spendPollution, recordAttack } from './pollutionSlice';
@@ -18,6 +18,7 @@ import { pollutionSources } from './pollutionThunks';
 import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks } from '../../engine/constants';
 import { ENEMY_DEFS, ATTACK_COOLDOWN_SECONDS, maxWaveSize } from '../../../data/enemies';
+import { addSwarm } from '../swarms/swarmsSlice';
 
 export const WAVE_ENEMY = 'Small Biter';
 const COST_PER_BITER = ENEMY_DEFS[WAVE_ENEMY].pollutionToJoin;
@@ -66,5 +67,7 @@ export const checkAttack = () => (dispatch, getState) => {
     const target = pickTarget(targets, Math.random());
     dispatch(spendPollution(waveCost(biters)));
     dispatch(recordAttack({ tick: state.game.tickCount, loc: target.loc, where: target.where, biters }));
+    // The wave stays as a swarm (stage 11.6b, D48): tick step 5c makes it attack
+    dispatch(addSwarm({ enemy: WAVE_ENEMY, biters: Array(biters).fill(ENEMY_DEFS[WAVE_ENEMY].health), loc: target.loc, where: target.where }));
     dispatch(addAlert(`Attack! ${biters} small ${biters === 1 ? 'biter' : 'biters'} attacked ${target.where}.`));
 };

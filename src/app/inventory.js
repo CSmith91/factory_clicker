@@ -43,6 +43,15 @@ export const changeInventory = (dispatch, name, amount) => {
     }
 };
 
+// A placed machine leaves its site or patch (stage 11.6b, D48): taken off by hand it goes back
+// to the idle pool; destroyed by a swarm it is gone, so you own one fewer (idle is unchanged).
+export const unplaceUnit = (dispatch, name, destroy = false) => dispatch(destroy
+    ? decrementIngredientCount({ itemName: name, amount: 1 })
+    : incrementIngredientIdleCount({ itemName: name, amount: 1 }));
+
+// What a removal hands back: everything when taken off by hand, nothing when destroyed (D48).
+export const refunder = (destroy) => (destroy ? () => {} : changeInventory);
+
 // Apply a whole map of changes, e.g. changeAll(dispatch, { Stone: 5 }, -1) to spend 5 Stone.
 export const changeAll = (dispatch, map, sign) => {
     for (const [name, amount] of Object.entries(map)) changeInventory(dispatch, name, sign * amount);

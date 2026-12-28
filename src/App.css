@@ -1548,3 +1548,33 @@ button:not(:disabled):hover {
 .damage-note .condition-bar {
   height: 4px;
 }
+
+/* Swarms (stage 11.6b, D48): a badge per swarm on the site or patch it attacks, and the
+   tile flashes red. Reduced motion: a steady red outline instead of the flash. */
+.swarm-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 2px 0 4px;
+}
+.swarm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 2px;
+  border-radius: 10px;
+  background: #7a1414;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+}
+.swarm-badge img { width: 18px; height: 18px; }
+@keyframes under-attack-flash {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(220, 30, 30, 0.9), 0 4px 8px var(--shadow); }
+  50% { box-shadow: 0 0 0 2px rgba(220, 30, 30, 0.15), 0 4px 8px var(--shadow); }
+}
+.site-tile.under-attack, .patch-card.under-attack { animation: under-attack-flash 1s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .site-tile.under-attack, .patch-card.under-attack { animation: none; box-shadow: 0 0 0 2px rgba(220, 30, 30, 0.9), 0 4px 8px var(--shadow); }
+}

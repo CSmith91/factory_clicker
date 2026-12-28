@@ -12,13 +12,13 @@
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
-import { decrementIngredientIdleCount, incrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
+import { decrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
 import { decrementPatchSize } from '../ores/oresSlice';
 import { incrementBankCount } from '../patches/patchesSlice';
 import {
     placeDrill, takeDrill, changeDrillFuel, startDrillCycle, advanceDrillCycle, endDrillCycle,
 } from './drillsSlice';
-import { itemCount, changeInventory } from '../../inventory';
+import { itemCount, changeInventory, unplaceUnit, refunder } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
 import { getStorageLimit, selectMineTime, selectPatchReserved } from '../../selectors';
 import { ORE_DEFS, INGREDIENT_DEFS } from '../../../data/items';
@@ -63,11 +63,13 @@ export const addDrill = (ore, type) => (dispatch, getState) => {
     dispatch(placeDrill({ ore, type }));
 };
 
-export const removeDrill = (ore, type) => (dispatch, getState) => {
+// { destroy: true } (stage 11.6b, D48): a swarm destroyed it; the excess fuel is lost.
+export const removeDrill = (ore, type, { destroy = false } = {}) => (dispatch, getState) => {
     const g = drillGroup(getState(), ore, type);
     if (g.machines < 1) return;
+    const changeInventory = refunder(destroy);
     dispatch(takeDrill({ ore, type }));
-    dispatch(incrementIngredientIdleCount({ itemName: type, amount: 1 }));
+    unplaceUnit(dispatch, type, destroy);
 
     const limit = (g.machines - 1) * BUFFER_PER_MACHINE;
     for (const [fuelName, amount] of Object.entries(g.fuel)) {

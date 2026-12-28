@@ -509,7 +509,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 ### 11.6 Health, swarms and destruction (D48)
 - **a. Health** ✅ (2026-12-28): Factorio's max health for every targetable entity (furnaces, drills, inserters, assemblers, labs, boilers, steam engines, offshore pumps; never lanes). Damaged health is tracked; healthy machines come off first.
-- **b. Swarms:** a wave stays as a swarm until killed, attacking one random entity at a time (7 × 1.71/s per biter). At 0 HP the entity is destroyed (its excess contents lost; banks never). A wiped site: the swarm lingers 60 s, then moves on (polluters first). The target flashes red with a swarm icon.
+- **b. Swarms** ✅ (2026-12-28): a wave stays as a swarm until killed, attacking one random entity at a time (7 × 1.71/s per biter). At 0 HP the entity is destroyed (its excess contents lost; banks never). A wiped site: the swarm lingers 60 s, then moves on (polluters first). The target flashes red with a swarm icon.
 - **c. Ghost badges:** what was destroyed, for 10 real-world minutes, counted down as items are placed back.
 - **d. Swarm panel and Fight Back:** under the top bar with a red Attack button; shoot a swarm one biter at a time (biters regenerate). The player is never hurt by base attacks.
 

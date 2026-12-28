@@ -23,6 +23,7 @@ import guideReducer from './features/guide/guideSlice'
 import pollutionReducer from './features/pollution/pollutionSlice'
 import playerReducer from './features/player/playerSlice'
 import healthReducer from './features/health/healthSlice'
+import swarmsReducer from './features/swarms/swarmsSlice'
 import { loadSave } from './persistence';
 
 export const rootReducer = combineReducers({
@@ -50,6 +51,7 @@ export const rootReducer = combineReducers({
     pollution: pollutionReducer,   // saved: the pollution pool and total made (stage 11.1)
     player: playerReducer,         // saved: health, armour, weapon and ammo slots (stage 11.5+, D47)
     health: healthReducer,         // saved: the health of damaged machines (stage 11.6a, D48)
+    swarms: swarmsReducer,         // saved: the biter swarms attacking the base (stage 11.6b, D48)
 });
 
 // Factory so tests can create a fresh, isolated store (optionally from a given state)

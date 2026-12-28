@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **11.6a health** done; next 11.6b swarms. |
-| **Branch** | `pollution` at `c9756b0` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **400/400 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **11.6a health** and **11.6b swarms** done; next 11.6c ghost badges. |
+| **Branch** | `pollution` at `8eae467` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **409/409 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.6a (health). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.6a, then asks for **11.6b swarms** (D25: the 60 s linger; saved swarms, damage per tick, destruction with losses, retargeting, red flash and swarm icon). |
+| **Uncommitted work** | Stage 11.6b (swarms). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.6b, then asks for **11.6c ghost badges** (D25: the 10 real-world minutes). |
 
 ---
 
@@ -244,6 +244,32 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.6b: swarms (D48)
+**Intent.** The user committed 11.6a (`8eae467`) and asked for 11.6b. A wave becomes a saved **swarm**:
+- each tick it damages one random targetable unit at its location (7 × 1.71/s per biter, Factorio);
+- at 0 HP the unit is destroyed (owned count −1; its excess fuel/input lost; banks untouched);
+- when nothing targetable is left there it lingers 60 s, then retargets (polluters first, else any; it leaves if the base is empty);
+- the targeted site or patch flashes red and shows a swarm icon.
+
+D25: `SWARM_LINGER_SECONDS` = 60. Files: `enemies.js` (by proposal), new `swarmsSlice.js`/`swarms.js`, `attacks.js`, the remove thunks (a destroy mode), `simulateTick.js`, `Site.jsx`, `Patches.jsx`, CSS, tests.
+
+> **Why this is good practice:** destruction reuses the hand-removal code with one switch ("destroy": nothing refunded) instead of a second copy. The rules for what a site keeps when it loses a machine (D18) then stay in one place, so a fix to one is a fix to both.
+
+**Outcome.** Built; **409/409** tests pass, lint is clean, and a seeded screenshot was checked (two swarms on a furnace site: badges, red flash, a steady outline under reduced motion, one furnace destroyed with its alert, the fuel limit dropped).
+- **Pop-ups:** during the linger the swarm attacks anything newly placed **at once** (the countdown waits, then carries on); **one alert per destroyed machine**. D25 accepted: `SWARM_LINGER_SECONDS = 60` in `enemies.js`.
+- **New saved slice** `swarms` (`swarmsSlice.js`): `{ list: [{ id, enemy, biters: [hp], loc, where, target, lingerTicks }], nextId }`. `checkAttack` now adds a swarm of full-health biters as well as the alert.
+- **Tick step 5c** `advanceSwarms` (`swarms/swarms.js`):
+  - it picks one random placed unit at its location (each unit equally likely); a damaged unit starts from its tracked health;
+  - it deals biters × 7 × 1.71 / 20 per tick, written into `health.damaged`;
+  - at 0 HP, `destroyUnit` calls the hand-removal thunk with `{ destroy: true }`, and the alert reads "A Stone Furnace at Site #1 was destroyed.";
+  - a lost target (removed by hand) is dropped and a new one picked.
+  - When nothing targetable is left it lingers 1,200 ticks, then moves on: `attackTargets` polluters weighted, else a random location with targetable units ("The biters moved on from X to Y."), else it leaves ("The biters left X: there is nothing left to attack.").
+- **Destroy mode:** `removeMachineFromSite`, `removeEngineFromSite`, `removeInserter`, `removeDrill` and `removePump` take `{ destroy }`. The helpers `unplaceUnit` and `refunder` in `inventory.js` lower the owned count instead of the idle one, and refund nothing. Banks are untouched.
+- **Display:** `Components/SwarmBadge.jsx` puts one badge per swarm (sprite + biter count; title shows the total health) on active site tiles and patch cards, and `useUnderAttack` adds a red flashing outline (steady under reduced motion).
+- **Placeholder:** 'Small Biter' has no sprite (D29, reported to the user).
+- **Balance note for the user:** at Factorio numbers, a 9-biter wave does about 108 HP/s, so a Stone Furnace (200) falls in under 2 s.
+
 
 ### 2026-12-28: Stage 11.6: health and damage (gate questions)
 **Intent.** The user committed the layout and power-box tweaks (`c9756b0`) and asked for 11.6. First the gate questions (pop-ups):

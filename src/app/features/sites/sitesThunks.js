@@ -13,7 +13,7 @@
 import { addAlert } from '../notifications/notificationsSlice';
 import { incrementHarvested } from '../ores/oresSlice';
 import {
-    incrementIngredientIdleCount, decrementIngredientIdleCount,
+    decrementIngredientIdleCount,
 } from '../ingredients/ingredientsSlice';
 import { decrementDurability } from '../tools/toolsSlice';
 import {
@@ -23,7 +23,7 @@ import {
     changeInput, changeInputs, changeFuel, changePacks, changeOutput,
     startCycle, advanceCycle, endCycle, advanceCycleBy,
 } from './sitesSlice';
-import { itemCount, changeInventory } from '../../inventory';
+import { itemCount, changeInventory, unplaceUnit, refunder } from '../../inventory';
 import { secondsToTicks } from '../../engine/constants';
 import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap, selectToolWear } from '../../selectors';
 import { INGREDIENT_DEFS, ORE_DEFS, FLUID_DEFS } from '../../../data/items';
@@ -310,21 +310,25 @@ export const addEngineToSite = (siteId) => (dispatch, getState) => {
 };
 
 // Engines hold nothing, so removing one refunds nothing but the engine.
-export const removeEngineFromSite = (siteId) => (dispatch, getState) => {
+// { destroy: true } (stage 11.6b, D48): a swarm destroyed it, so it is gone rather than idle.
+export const removeEngineFromSite = (siteId, { destroy = false } = {}) => (dispatch, getState) => {
     const site = siteOf(getState(), siteId);
     if (!isPowerSite(site) || (site.engines || 0) < 1) return;
     dispatch(takeEngine(siteId));
-    dispatch(incrementIngredientIdleCount({ itemName: POWER_ENGINE, amount: 1 }));
+    unplaceUnit(dispatch, POWER_ENGINE, destroy);
 };
 
 // Removing a machine (D18): the cycle in progress is lost, and anything over the
 // new limit (10 per machine) goes back to the inventory, whole items only.
-export const removeMachineFromSite = (siteId) => (dispatch, getState) => {
+// { destroy: true } (stage 11.6b, D48): a swarm destroyed it. The same rules, but nothing
+// goes back: the machine is gone and the excess is lost. The output bank is never touched.
+export const removeMachineFromSite = (siteId, { destroy = false } = {}) => (dispatch, getState) => {
     const site = siteOf(getState(), siteId);
     if (!site || site.machines < 1) return;
+    const changeInventory = refunder(destroy);
 
     dispatch(takeMachine(siteId));
-    dispatch(incrementIngredientIdleCount({ itemName: site.machineType, amount: 1 }));
+    unplaceUnit(dispatch, site.machineType, destroy);
 
     const limit = (site.machines - 1) * BUFFER_PER_MACHINE;
     if (site.input > limit && site.recipeId) {

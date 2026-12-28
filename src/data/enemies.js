@@ -39,6 +39,11 @@ export const ENEMY_DEFS = {
 // or hidden time doesn't count.
 export const ATTACK_COOLDOWN_SECONDS = 60;
 
+// How long a swarm stays on a site or patch
+// it has wiped out before it moves on
+// (user's design, D48). Game seconds.
+export const SWARM_LINGER_SECONDS = 60;
+
 // Most biters in one wave (user's rule, D44)
 export const MAX_WAVE_BITERS = 50;
 

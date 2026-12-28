@@ -1,0 +1,149 @@
+// =====================================================================
+// SWARMS: tick step 5c, after the attack check (stage 11.6b, D48)
+//
+// Every tick each swarm:
+//   1. attacks its target, one unit, at (biters × 7 damage × 1.71 hits/s) per second (Factorio);
+//   2. picks a new target when it has none: a random placed unit at its location (each unit
+//      equally likely, so a type with more units is hit more often);
+//   3. at 0 HP destroys it through the hand-removal thunks in destroy mode (nothing refunded,
+//      excess fuel/input lost, banks untouched), with one alert per destroyed machine;
+//   4. once nothing targetable is left, lingers SWARM_LINGER_SECONDS (anything placed there
+//      meanwhile is attacked at once), then moves on: polluters first (weighted by pollution),
+//      else any site or patch with something targetable; with nothing left anywhere it leaves.
+// =====================================================================
+
+import { updateSwarm, removeSwarm } from './swarmsSlice';
+import { setDamaged } from '../health/healthSlice';
+import { placedUnits, maxHealthOf, unitKey } from '../health/health';
+import { attackTargets, pickTarget } from '../pollution/attacks';
+import { removeMachineFromSite, removeEngineFromSite } from '../sites/sitesThunks';
+import { removeInserter } from '../inserters/insertersThunks';
+import { removeDrill } from '../drills/drillsThunks';
+import { removePump } from '../pumps/pumpsThunks';
+import { addAlert } from '../notifications/notificationsSlice';
+import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
+import { ENEMY_DEFS, SWARM_LINGER_SECONDS } from '../../../data/enemies';
+
+// 'site:1' → 'Site #1', 'patch:Stone' → 'Stone patch' (the same names the attack alerts use)
+export const whereOf = (loc) => {
+    const [kind, name] = loc.split(':');
+    return kind === 'site' ? `Site #${name}` : `${name} patch`;
+};
+
+export const swarmsAt = (state, loc) => (state.swarms?.list || []).filter(s => s.loc === loc);
+export const swarmHealth = (swarm) => swarm.biters.reduce((sum, hp) => sum + hp, 0);
+export const damagePerTick = (swarm) => {
+    const def = ENEMY_DEFS[swarm.enemy];
+    return swarm.biters.length * def.damage * def.attacksPerSecond / TICKS_PER_SECOND;
+};
+
+// The targetable units at one location: [{ type, count }]
+const unitsAt = (placed, loc) => Object.entries(placed)
+    .filter(([key]) => key.startsWith(`${loc}|`))
+    .map(([key, count]) => ({ type: key.slice(loc.length + 1), count }));
+
+// Pick one unit at random. roll in [0, 1). A damaged unit starts from its tracked health.
+export const pickUnit = (state, loc, placed, roll) => {
+    const units = unitsAt(placed, loc);
+    const total = units.reduce((sum, u) => sum + u.count, 0);
+    if (total === 0) return null;
+    let index = Math.floor(roll * total);
+    for (const { type, count } of units) {
+        if (index < count) {
+            const damaged = state.health.damaged[unitKey(loc, type)] || [];
+            return { type, hp: index < damaged.length ? damaged[index] : maxHealthOf(type) };
+        }
+        index -= count;
+    }
+    return null;
+};
+
+// Replace one unit's health in the damaged list (from → to; to ≤ 0 removes it)
+const writeHealth = (dispatch, state, key, from, to, max) => {
+    const list = [...(state.health.damaged[key] || [])];
+    const at = from < max ? list.indexOf(from) : -1;
+    if (at >= 0) list.splice(at, 1);
+    if (to > 0) list.push(to);
+    dispatch(setDamaged({ key, hps: list }));
+};
+
+// Is the target still there? Gone if none of its type are left, or (when it was damaged)
+// its health is no longer listed, e.g. the player took it off by hand.
+const targetStillThere = (state, loc, target, placed) => {
+    if (!placed[unitKey(loc, target.type)]) return false;
+    if (target.hp >= maxHealthOf(target.type)) return true;
+    return (state.health.damaged[unitKey(loc, target.type)] || []).includes(target.hp);
+};
+
+// Destroy one unit through the hand-removal code with nothing refunded.
+export const destroyUnit = (loc, type) => (dispatch, getState) => {
+    const state = getState();
+    const [kind, name] = loc.split(':');
+    const opts = { destroy: true };
+    if (state.inserters[loc]?.[type]?.count > 0) return dispatch(removeInserter(loc, type, opts));
+    if (kind === 'site') {
+        const siteId = Number(name);
+        return dispatch(type === 'Steam Engine' ? removeEngineFromSite(siteId, opts) : removeMachineFromSite(siteId, opts));
+    }
+    if (state.drills[name]?.[type]?.machines > 0) return dispatch(removeDrill(name, type, opts));
+    if (state.pumps[name]?.[type] > 0) return dispatch(removePump(name, type, opts));
+    return undefined;
+};
+
+// Where a swarm goes after lingering: { loc, where } or null (nothing left anywhere)
+export const nextLocation = (state, rollTarget, rollAny) => {
+    const polluters = attackTargets(state);
+    if (polluters.length > 0) {
+        const t = pickTarget(polluters, rollTarget);
+        return { loc: t.loc, where: t.where };
+    }
+    const locs = [...new Set(Object.keys(placedUnits(state)).map(key => key.split('|')[0]))];
+    if (locs.length === 0) return null;
+    const loc = locs[Math.min(locs.length - 1, Math.floor(rollAny * locs.length))];
+    return { loc, where: whereOf(loc) };
+};
+
+const stepSwarm = (id) => (dispatch, getState) => {
+    const state = getState();
+    const swarm = state.swarms.list.find(s => s.id === id);
+    if (!swarm || swarm.biters.length === 0) return;
+    const placed = placedUnits(state);
+
+    let target = swarm.target && targetStillThere(state, swarm.loc, swarm.target, placed) ? swarm.target : null;
+    if (!target) target = pickUnit(state, swarm.loc, placed, Math.random());
+
+    if (!target) {
+        // Nothing to attack here: linger, then move on (or leave)
+        const left = swarm.lingerTicks === null ? secondsToTicks(SWARM_LINGER_SECONDS) : swarm.lingerTicks - 1;
+        if (left > 0) {
+            dispatch(updateSwarm({ id, changes: { target: null, lingerTicks: left } }));
+            return;
+        }
+        const next = nextLocation(state, Math.random(), Math.random());
+        if (!next) {
+            dispatch(removeSwarm(id));
+            dispatch(addAlert(`The biters left ${swarm.where}: there is nothing left to attack.`));
+            return;
+        }
+        dispatch(updateSwarm({ id, changes: { ...next, target: null, lingerTicks: null } }));
+        dispatch(addAlert(`The biters moved on from ${swarm.where} to ${next.where}.`));
+        return;
+    }
+
+    // Attack. The linger countdown keeps what is left while the swarm has something to hit.
+    const key = unitKey(swarm.loc, target.type);
+    const max = maxHealthOf(target.type);
+    const hp = target.hp - damagePerTick(swarm);
+    writeHealth(dispatch, state, key, target.hp, hp, max);
+    if (hp > 0) {
+        dispatch(updateSwarm({ id, changes: { target: { type: target.type, hp } } }));
+        return;
+    }
+    dispatch(destroyUnit(swarm.loc, target.type));
+    dispatch(updateSwarm({ id, changes: { target: null } }));
+    dispatch(addAlert(`${/^[AEIOU]/.test(target.type) ? 'An' : 'A'} ${target.type} at ${swarm.where} was destroyed.`));
+};
+
+export const advanceSwarms = () => (dispatch, getState) => {
+    for (const { id } of getState().swarms.list) dispatch(stepSwarm(id));
+};

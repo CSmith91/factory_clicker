@@ -28,6 +28,7 @@ import { unitWork } from '../app/features/labs/labsThunks';
 import { shootTrees, shootingOffered, shotBlocker, shotCooldownTicks } from '../app/features/sites/sitesThunks';
 import RoundsBar from './RoundsBar';
 import DamageNote from './DamageNote';
+import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 
 // One site in the Sectors grid. What it shows depends on its status:
 // blocked (trees to clear) → empty (choose what to build) → active (a furnace, power, lab or assembler site).
@@ -237,6 +238,7 @@ const BankRow = ({ site }) => {
 // Active: a furnace site
 // ---------------------------------------------------------------------
 const FurnaceSite = ({ site }) => {
+    const underAttack = useUnderAttack(siteKey(site.id));   // swarms (11.6b)
     const dispatch = useDispatch();
     const mark = useGuideMark();   // beginner's guide outline (D39)
     const at = siteKey(site.id);
@@ -255,8 +257,9 @@ const FurnaceSite = ({ site }) => {
     const progress = site.cycle ? Math.min(1, site.cycle.work / cycleWork(type, site.recipeId)) : 0;
 
     return (
-        <div className="site-tile site-active">
+        <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: {type}</p>
+            <SwarmBadge loc={siteKey(site.id)} />
             {/* The old game's glow: green smelting, amber bank full, flashing red input or fuel needed */}
             <div className={`machineOnSite ${glow}`}>
                 <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
@@ -328,6 +331,7 @@ const FurnaceSite = ({ site }) => {
 // (stage 10.3). Inserters fill its slots and Belt Lanes carry its bank (stage 10.4).
 // ---------------------------------------------------------------------
 const AssemblerSite = ({ site }) => {
+    const underAttack = useUnderAttack(siteKey(site.id));   // swarms (11.6b)
     const dispatch = useDispatch();
     const type = site.machineType;
     const cap = useSelector(selectSiteMachineCap);
@@ -341,8 +345,9 @@ const AssemblerSite = ({ site }) => {
     const progress = site.cycle ? Math.min(1, site.cycle.work / cycleWork(type, site.recipeId)) : 0;
 
     return (
-        <div className="site-tile site-active">
+        <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: {type}</p>
+            <SwarmBadge loc={siteKey(site.id)} />
             {/* Green assembling, amber bank full, flashing red for no power or missing ingredients */}
             <div className={`machineOnSite ${glow}`} title={site.machines > 0 ? note : undefined}>
                 <img src={getImage(type)} alt={type} style={{ width: '48px', height: '48px' }} />
@@ -401,6 +406,7 @@ const AssemblerSite = ({ site }) => {
 // It has nothing to research until the research engine (stage 9.3).
 // ---------------------------------------------------------------------
 const LabSite = ({ site }) => {
+    const underAttack = useUnderAttack(siteKey(site.id));   // swarms (11.6b)
     const dispatch = useDispatch();
     const cap = useSelector(selectSiteMachineCap);
     const idle = useSelector(state => state.ingredients[LAB]?.idleCount || 0);
@@ -415,8 +421,9 @@ const LabSite = ({ site }) => {
     const progress = site.cycle ? Math.min(1, site.cycle.work / unitWork(site.cycle.research)) : 0;
 
     return (
-        <div className="site-tile site-active">
+        <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: {LAB}</p>
+            <SwarmBadge loc={siteKey(site.id)} />
             <div className={`machineOnSite ${glow}`} title={site.machines > 0 ? note : undefined}>
                 <img src={getImage(LAB)} alt={LAB} style={{ width: '48px', height: '48px' }} />
             </div>
@@ -461,6 +468,7 @@ const LabSite = ({ site }) => {
 const perSecond = (n) => `${Number(n.toFixed(1))}/s`;
 
 const PowerSite = ({ site }) => {
+    const underAttack = useUnderAttack(siteKey(site.id));   // swarms (11.6b)
     const dispatch = useDispatch();
     const cap = useSelector(selectSiteMachineCap);
     const idleBoilers = useSelector(state => state.ingredients[POWER_BOILER]?.idleCount || 0);
@@ -483,8 +491,9 @@ const PowerSite = ({ site }) => {
     const boilerTitle = glow === 'fuelReq' ? 'Boilers need fuel' : glow ? note : undefined;
 
     return (
-        <div className="site-tile site-active">
+        <div className={`site-tile site-active ${underAttack}`}>
             <p className="site-tile-title">Site #{site.id}: Power</p>
+            <SwarmBadge loc={siteKey(site.id)} />
 
             {/* Same size and layout as a furnace site's machine: 48px glow tile, stepper beneath.
                 Boiler glow: flashing red for no fuel, then for no water */}

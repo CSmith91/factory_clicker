@@ -13,12 +13,12 @@
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
-import { decrementIngredientIdleCount, incrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
+import { decrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
 import {
     placeInserter, takeInserter, changeInserterFuel, startSwing, advanceSwing, endSwing,
 } from './insertersSlice';
 import { feedTarget, deliver } from './locations';
-import { itemCount, changeInventory } from '../../inventory';
+import { itemCount, changeInventory, unplaceUnit, refunder } from '../../inventory';
 import { reserveOf } from '../reserves/reservesSlice';
 import { isElectric, isPowered, electricSpeed } from '../power/consumers';
 import { secondsToTicks } from '../../engine/constants';
@@ -178,15 +178,18 @@ export const addInserter = (loc, type) => (dispatch, getState) => {
     dispatch(placeInserter({ loc, type }));   // no cap per location (D19)
 };
 
-export const removeInserter = (loc, type) => (dispatch, getState) => {
+// { destroy: true } (stage 11.6b, D48): a swarm destroyed it; its held item (and, if it was
+// the last, its fuel) is lost rather than refunded.
+export const removeInserter = (loc, type, { destroy = false } = {}) => (dispatch, getState) => {
     const g = inserterGroup(getState(), loc, type);
     if (g.count < 1) return;
-    if (g.swing) changeInventory(dispatch, g.swing.item, g.swing.amount);   // the item in hand goes back
+    const refund = refunder(destroy);
+    if (g.swing) refund(dispatch, g.swing.item, g.swing.amount);   // the item in hand goes back
     dispatch(takeInserter({ loc, type }));
-    dispatch(incrementIngredientIdleCount({ itemName: type, amount: 1 }));
+    unplaceUnit(dispatch, type, destroy);
     if (g.count === 1) {
         for (const [fuelName, amount] of Object.entries(g.fuel)) {
-            changeInventory(dispatch, fuelName, Math.floor(amount));   // part-burnt fraction lost (Q7.2)
+            refund(dispatch, fuelName, Math.floor(amount));   // part-burnt fraction lost (Q7.2)
             dispatch(changeInserterFuel({ loc, type, fuelName, amount: -amount }));
         }
     }
