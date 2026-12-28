@@ -14,11 +14,13 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const swarmsSlice = createSlice({
     name: 'swarms',
-    initialState: { list: [], nextId: 1 },
+    // panelOpen: the swarm panel under the top bar is showing (opens on each new wave, 11.6d)
+    initialState: { list: [], nextId: 1, panelOpen: false },
     reducers: {
         addSwarm: (state, { payload: { enemy, biters, loc, where } }) => {
             state.list.push({ id: state.nextId, enemy, biters, loc, where, target: null, lingerTicks: null });
             state.nextId += 1;
+            state.panelOpen = true;
         },
         updateSwarm: (state, { payload: { id, changes } }) => {
             const swarm = state.list.find(s => s.id === id);
@@ -26,9 +28,22 @@ const swarmsSlice = createSlice({
         },
         removeSwarm: (state, { payload: id }) => {
             state.list = state.list.filter(s => s.id !== id);
+            if (state.list.length === 0) state.panelOpen = false;
+        },
+        // Fight Back (11.6d): one shot hits the weakest biter; at 0 HP it dies.
+        hitBiter: (state, { payload: { id, damage } }) => {
+            const swarm = state.list.find(s => s.id === id);
+            if (!swarm || swarm.biters.length === 0) return;
+            let weakest = 0;
+            swarm.biters.forEach((hp, i) => { if (hp < swarm.biters[weakest]) weakest = i; });
+            swarm.biters[weakest] -= damage;
+            if (swarm.biters[weakest] <= 0) swarm.biters.splice(weakest, 1);
+        },
+        setPanelOpen: (state, { payload }) => {
+            state.panelOpen = payload;
         },
     },
 });
 
-export const { addSwarm, updateSwarm, removeSwarm } = swarmsSlice.actions;
+export const { addSwarm, updateSwarm, removeSwarm, hitBiter, setPanelOpen } = swarmsSlice.actions;
 export default swarmsSlice.reducer;

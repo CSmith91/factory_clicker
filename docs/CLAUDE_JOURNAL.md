@@ -11,12 +11,12 @@
 | | |
 |---|---|
 | **Last updated** | 2026-12-28 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **11.6a health**, **11.6b swarms** and **11.6c ghost badges** done; next 11.6d swarm panel and Fight Back. |
-| **Branch** | `pollution` at `2984b3f` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **416/416 pass**. Save version **4**. |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); next 11.7 repairs. |
+| **Branch** | `pollution` at `c7f9385` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **422/422 pass**. Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.6c (ghost badges). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.6c, then asks for **11.6d swarm panel and Fight Back** (D25: pistol damage per round, Factorio 5; the panel and the red Attack button). |
+| **Uncommitted work** | Stage 11.6d (swarm panel and Fight Back). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits 11.6d (11.6 complete), then asks for **11.7 repairs** (gate question: do Repair Packs also heal the player? plus how repairing works and the heal amount by D25 proposal). |
 
 ---
 
@@ -244,6 +244,34 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2026-12-28: Stage 11.6d: swarm panel and Fight Back (D48)
+**Intent.** The user committed 11.6c (`c7f9385`) and asked for 11.6d, the last part of 11.6:
+- a **swarm panel** under the top bar (it doesn't block play), with a red **Attack** top-bar button, lit at night, that shows or hides it while any swarm lives;
+- per swarm, the panel shows its enemies (number, type) and total health (the sum of its biters);
+- **Fight Back:** shoot a swarm like Shoot Trees (same weapon, ammo and cooldown), hitting one biter at a time; biters regenerate (Factorio 0.6/s, already in `ENEMY_DEFS`).
+
+First the open design questions (pop-ups) and a D25 proposal for the damage per round (Factorio's Firearm Magazine: 5 physical). Expected files: `items.js` (by proposal), `swarmsSlice.js`/`swarms.js` (hits, regeneration, kills), `sitesThunks.js` (a shared shot check), a new `SwarmPanel.jsx`, `App.js` (button and panel), CSS, tests.
+
+> **Why this is good practice:** Fight Back reuses the same weapon, ammo and cooldown code as Shoot Trees, so there is one definition of "firing the pistol". A fix or upgrade to it (Bandolier, better ammo) reaches both uses at once.
+
+**Answers** (pop-ups, part of D48):
+- each shot hits the **weakest biter first**;
+- the panel **opens by itself on each new wave**;
+- killing the last biter removes the swarm with **one alert** ("You killed the swarm at Site #1."), and single biter kills are silent;
+- **fewer biters hit less** (already how 11.6b counts damage).
+
+D25 accepted: the Firearm Magazine gets `damage: 5, damageType: 'physical'` (Factorio) in `items.js`.
+
+**Outcome.** Built; **422/422** tests pass, lint is clean, and a seeded screenshot was checked (the red Attack button; the panel with two swarms; Fight Back clicks killed a biter, 9 to 8).
+- **Swarms slice:** `panelOpen` (set by `addSwarm`, cleared when the last swarm goes), `hitBiter` (the lowest-health biter; it dies at 0) and `setPanelOpen`.
+- **`swarms.js`:**
+  - `fightBack(id)` uses the same weapon, ammo and cooldown as Shoot Trees, through the new shared `weaponBlocker(state, doing)` in `sitesThunks.js` (`shotBlocker` now uses it);
+  - each swarm step **regenerates** damaged biters by 0.6/s up to 15;
+  - `maxSwarmHealth` is new.
+- **UI:** `Components/SwarmPanel.jsx` (`AttackButton` in the top bar after Pollution, and `SwarmPanel` under the paused banner, both lit at night). Each row shows the sprite, "N Small Biters at X", a red health bar with "Health h / max", and a Fight back button with a cooldown fill and the rounds bar.
+- **11.6 is complete.** Next on the ROADMAP: 11.7 repairs (gate question: do Repair Packs also heal the player?).
+
 
 ### 2026-12-28: Stage 11.6c: ghost badges (D48)
 **Intent.** The user committed 11.6b (`2984b3f`) and asked for 11.6c. When a swarm destroys a machine, a blue/purple **ghost badge** on that site or patch counts the machines still missing. Placing the same type there again counts it down, and the badge goes when all are back or after **10 real-world minutes** (forever once bots exist, later). Hovering it lists what is missing. First: the design questions (pop-ups) and a D25 proposal for the 10 minutes. Expected files: `enemies.js` (by proposal), a new saved `ghosts` slice, `swarms.js` (records each loss), the add thunks or a tick reconcile (counting down), a `GhostBadge` component on site tiles and patch cards, CSS, tests.

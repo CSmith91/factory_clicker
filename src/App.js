@@ -22,6 +22,7 @@ import SettingsMenu from './Components/SettingsMenu';
 import { BulkContext, BULK_AMOUNT_PREF, SHOW_BULK_PREF } from './Components/BulkContext';
 import DayNightHud from './Components/DayNightHud';
 import { PauseButton, PausedBanner } from './Components/PauseControl';
+import SwarmPanel, { AttackButton } from './Components/SwarmPanel';
 import { GuideCard } from './Components/Guide';
 import Messages from './Components/Messages';
 import AudioPlayer from './Components/AudioPlayer';
@@ -82,12 +83,15 @@ function App() {
                     <ResearchScreen />
                     <PowerScreen />
                     <PollutionScreen />
+                    <AttackButton />
                     <ExpansionScreen />
                     <DayNightHud />
                     <SettingsMenu softerNights={softerNights} setSofterNights={setSofterNights} />
                     <PauseButton />
                 </div>
                 <PausedBanner />
+                {/* Swarms (stage 11.6d, D48): opens on each new wave; does not block play */}
+                <SwarmPanel />
                 {/* Beginner's guide (D39): one next step at a time, until Gears is researched */}
                 <GuideCard />
 

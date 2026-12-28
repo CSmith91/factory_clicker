@@ -12,18 +12,20 @@
 //      else any site or patch with something targetable; with nothing left anywhere it leaves.
 // =====================================================================
 
-import { updateSwarm, removeSwarm } from './swarmsSlice';
+import { updateSwarm, removeSwarm, hitBiter } from './swarmsSlice';
+import { spendRound, startShotCooldown } from '../player/playerSlice';
 import { setDamaged } from '../health/healthSlice';
 import { recordLoss, expireGhosts } from '../ghosts/ghostsSlice';
 import { placedUnits, maxHealthOf, unitKey } from '../health/health';
 import { attackTargets, pickTarget } from '../pollution/attacks';
-import { removeMachineFromSite, removeEngineFromSite } from '../sites/sitesThunks';
+import { removeMachineFromSite, removeEngineFromSite, weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
 import { removeInserter } from '../inserters/insertersThunks';
 import { removeDrill } from '../drills/drillsThunks';
 import { removePump } from '../pumps/pumpsThunks';
 import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { ENEMY_DEFS, SWARM_LINGER_SECONDS, GHOST_BADGE_SECONDS } from '../../../data/enemies';
+import { INGREDIENT_DEFS } from '../../../data/items';
 
 // 'site:1' → 'Site #1', 'patch:Stone' → 'Stone patch' (the same names the attack alerts use)
 export const whereOf = (loc) => {
@@ -76,6 +78,38 @@ const targetStillThere = (state, loc, target, placed) => {
     return (state.health.damaged[unitKey(loc, target.type)] || []).includes(target.hp);
 };
 
+// Biters heal ENEMY_DEFS regeneration per second (Factorio 0.6), up to their max health.
+const regenerate = (dispatch, swarm) => {
+    const { health, regeneration } = ENEMY_DEFS[swarm.enemy];
+    if (swarm.biters.every(hp => hp >= health)) return;
+    const biters = swarm.biters.map(hp => Math.min(health, hp + regeneration / TICKS_PER_SECOND));
+    dispatch(updateSwarm({ id: swarm.id, changes: { biters } }));
+};
+
+export const maxSwarmHealth = (swarm) => swarm.biters.length * ENEMY_DEFS[swarm.enemy].health;
+
+// Fight Back (stage 11.6d, D48): like Shoot Trees (same weapon, ammo and cooldown). One round
+// hits the weakest biter for the magazine's damage; killing the last biter ends the swarm.
+export const fightBack = (id) => (dispatch, getState) => {
+    const state = getState();
+    const swarm = state.swarms.list.find(s => s.id === id);
+    if (!swarm) return;
+    const blocker = weaponBlocker(state, 'fight back');
+    if (blocker) {
+        dispatch(addAlert(blocker));
+        return;
+    }
+    if (state.player.shotCooldown > 0) return;
+    const ammo = INGREDIENT_DEFS[state.player.ammo.item] || {};
+    dispatch(hitBiter({ id, damage: ammo.damage || 0 }));
+    dispatch(spendRound({ magazineSize: ammo.magazineSize || 1 }));
+    dispatch(startShotCooldown(shotCooldownTicks(state.player.weapon)));
+    if (getState().swarms.list.find(s => s.id === id)?.biters.length === 0) {
+        dispatch(removeSwarm(id));
+        dispatch(addAlert(`You killed the swarm at ${swarm.where}.`));
+    }
+};
+
 // Destroy one unit through the hand-removal code with nothing refunded.
 export const destroyUnit = (loc, type) => (dispatch, getState) => {
     const state = getState();
@@ -108,6 +142,7 @@ const stepSwarm = (id) => (dispatch, getState) => {
     const state = getState();
     const swarm = state.swarms.list.find(s => s.id === id);
     if (!swarm || swarm.biters.length === 0) return;
+    regenerate(dispatch, swarm);
     const placed = placedUnits(state);
 
     let target = swarm.target && targetStillThere(state, swarm.loc, swarm.target, placed) ? swarm.target : null;

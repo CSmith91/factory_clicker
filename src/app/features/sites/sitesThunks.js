@@ -159,10 +159,18 @@ export const shootingOffered = (state) => state.sites.list.length > SITES_PER_RO
 
 // Why a shot can't be fired at this site right now (text for an alert and the button's title), or null.
 // The cooldown is not a reason: the button simply waits it out.
-export const shotBlocker = (state, siteId) => {
+// Why the pistol can't fire, or null. `doing` finishes the sentence ('shoot trees', 'fight back'):
+// shared by Shoot Trees and Fight Back (11.6d), which use the same weapon, ammo and cooldown.
+export const weaponBlocker = (state, doing) => {
     const { weapon, ammo } = state.player;
-    if (!weapon) return 'Equip a Pistol to shoot trees.';
-    if (ammo.count < 1) return 'No ammo. Load Firearm Magazines to shoot trees.';
+    if (!weapon) return `Equip a Pistol to ${doing}.`;
+    if (ammo.count < 1) return `No ammo. Load Firearm Magazines to ${doing}.`;
+    return null;
+};
+
+export const shotBlocker = (state, siteId) => {
+    const blocker = weaponBlocker(state, 'shoot trees');
+    if (blocker) return blocker;
     if (state.sites.clearing?.siteId === siteId) return 'Your Axe is already chopping this site.';
     return null;
 };
