@@ -248,6 +248,9 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-28: Pollution screen pinned to the top
+**Intent and outcome.** The user asked for the Pollution screen to stop jumping up and down when machines start or stop polluting for a tick or two. The cause: `.screen-backdrop` centres the box vertically, so each row added to or removed from "Polluting now" moved the top edge (and the close button) by half a row. A new modifier class `.screen-backdrop.screen-top` (`App.css`) anchors the box at 7.5vh from the top, so only the bottom edge moves. Only the Pollution screen uses it; the other screens are unchanged. No data or game changes.
+
 ### 2026-12-28: Ghost badge hover box (11.6c follow-up)
 **Intent and outcome.** The user asked for the ghost badge's hover to be a special box instead of the browser's default tooltip. The box shows each lost machine as its icon with the number in the corner (like the craft and research tiles) and its name beside it, then "This memory will disappear in about x minutes." The user's words; the minutes are game time.
 - `GhostBadge.jsx`: the `title` is gone. A `role="tooltip"` box opens on hover **and on keyboard focus** (the badge is focusable; `aria-describedby` links them).

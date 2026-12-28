@@ -1074,6 +1074,15 @@ button:not(:disabled):hover {
   background-color: var(--overlay);
 }
 
+/* Top-anchored screens: the box's top edge stays put and only the bottom grows or shrinks,
+   so a list that changes every few ticks (Pollution's sources) doesn't make the whole
+   screen, and its close button, jump. 7.5vh matches the centred gap at max-height 85vh. */
+.screen-backdrop.screen-top {
+  align-items: flex-start;
+  padding-top: 7.5vh;
+  box-sizing: border-box;
+}
+
 .screen {
   width: min(900px, 92vw);
   max-height: 85vh;

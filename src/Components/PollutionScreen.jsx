@@ -56,7 +56,7 @@ const PollutionScreen = () => {
             </button>
 
             {open && (
-                <div className="screen-backdrop" onClick={() => setOpen(false)}>
+                <div className="screen-backdrop screen-top" onClick={() => setOpen(false)}>
                     <div className="screen" role="dialog" aria-modal="true" aria-label="Pollution" onClick={(e) => e.stopPropagation()}>
                         <div className="screen-header">
                             <h2>Pollution</h2>
