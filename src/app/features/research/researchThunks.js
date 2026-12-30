@@ -110,12 +110,22 @@ const visibilityOf = (def) => (def.units
     ? [{ labSitePlaced: true }, ...(def.requires || []).map(key => ({ researched: key }))]
     : def.visibleWhen);
 
+// A research that needs another research done is hidden again if that one isn't done.
+// Reveals are otherwise one-way, but a save made before a { researched } condition was
+// added (e.g. Steel Chests needing Iron Chests, 2026-12-30) could show it too early.
+const missingPrerequisite = (state, conditions) =>
+    conditions.some(c => c.researched && !conditionMet(state, c));
+
 export const checkResearchVisibility = () => (dispatch, getState) => {
     const state = getState();
     for (const [key, def] of Object.entries(RESEARCH_DEFS)) {
         const r = state.unlockables[key];
         const conditions = visibilityOf(def);
-        if (!r || r.isVisible || r.unlocked || !conditions?.length) continue;
+        if (!r || r.unlocked || !conditions?.length) continue;
+        if (r.isVisible) {
+            if (missingPrerequisite(state, conditions)) dispatch(setVisibility({ key, isVisible: false }));
+            continue;
+        }
         if (conditions.every(c => conditionMet(state, c))) reveal(dispatch, key);
     }
 };

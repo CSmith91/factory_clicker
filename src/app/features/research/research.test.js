@@ -40,7 +40,7 @@ const OLD_VISIBILITY = {             // pre-redux/snippets.js
   // Phase 9 (user's research.js, D25 proposal 2): the same point as Green Chips
   redScience: { patchSizeAtMost: ['Copper Ore', 339965] },
   // Stage 9.4 (user's design, D25): Steel Chests once an ore in the inventory is at its cap
-  storage3:   { oreAtStorageCap: true },   // user's choice: the inventory cap alone
+  storage3:   [{ researched: 'storage2' }, { oreAtStorageCap: true }],   // 2026-12-30 (D25): Iron Chests done too
   metalwork1: { siteCleared: 3 },          // stage 11.5 (D46)
   bulkManualAdd1: { countAtLeast: ['Firearm Magazine', 1] },   // stage 11.5+ (D47)
 };
@@ -285,6 +285,20 @@ test('research upgrades survive save and load', () => {
 // ---------------------------------------------------------------------
 // Stage 9.4: Steel Chests (user's design) and the first real lab-research effects
 // ---------------------------------------------------------------------
+test('Steel Chests: hidden while Iron Chests is not researched, even with an ore at its cap', () => {
+  const store = makeStore();
+  give(store, { Stone: store.getState().storage.Ores });   // an ore at the starting cap
+  store.dispatch(checkResearchVisibility());
+  expect(research(store, 'storage3').isVisible).toBe(false);
+});
+
+test('Steel Chests: an old save showing it without Iron Chests hides it again', () => {
+  const store = makeStore();
+  store.dispatch(setVisibility({ key: 'storage3', isVisible: true }));   // revealed before the rule
+  store.dispatch(checkResearchVisibility());
+  expect(research(store, 'storage3').isVisible).toBe(false);
+});
+
 test('Steel Chests: appears once an ore is at its cap (no Steel Processing needed), costs 128 Steel, caps 5,000 / 10,000', () => {
   const store = makeStore();
   // Reach the Iron Chests caps the way a player would have: Wooden Crates then Iron Chests

@@ -248,6 +248,11 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-30: Steel Chests waits for Iron Chests (D25 proposal)
+**Intent and outcome.** The user asked for the Steel Chests research to stay hidden until Iron Chests is researched. One D25 proposal, **accepted**: in `src/data/research.js`, `storage3.visibleWhen` changed from `[{ oreAtStorageCap: true }]` to `[{ researched: 'storage2' }, { oreAtStorageCap: true }]`, using the existing `researched` condition. `research.test.js`: the golden visibility table is updated, and a new test checks that Steel Chests stays hidden at the ore cap without Iron Chests. The research tests pass (33/33); lint clean. Reveals are one-way, so a save where Steel Chests is already showing keeps it.
+
+**Follow-up.** The user's pre-existing save still showed Steel Chests. `checkResearchVisibility` (`researchThunks.js`) now hides a visible, not-yet-researched entry again when one of its `{ researched }` conditions isn't met (`missingPrerequisite`). Other conditions, such as the ore cap, stay one-way, because they are moments rather than prerequisites. New test: an old save with Steel Chests showing and no Iron Chests hides it. Research tests 34/34; lint clean.
+
 ### 2026-12-30: Top-bar Power and Pollution numbers no longer shift the bar
 **Intent and outcome.** The user reported that the Power and Pollution buttons' changing numbers made them, and the buttons beside them, shift wildly. The cause: the top bar is centred, so any change in width moved everything. Each number now sits in a `.top-bar-number` span (`PowerScreen.jsx`, `PollutionScreen.jsx`) with `tabular-nums`. **Follow-ups:**
 - A two-column layout (name left, number right, "/min" dimmed) was tried. The user rewound it, asked for it back, and then found it looked awful.

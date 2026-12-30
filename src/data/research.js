@@ -119,7 +119,7 @@ export const RESEARCH_DEFS = {
     storage3: { cost: { Steel: 128 }, title: 'Steel Chests',
                desc: 'Store vastly more ores and ingredients both at source and in your inventory.',
                effects: [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000 and 1,000 -> 10,000
-               visibleWhen: [{ oreAtStorageCap: true }] },   // any ore in the inventory at its cap
+               visibleWhen: [{ researched: 'storage2' }, { oreAtStorageCap: true }] },   // Iron Chests done, and any ore in the inventory at its cap
     redScience: { cost: { "Copper Plate": 20, "Brick": 20 }, title: 'Red Science', desc: 'The first of a beautiful colourful bottle of magic science juice.',
             effects: [{ unlock: 'Red Science' }],
             visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
