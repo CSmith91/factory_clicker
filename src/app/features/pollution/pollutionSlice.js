@@ -20,7 +20,8 @@ import { createSlice } from '@reduxjs/toolkit';
 const pollutionSlice = createSlice({
     name: 'pollution',
     initialState: { pool: 0, made: 0, absorbed: 0, evolution: 0, evolutionFrom: { time: 0, pollution: 0, nests: 0 },
-        lastAttack: null, attacks: 0 },
+        lastAttack: null, attacks: 0,
+        armed: false },   // the player has owned a weapon: attacks can begin (2026-12-30)
     reducers: {
         addPollution: (state, { payload: amount }) => {
             state.pool += amount;
@@ -36,6 +37,9 @@ const pollutionSlice = createSlice({
         spendPollution: (state, { payload: amount }) => {
             state.pool = Math.max(0, state.pool - amount);
         },
+        // Once only: the first Pistol was crafted, so attacks can begin. Saved, so losing
+        // the Pistol on death doesn't stop them.
+        markArmed: (state) => { state.armed = true; },
         recordAttack: (state, { payload }) => {
             state.lastAttack = payload;
             state.attacks += 1;
@@ -48,5 +52,5 @@ const pollutionSlice = createSlice({
     },
 });
 
-export const { addPollution, absorbPollution, raiseEvolution, spendPollution, recordAttack } = pollutionSlice.actions;
+export const { addPollution, absorbPollution, raiseEvolution, spendPollution, recordAttack, markArmed } = pollutionSlice.actions;
 export default pollutionSlice.reducer;

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { guideStep, showSpotlight } from '../app/features/guide/guideSteps';
-import { hideGuide, dismissSpotlight } from '../app/features/guide/guideSlice';
+import { hideGuide, dismissSpotlight, finishCombatGuide } from '../app/features/guide/guideSlice';
 import { InstantResearch } from './Research';
 
 // The beginner's guide (D39): a "Next step" card under the top bar until Gears is
@@ -17,9 +17,9 @@ export const GuideCard = () => {
     return (
         <section className="guide-card lit-at-night" aria-label="Next step">
             <div className="guide-text">
-                <p className="panel-label">Next step</p>
+                <p className="panel-label">{step.combat ? 'Under attack' : 'Next step'}</p>
                 <p role="status">{step.text}</p>
-                <button className="link-button" onClick={() => dispatch(hideGuide())}>Hide guide</button>
+                <button className="link-button" onClick={() => dispatch(step.combat ? finishCombatGuide() : hideGuide())}>Hide guide</button>
             </div>
             {step.goal && <InstantResearch researchKey={step.goal} />}
         </section>

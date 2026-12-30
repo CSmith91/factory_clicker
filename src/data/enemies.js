@@ -83,12 +83,24 @@ export const SWARM_LINGER_SECONDS = 60;
 // exist (later).
 export const GHOST_BADGE_SECONDS = 600;
 
+// Pollution must reach the nests before
+// biters gather (user's design, 2026-12-30):
+// the pool has to pass this much, and only
+// the pollution above it buys biters (4 each).
+export const ATTACK_REACH_POLLUTION = 300;
+
 // Most biters in one wave (user's rule, D44)
 export const MAX_WAVE_BITERS = 50;
 
-// Biggest wave for this many sites cleared:
-// 1 -> 1, 3 -> 9, 5 -> 25, 8+ -> 50.
-// A wave sets off only when the pool can buy
-// a full one, and costs 4 pollution per biter.
-export const maxWaveSize = (sitesCleared) =>
-  Math.min(MAX_WAVE_BITERS, sitesCleared ** 2);
+// Biters per evolution (user's design,
+// 2026-12-30): a wave is 1 + evolution x this,
+// rounded down, at most MAX_WAVE_BITERS.
+export const WAVE_BITERS_PER_EVOLUTION = 100;
+
+// 0 -> 1, 0.01 -> 2, 0.05 -> 6, 0.1 -> 11,
+// 0.49+ -> 50. A wave sets off only when the
+// pollution past ATTACK_REACH_POLLUTION can buy
+// a full one, at 4 pollution per biter.
+export const waveSize = (evolution) =>
+  Math.min(MAX_WAVE_BITERS,
+    1 + Math.floor(evolution * WAVE_BITERS_PER_EVOLUTION));

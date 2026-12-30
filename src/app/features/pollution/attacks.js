@@ -2,31 +2,39 @@
 // ATTACK WAVES: tick step 5b, after pollution (Phase 11 stage 11.4, D40/D44)
 //
 // A wave sets off when ALL of these hold:
-//   - the tutorial is over (the Gears research, craft1);
+//   - the player has owned a weapon (the first Pistol crafted; user's choice, 2026-12-30,
+//     so the first wave never finds them unarmed). Before that it was the Gears research;
 //   - at least ATTACK_COOLDOWN_SECONDS of game time since the last wave;
-//   - the pool can buy a FULL wave: maxWaveSize(sites cleared) small biters at
-//     pollutionToJoin (4) each, e.g. 3 sites cleared → 9 biters → 36 pollution;
+//   - the pollution has reached the nests: the pool is past ATTACK_REACH_POLLUTION (300),
+//     and what is above it can buy a FULL wave of waveSize(evolution) small biters at
+//     pollutionToJoin (4) each, e.g. evolution 0.01 → 2 biters → a pool of 308
+//     (user's design, 2026-12-30; it replaced "sites cleared squared");
 //   - something is polluting (a wave needs a target).
-// The wave takes 4 pollution per biter; the rest of the pool stays.
+// The wave takes 4 pollution per biter from the pool; the rest stays.
 // Target: a site or patch that is polluting now, picked at random in proportion to
 // its pollution per minute (the biggest polluter is hit most often, not always).
 // No warning. Since 11.6b the wave stays on as a swarm that attacks (swarms/swarms.js).
 // =====================================================================
 
-import { spendPollution, recordAttack } from './pollutionSlice';
+import { spendPollution, recordAttack, markArmed } from './pollutionSlice';
+import { itemCount } from '../../inventory';
+import { itemsForSlot } from '../player/playerThunks';
 import { pollutionSources } from './pollutionThunks';
 import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks } from '../../engine/constants';
-import { ENEMY_DEFS, ATTACK_COOLDOWN_SECONDS, maxWaveSize } from '../../../data/enemies';
+import { ENEMY_DEFS, ATTACK_COOLDOWN_SECONDS, ATTACK_REACH_POLLUTION, waveSize } from '../../../data/enemies';
 import { addSwarm } from '../swarms/swarmsSlice';
 
 export const WAVE_ENEMY = 'Small Biter';
 const COST_PER_BITER = ENEMY_DEFS[WAVE_ENEMY].pollutionToJoin;
 
-export const sitesCleared = (state) => state.sites.list.filter(site => site.status !== 'blocked').length;
-export const nextWaveSize = (state) => maxWaveSize(sitesCleared(state));
+export const nextWaveSize = (state) => waveSize(state.pollution.evolution);
 export const waveCost = (biters) => biters * COST_PER_BITER;
-export const attacksStarted = (state) => Boolean(state.unlockables.craft1?.unlocked);
+// The pool a wave of this size needs: the reach to the nests, then 4 per biter
+export const poolForWave = (biters) => ATTACK_REACH_POLLUTION + waveCost(biters);
+export const attacksStarted = (state) => Boolean(state.pollution.armed);
+// Owns a weapon (equipped ones count: `count` is everything owned)
+export const ownsWeapon = (state) => itemsForSlot('weapon').some(name => itemCount(state, name) > 0);
 
 // Game ticks until another wave may set off (0 = ready).
 export const cooldownTicksLeft = (state) => {
@@ -59,9 +67,13 @@ export const pickTarget = (targets, roll) => {
 
 export const checkAttack = () => (dispatch, getState) => {
     const state = getState();
-    if (!attacksStarted(state) || cooldownTicksLeft(state) > 0) return;
+    if (!attacksStarted(state)) {
+        if (ownsWeapon(state)) dispatch(markArmed());   // waves can come from the next tick
+        return;
+    }
+    if (cooldownTicksLeft(state) > 0) return;
     const biters = nextWaveSize(state);
-    if (biters < 1 || state.pollution.pool < waveCost(biters)) return;
+    if (state.pollution.pool < poolForWave(biters)) return;
     const targets = attackTargets(state);
     if (targets.length === 0) return;
     const target = pickTarget(targets, Math.random());

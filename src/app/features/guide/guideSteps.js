@@ -20,6 +20,7 @@ import { itemCount } from '../../inventory';
 import { defOf, fuelToBurn } from '../machines/common';
 import { canAfford } from '../research/researchThunks';
 import { recipeInput } from '../sites/sitesThunks';
+import { itemsForSlot } from '../player/playerThunks';
 
 const FURNACE = 'Stone Furnace';
 const LAST_RESEARCH = 'craft1';   // Gears: "The tutorial is ending"
@@ -179,8 +180,66 @@ const smeltStep = (state, key) => {
     return { id: 'wait', text: `Site ${site.id} is smelting. Your ${product} will appear in the box at the bottom of the site.`, targets: [] };
 };
 
+// ---------------------------------------------------------------------
+// THE COMBAT LESSON (2026-12-30, user's design): the first attack, which can only come
+// once the player owns a Pistol (attacks.js). It runs while a swarm is attacking and stops
+// for good once that swarm is gone, or with its own "Hide guide". It shows even if the
+// beginner's guide was hidden: it is a new lesson. Same rule as above: the first missing
+// thing is the step.
+// ---------------------------------------------------------------------
+const MAGAZINE = 'Firearm Magazine';
+const costText = (item) => Object.entries(INGREDIENT_DEFS[item].cost).map(([name, n]) => `${n} ${name}`).join(', ');
+const queued = (state, item) => state.craftQueue.jobs.some(job => job.product === item);
+
+export const combatStep = (state) => {
+    const swarm = state.swarms?.list?.[0];
+    if (!swarm || state.guide.combatDone) return null;
+    const { weapon, ammo } = state.player;
+    if (!weapon) {
+        const idle = itemsForSlot('weapon').find(name => (state.ingredients[name]?.idleCount || 0) > 0);
+        if (idle) {
+            return {
+                id: 'equip-weapon',
+                text: `Biters are attacking ${swarm.where}! Equip your ${idle}: click + beside it under Weapon, in Weapons, Tools & Repairs.`,
+                targets: [`kit:equip:${idle}`],
+            };
+        }
+        if (queued(state, 'Pistol')) return { id: 'crafting', text: 'Your Pistol is being crafted.', targets: [] };
+        return {
+            id: 'craft-weapon',
+            text: `Biters are attacking ${swarm.where}, and you have no weapon. Craft a Pistol (${costText('Pistol')}) in the Craft menu, under the Military tab.`,
+            targets: ['craft:Pistol'],
+        };
+    }
+    if (ammo.count < 1 && ammo.rounds < 1) {
+        if (itemCount(state, MAGAZINE) > 0) {
+            return {
+                id: 'load-ammo',
+                text: `Your ${weapon} needs ammo. Click + beside ${MAGAZINE} under Ammo to load it. Each magazine holds ${INGREDIENT_DEFS[MAGAZINE].magazineSize} rounds.`,
+                targets: [`kit:load:${MAGAZINE}`],
+            };
+        }
+        if (queued(state, MAGAZINE)) return { id: 'crafting', text: `Your ${MAGAZINE} is being crafted.`, targets: [] };
+        return {
+            id: 'craft-ammo',
+            text: `Your ${weapon} needs ammo. Craft a ${MAGAZINE} (${costText(MAGAZINE)}) in the Craft menu, under the Military tab.`,
+            targets: [`craft:${MAGAZINE}`],
+        };
+    }
+    if (!state.swarms.panelOpen) {
+        return { id: 'open-swarms', text: 'You are armed. Press Attack to see the swarms.', targets: ['swarm:open'] };
+    }
+    return {
+        id: 'fight-back',
+        text: `Press Fight back to shoot. Each round hits the weakest biter. Keep firing until the swarm at ${swarm.where} is gone.`,
+        targets: [`swarm:fight:${swarm.id}`],
+    };
+};
+
 // The current step, or null when the guide is hidden or finished.
 export const guideStep = (state) => {
+    const combat = combatStep(state);
+    if (combat) return { ...combat, goal: null, combat: true };
     if (state.guide.hidden || done(state, LAST_RESEARCH)) return null;
 
     let goal, step;

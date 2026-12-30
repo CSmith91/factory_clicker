@@ -5,8 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { makeStore, rootReducer } from '../../store';
 import { serialize } from '../../persistence';
-import { unlockItem } from '../research/researchSlice';
-import { addPollution } from '../pollution/pollutionSlice';
+import { addPollution, markArmed } from '../pollution/pollutionSlice';
 import { checkAttack } from '../pollution/attacks';
 import { placeMachine } from '../sites/sitesSlice';
 import { setDamaged } from '../health/healthSlice';
@@ -41,11 +40,11 @@ afterEach(() => jest.restoreAllMocks());
 
 test('an attack wave stays as a swarm of full-health biters on its target', () => {
   const store = world();
-  store.dispatch(unlockItem('craft1'));
-  store.dispatch(addPollution(100));
+  store.dispatch(markArmed());
+  store.dispatch(addPollution(400));
   store.dispatch(checkAttack());
   expect(swarm(store)).toMatchObject({ id: 1, enemy: 'Small Biter', loc: 'site:1', where: 'Site #1', target: null, lingerTicks: null });
-  expect(swarm(store).biters).toEqual(Array(9).fill(15));
+  expect(swarm(store).biters).toEqual(Array(1).fill(15));   // evolution 0: a wave of 1
 });
 
 test('a swarm hits one unit at 7 x 1.71 per second per biter (Factorio)', () => {

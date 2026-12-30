@@ -7,6 +7,7 @@ import { setPanelOpen } from '../app/features/swarms/swarmsSlice';
 import { fightBack, swarmHealth, maxSwarmHealth } from '../app/features/swarms/swarms';
 import { weaponBlocker, shotCooldownTicks } from '../app/features/sites/sitesThunks';
 import { TICK_MS } from '../app/engine/constants';
+import { useGuideMark } from './Guide';
 
 // =====================================================================
 // SWARM PANEL (stage 11.6d, D48). Under the top bar; it doesn't block play.
@@ -20,10 +21,11 @@ export const AttackButton = () => {
     const dispatch = useDispatch();
     const count = useSelector(selectCount);
     const open = useSelector(state => state.swarms.panelOpen);
+    const mark = useGuideMark();   // the combat lesson outlines it (2026-12-30)
     if (count === 0) return null;
     return (
         <button
-            className="attack-button lit-at-night"
+            className={`attack-button lit-at-night ${mark('swarm:open')}`}
             aria-expanded={open}
             aria-controls="swarm-panel"
             title={`${count} ${count === 1 ? 'swarm is' : 'swarms are'} attacking. ${open ? 'Hide' : 'Show'} the swarm panel.`}
@@ -41,10 +43,11 @@ const FightBackButton = ({ id }) => {
     const total = useSelector(state => shotCooldownTicks(state.player.weapon));
     const cooling = cooldown > 0;
     const progress = cooling ? fillFraction(total - cooldown, total) : 0;
+    const mark = useGuideMark();
     return (
         <div className="shoot-row">
             <button
-                className={`mine-button shoot-button ${blocker ? 'inert' : ''}`}
+                className={`mine-button shoot-button ${blocker ? 'inert' : ''} ${mark(`swarm:fight:${id}`)}`}
                 onClick={() => dispatch(fightBack(id))}
                 disabled={Boolean(blocker) || cooling}
                 title={blocker || 'Fight back: each round hits the weakest biter'}

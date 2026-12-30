@@ -1618,6 +1618,8 @@ button:not(:disabled):hover {
   font-weight: bold;
 }
 .ghost-badge { position: relative; cursor: default; }
+/* One badge per type lost (2026-12-30), side by side, wrapping if there are many */
+.ghost-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .ghost-badge:focus-visible { outline: 2px solid rgba(170, 150, 255, 0.9); outline-offset: 2px; }
 
 /* Its hover box (stage 11.6c follow-up): each lost machine as an icon with the number in the

@@ -6,6 +6,7 @@ import { getImage } from './Images/images';
 import { Stepper } from './MachineControls';
 import { equip, unequip, loadAmmo, unloadAmmo, itemsForSlot } from '../app/features/player/playerThunks';
 import RoundsBar from './RoundsBar';
+import { useGuideMark } from './Guide';
 import { PLAYER_MAX_HEALTH, AMMO_SLOT_SIZE } from '../data/player';
 import { INGREDIENT_DEFS } from '../data/items';
 import './Site.css';   // the shared panel rows (panel-section, control-row, row-icon)
@@ -34,6 +35,7 @@ const EquipRow = ({ item }) => {
     const dispatch = useDispatch();
     const slot = useSelector(state => state.player[INGREDIENT_SLOT[item]]);
     const idle = useSelector(state => state.ingredients[item]?.idleCount || 0);
+    const mark = useGuideMark();   // the combat lesson outlines it (2026-12-30)
     return (
         <div className="control-row">
             <img src={getImage(item)} alt={item} title={item} className="row-icon" />
@@ -43,6 +45,7 @@ const EquipRow = ({ item }) => {
                 plusLabel={`Equip ${item}`}
                 onMinus={() => dispatch(unequip(item))}
                 onPlus={() => dispatch(equip(item))}
+                plusMark={mark(`kit:equip:${item}`)}
             >
                 {slot === item ? 1 : 0} / 1 <span className="muted">({idle} idle)</span>
             </Stepper>
@@ -53,6 +56,7 @@ const EquipRow = ({ item }) => {
 const AmmoRow = ({ item }) => {
     const ammo = useSelector(state => state.player.ammo);
     const mine = ammo.item === item;
+    const mark = useGuideMark();
     return (
         <div className="control-row">
             <img src={getImage(item)} alt={item} title={item} className="row-icon" />
@@ -62,6 +66,7 @@ const AmmoRow = ({ item }) => {
                 plusLabel={`Load ${item}`}
                 minusAction={() => unloadAmmo(item)}
                 plusAction={() => loadAmmo(item)}
+                plusMark={mark(`kit:load:${item}`)}
             >
                 {mine ? ammo.count : 0} / {AMMO_SLOT_SIZE}
             </Stepper>

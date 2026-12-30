@@ -264,7 +264,7 @@ test('the function menu lists only revealed purposes: Furnace at the start, Powe
   expect(screen.queryByText(/Power/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Assembler/)).not.toBeInTheDocument();
   act(() => { store.dispatch(unlockItem('boiler')); });
-  fireEvent.click(screen.getByText('Power'));   // one layout, so chosen straight away (8.4)
+  fireEvent.click(screen.getByText('Power', { selector: 'li' }));   // one layout, so chosen straight away (8.4); the top bar also says "Power"
   expect(screen.getByText('Site #1: Power')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Add Boiler' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Add Steam Engine' })).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { useScreenToggle } from '../hooks/useScreenToggle';
-import { attacksStarted, cooldownTicksLeft, nextWaveSize, waveCost } from '../app/features/pollution/attacks';
+import { attacksStarted, cooldownTicksLeft, nextWaveSize, poolForWave } from '../app/features/pollution/attacks';
 import { TICKS_PER_SECOND } from '../app/engine/constants';
 import { shortNumber } from '../app/format';
 import { pollutionSources, absorbingPerMinute, absorptionPerMinute, forestRows, forestHealth, evolutionShares } from '../app/features/pollution/pollutionThunks';
@@ -38,10 +38,9 @@ const PollutionScreen = () => {
     const lastAttack = useSelector(state => state.pollution.lastAttack);
     const biters = (n) => `${n} small ${n === 1 ? 'biter' : 'biters'}`;
     let nextWave;
-    if (!started) nextWave = 'Attacks can begin once the Gears research is done.';
-    else if (wave < 1) nextWave = 'No wave can form until a site is cleared.';
+    if (!started) nextWave = 'Attacks can begin once you have crafted your first Pistol.';
     else if (cooldown > 0) nextWave = `The next wave can't come for ${cooldown} s.`;
-    else nextWave = `A wave of ${biters(wave)} comes when the pool reaches ${waveCost(wave)}.`;
+    else nextWave = `A wave of ${biters(wave)} comes when the pool reaches ${poolForWave(wave)}: the pollution has to reach the nests first.`;
     const rate = sources.reduce((total, s) => total + s.perMinute, 0);
 
     return (
