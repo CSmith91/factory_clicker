@@ -918,17 +918,19 @@ button:not(:disabled):hover {
   font-weight: 600;
 }
 
-/* Top-bar numbers (2026-12-30): the bar is centred, so a number gaining or losing a digit
-   used to change its width and slide every button beside it. Each number now sits in a
-   fixed-width slot with same-width digits (tabular-nums), so the buttons stay put.
-   Widths fit "100%" and "9,999.9 /min"; a bigger number still shows, it just widens. */
+/* Top-bar readings (2026-12-30, user's choice: short numbers). The bar is centred, so a
+   button that changed width used to slide everything beside it. The numbers are shortened
+   to at most 4 characters (shortNumber in app/format.js: 6, 12.5, 125, 1.2k), and each
+   sits in a centred slot that fits its widest form, with same-width digits. So the
+   buttons never change width, and short numbers leave no big gap. */
 .top-bar-number {
   display: inline-block;
   font-variant-numeric: tabular-nums;
-  text-align: left;
+  text-align: center;
 }
-.power-number     { min-width: 4.5ch; }
-.pollution-number { min-width: 12ch; }
+.power-number     { min-width: 4.8ch; }
+.pollution-number { min-width: 8.8ch; }
+
 .power-open.gauge-ok    { box-shadow: inset 0 -3px 0 var(--working); }
 .power-open.gauge-near  { box-shadow: inset 0 -3px 0 var(--accent); }
 .power-open.gauge-short { box-shadow: inset 0 -3px 0 var(--problem); color: var(--problem); }

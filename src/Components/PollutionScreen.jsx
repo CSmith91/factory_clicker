@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { useScreenToggle } from '../hooks/useScreenToggle';
 import { attacksStarted, cooldownTicksLeft, nextWaveSize, waveCost } from '../app/features/pollution/attacks';
 import { TICKS_PER_SECOND } from '../app/engine/constants';
+import { shortNumber } from '../app/format';
 import { pollutionSources, absorbingPerMinute, absorptionPerMinute, forestRows, forestHealth, evolutionShares } from '../app/features/pollution/pollutionThunks';
 
 // Pollution (stage 11.1, D41): a top-bar button, always shown, with the rate made per minute.
@@ -52,7 +53,7 @@ const PollutionScreen = () => {
                 title="Pollution (O)"
                 onClick={() => setOpen(true)}
             >
-                Pollution <span className="top-bar-number pollution-number">{perMinute(rate)}</span>
+                Pollution <span className="top-bar-number pollution-number">{shortNumber(rate)}/min</span>
             </button>
 
             {open && (

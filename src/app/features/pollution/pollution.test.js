@@ -105,7 +105,7 @@ test('the Pollution screen shows the rate, the pool and each polluter', () => {
   const store = makeStore(withSite({ purpose: 'furnace', machineType: 'Stone Furnace', machines: 3, cycle: CYCLE }));
   store.dispatch(addPollution(7.25));
   render(<Provider store={store}><PollutionScreen /></Provider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Pollution 6 /min' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Pollution 6/min' }));
   expect(screen.getByLabelText('Pool')).toHaveTextContent('7.3');
   expect(screen.getByRole('row', { name: 'Site #1 Stone Furnace 3 6 /min' })).toBeInTheDocument();
   fireEvent.keyDown(window, { key: 'Escape' });
