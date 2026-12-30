@@ -13,6 +13,7 @@
 // =====================================================================
 
 import { addAlert } from '../notifications/notificationsSlice';
+import { EXPANSION_RESEARCH, EXPANSION_UNLOCKED_ALERT } from '../expansion/expansionThunks';
 import { unlockItem, setVisibility } from './researchSlice';
 import { unlock as unlockOre } from '../ores/oresSlice';
 import { unlock as unlockIngredient } from '../ingredients/ingredientsSlice';
@@ -106,7 +107,7 @@ export const conditionMet = (state, condition) =>
 
 // Pack researches (D32/D33) have no visibleWhen: they appear once a Lab site exists
 // and everything in `requires` is researched.
-const visibilityOf = (def) => (def.units
+export const visibilityOf = (def) => (def.units
     ? [{ labSitePlaced: true }, ...(def.requires || []).map(key => ({ researched: key }))]
     : def.visibleWhen);
 
@@ -150,6 +151,7 @@ export const applyResearch = (key) => (dispatch, getState) => {
     changeAll(dispatch, def.cost, -1);
     dispatch(unlockItem(key));
     for (const effect of def.effects || []) applyEffect(dispatch, effect);
+    if (key === EXPANSION_RESEARCH) dispatch(addAlert(EXPANSION_UNLOCKED_ALERT));
     return true;
 };
 

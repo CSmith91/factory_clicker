@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useScreenToggle } from '../hooks/useScreenToggle';
 import { getImage } from './Images/images';
@@ -6,6 +6,7 @@ import { expansionUnlocked, nextRowCost, findRow, RADAR } from '../app/features/
 import { itemCount } from '../app/inventory';
 import { siteRow, selectRowsFound } from '../app/selectors';
 import { SITES_PER_ROW } from '../data/sites';
+import { markExpansionSeen } from '../app/features/guide/guideSlice';
 
 // The Expansion screen (stage 8.9, Q8.16). It opens from the top bar, or with E, once Radar is
 // researched. Spend Radars to find the next row of sites; they arrive covered in trees.
@@ -22,6 +23,9 @@ const ExpansionScreen = () => {
         for (const site of state.sites.list) (byRow[siteRow(site.id)] ??= []).push(site.status);
         return Object.entries(byRow).map(([row, statuses]) => `${row}:${statuses.join(',')}`);
     }, (a, b) => a.join('|') === b.join('|'));
+    // New with Radar (2026-12-30): outlined, like a guide step, until it is first opened
+    const seen = useSelector(state => state.guide.expansionSeen);
+    useEffect(() => { if (open && !seen) dispatch(markExpansionSeen()); }, [open, seen, dispatch]);
 
     if (!unlocked) return null;   // appears with the Radar research
 
@@ -31,7 +35,7 @@ const ExpansionScreen = () => {
         <>
             <button
                 ref={openButton}
-                className="research-open"
+                className={`research-open ${seen ? '' : 'guide-target'}`}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 title="Expansion (E)"

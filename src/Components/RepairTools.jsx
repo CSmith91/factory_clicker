@@ -105,7 +105,7 @@ const PlayerKit = () => {
             </div>
             {repairHealth > 0 && (
                 <div className="panel-section">
-                    <p className="tool-label">Repair Pack in use: {repairHealth} / {PACK_HEALTH} health</p>
+                    <p className="tool-label">Repair Pack in use: {Math.ceil(repairHealth)} / {PACK_HEALTH} health</p>
                     <div className="condition-bar condition-good" aria-hidden="true">
                         <div style={{ width: `${(repairHealth / PACK_HEALTH) * 100}%` }} />
                     </div>

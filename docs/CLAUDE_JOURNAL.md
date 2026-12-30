@@ -249,6 +249,17 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-30: Repair Pack in use shown as a whole number
+**Intent and outcome.** The user asked for 0 decimal places on a partly used Repair Pack. `RepairTools.jsx` now shows `Math.ceil(repairHealth)`, rounding up like player health, so a pack with a sliver left never reads "0 / 600". Display only; the stored value is unchanged. Lint clean.
+
+### 2026-12-30: Research hints for an empty screen; the Expansion screen introduced
+**Intent.** The user found that after Advanced Research the Research screen can be empty: lab research appears only once a site is set to Lab (`labSitePlaced`). They asked for a prompt, and asked how Expansion is unlocked: the Radar research, which appears when every site is in use (`allSitesActive`), opens it with no explanation. The user's choices from pop-ups: a hint for the next research; an alert plus an outline.
+
+**Outcome.**
+- **Hint:** new `research/researchHints.js`. `researchHint` describes the first unmet condition of the hidden research with the fewest unmet conditions, using the same conditions that reveal research (`visibilityOf` is now exported). It skips any it can't describe yet (an ore not found, Labs not unlocked, a hidden prerequisite). `Research.jsx` shows "Next: ..." under "Nothing to research right now." After Advanced Research: "Labs do research now. Set a site to Lab, place a Lab and load Red Science into it." (or the "every site is in use" variant).
+- **Expansion:** `applyResearch` alerts `EXPANSION_UNLOCKED_ALERT` when Radar is researched. The Expansion button has the guide's amber outline until it is first opened (`guide.expansionSeen`, saved; old saves with Radar see the outline once).
+- Tests: `researchHints.test.js` (new, 5 tests). Research and expansion tests 47/47; lint clean. No data changes.
+
 ### 2026-12-30: Attack overhaul, combat lesson, ghost badges per type (D52)
 **Intent.** The user asked for three things: one ghost badge per destroyed type; a combat tutorial for the first attack; and a new attack trigger, since 9 biters came with copper barely researched, with swarm size tied to evolution.
 

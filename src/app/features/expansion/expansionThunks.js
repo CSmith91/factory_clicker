@@ -16,7 +16,10 @@ import { SITES_PER_ROW, radarsToFindRow } from '../../../data/sites';
 
 export const RADAR = 'Radar';
 
-export const expansionUnlocked = (state) => Boolean(state.unlockables.radar?.unlocked);
+export const EXPANSION_RESEARCH = 'radar';
+export const expansionUnlocked = (state) => Boolean(state.unlockables[EXPANSION_RESEARCH]?.unlocked);
+// Said when Radar is researched (2026-12-30): the Expansion button used to appear unexplained
+export const EXPANSION_UNLOCKED_ALERT = 'Expansion unlocked: craft Radars and spend them on the Expansion screen (E) to find a new row of sites.';
 
 // Radars the next row costs.
 export const nextRowCost = (state) => radarsToFindRow(selectRowsFound(state));

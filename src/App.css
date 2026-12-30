@@ -984,6 +984,16 @@ button:not(:disabled):hover {
 .section-sectors { flex: 1.6 1 0; min-width: 0; }
 .section-inventory { flex: 1.4 1 0; min-width: 0; }
 
+/* The empty Research screen's hint (2026-12-30): what would reveal the next research */
+.research-hint {
+  margin: 8px 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background-color: var(--overlay);
+  text-align: left;
+}
+
 .research-open {
   font-weight: 600;
   position: relative;   /* anchors the attention ring */

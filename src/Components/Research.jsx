@@ -2,6 +2,7 @@ import React from "react";
 import { useSelector, useDispatch } from 'react-redux';
 import { selectResearch } from '../app/selectors';
 import { applyResearch, canAfford } from '../app/features/research/researchThunks';
+import { researchHint } from '../app/features/research/researchHints';
 import { startResearch, unitsLeftToStart } from '../app/features/labs/labsThunks';
 import { getImage, getResearchImage } from './Images/images';
 
@@ -83,7 +84,16 @@ const Research = () => {
     const research = useSelector(selectResearch);
     const labs = useSelector(state => state.labResearch);
     const available = Object.entries(research).filter(([_, r]) => r.isVisible && !r.unlocked);
-    if (available.length === 0) return <p className="muted">Nothing to research right now.</p>;
+    // An empty screen says what would reveal the next research (2026-12-30)
+    const hint = useSelector(state => (available.length === 0 ? researchHint(state) : null));
+    if (available.length === 0) {
+        return (
+            <>
+                <p className="muted">Nothing to research right now.</p>
+                {hint && <p className="research-hint" aria-label="Research hint"><b>Next:</b> {hint}</p>}
+            </>
+        );
+    }
 
     const costText = (cost) => Object.entries(cost).map(([item, quantity]) => `${quantity} ${item}`).join(', ');
 

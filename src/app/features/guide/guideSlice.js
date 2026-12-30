@@ -12,11 +12,13 @@ const guideSlice = createSlice({
         hidden: false,          // "Hide guide" was clicked
         spotlightSeen: false,   // the opening "clear trees" spotlight was dismissed
         combatDone: false,      // the combat lesson is over: the first swarm is gone, or it was hidden
+        expansionSeen: false,   // the Expansion screen has been opened (its button is outlined until then)
     },
     reducers: {
         hideGuide: (state) => { state.hidden = true; },
         dismissSpotlight: (state) => { state.spotlightSeen = true; },
         finishCombatGuide: (state) => { state.combatDone = true; },
+        markExpansionSeen: (state) => { state.expansionSeen = true; },
     },
     // The combat lesson (2026-12-30) ends with the first attack: once a swarm is gone,
     // beaten or with nothing left to attack, it doesn't come back.
@@ -25,5 +27,5 @@ const guideSlice = createSlice({
     },
 });
 
-export const { hideGuide, dismissSpotlight, finishCombatGuide } = guideSlice.actions;
+export const { hideGuide, dismissSpotlight, finishCombatGuide, markExpansionSeen } = guideSlice.actions;
 export default guideSlice.reducer;
