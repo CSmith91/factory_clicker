@@ -917,6 +917,18 @@ button:not(:disabled):hover {
   min-width: 80px;
   font-weight: 600;
 }
+
+/* Top-bar numbers (2026-12-30): the bar is centred, so a number gaining or losing a digit
+   used to change its width and slide every button beside it. Each number now sits in a
+   fixed-width slot with same-width digits (tabular-nums), so the buttons stay put.
+   Widths fit "100%" and "9,999.9 /min"; a bigger number still shows, it just widens. */
+.top-bar-number {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.power-number     { min-width: 4.5ch; }
+.pollution-number { min-width: 12ch; }
 .power-open.gauge-ok    { box-shadow: inset 0 -3px 0 var(--working); }
 .power-open.gauge-near  { box-shadow: inset 0 -3px 0 var(--accent); }
 .power-open.gauge-short { box-shadow: inset 0 -3px 0 var(--problem); color: var(--problem); }

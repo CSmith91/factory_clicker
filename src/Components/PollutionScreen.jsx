@@ -52,7 +52,7 @@ const PollutionScreen = () => {
                 title="Pollution (O)"
                 onClick={() => setOpen(true)}
             >
-                Pollution {perMinute(rate)}
+                Pollution <span className="top-bar-number pollution-number">{perMinute(rate)}</span>
             </button>
 
             {open && (

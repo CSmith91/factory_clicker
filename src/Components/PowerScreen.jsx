@@ -49,7 +49,7 @@ const PowerScreen = () => {
                 title={`${GAUGE_TITLES[level]} (P)`}
                 onClick={() => setOpen(true)}
             >
-                Power {load === null ? '—' : percent(load)}
+                Power <span className="top-bar-number power-number">{load === null ? '—' : percent(load)}</span>
             </button>
 
             {open && (

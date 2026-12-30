@@ -248,6 +248,9 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-30: Top-bar Power and Pollution numbers no longer shift the bar
+**Intent and outcome.** The user reported that the Power and Pollution buttons' changing numbers made them, and the buttons beside them, shift wildly. The cause: the top bar is centred, so any change in width moved everything. Each number now sits in a `.top-bar-number` span (`PowerScreen.jsx`, `PollutionScreen.jsx`) with `tabular-nums` and a fixed minimum width: 4.5ch for Power ("100%") and 12ch for Pollution ("9,999.9 /min"). Larger numbers still show; they only widen the button. No data or game changes.
+
 ### 2026-12-28: Pollution screen pinned to the top
 **Intent and outcome.** The user asked for the Pollution screen to stop jumping up and down when machines start or stop polluting for a tick or two. The cause: `.screen-backdrop` centres the box vertically, so each row added to or removed from "Polluting now" moved the top edge (and the close button) by half a row. A new modifier class `.screen-backdrop.screen-top` (`App.css`) anchors the box at 7.5vh from the top, so only the bottom edge moves. Only the Pollution screen uses it; the other screens are unchanged. No data or game changes.
 
