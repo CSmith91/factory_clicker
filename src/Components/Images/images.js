@@ -74,6 +74,7 @@ import turretsImg from './turrets.png';
 import steelAxe from './steel-axe.png';
 // enemies
 import biterNest from './biter_nest.png';
+import smallBiter from './small_biter.png';
 
 
 const images = {
@@ -147,6 +148,7 @@ const images = {
 
     // Enemies
     'Biter Nest': biterNest,
+    'Small Biter': smallBiter,
 };
   
   // Use this instead of images[name]: it falls back to the placeholder when an item has no sprite yet.
