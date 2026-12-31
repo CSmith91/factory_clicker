@@ -43,6 +43,7 @@ const OLD_VISIBILITY = {             // pre-redux/snippets.js
   storage3:   [{ researched: 'storage2' }, { oreAtStorageCap: true }],   // 2026-12-30 (D25): Iron Chests done too
   metalwork1: { siteCleared: 3 },          // stage 11.5 (D46)
   bulkManualAdd1: { countAtLeast: ['Firearm Magazine', 1] },   // stage 11.5+ (D47)
+  bulkManualAdd2: { researched: 'automation1' },                // D53
 };
 const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   furnace1:   [{ unlock: 'Stone Furnace' }, { reveal: 'hammer1' }],
@@ -76,6 +77,7 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   storage3:   [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000, 1,000 -> 10,000
   metalwork1: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armor' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],   // 11.5 (D46)
   bulkManualAdd1: [{ bulkAdd: 5 }],   // 11.5+ (D47)
+  bulkManualAdd2: [{ bulkAdd: 10 }],  // D53
 };
 
 test('research.js matches the old game exactly (visibility and effects)', () => {

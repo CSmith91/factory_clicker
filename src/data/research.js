@@ -123,6 +123,10 @@ export const RESEARCH_DEFS = {
     redScience: { cost: { "Copper Plate": 20, "Brick": 20 }, title: 'Red Science', desc: 'The first of a beautiful colourful bottle of magic science juice.',
             effects: [{ unlock: 'Red Science' }],
             visibleWhen: [{ patchSizeAtMost: ['Copper Ore', 339965] }] },
+    bulkManualAdd2: { cost: { "Long Inserter": 20 }, title: 'Bulk Handling 2',
+        desc: 'Why move five when you can move ten? Adds 10 to the bulk amounts in Settings.',
+        effects: [{ bulkAdd: 10 }],     // D53: the Settings dropdown offers 5 or 10
+        visibleWhen: [{ researched: 'automation1' }] },   // D53: once Automation is researched
     labs: { cost: { "Red Science": 1 }, title: 'Advanced Research', desc: 'End of Stage 1. Opens the door to ALL automation.',
                effects: [{ unlock: 'Lab' }] },   // unlocks labs as an ingredient (machine) and also the site
    // conventional Factorio research tree below

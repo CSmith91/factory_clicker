@@ -32,6 +32,21 @@ export const ENEMY_DEFS = {
     range: 0.5,
     resistances: {},
   },
+  "Small Spitter": {
+    health: 10,
+    regeneration: 0.6,     // health per second
+    speed: 40,           // km/h
+    pollutionToJoin: 4,    // pool cost per biter
+    damage: 12,             // acid, per hit on contact
+    damageType: 'acid',
+    attacksPerSecond: 0.6,
+    range: 13,
+    // area of effect size: 1
+    // acid puddle: {
+    // lifetime 32 seconds, 7.2 dmg / second
+    //}
+    resistances: {},
+  }
 };
 
 // Enemy nests (Factorio stats, D51). They
@@ -68,7 +83,7 @@ export const nestsForRow = (row) =>
 // Shortest time between two attack waves
 // (user's rule, D40). Game seconds: paused
 // or hidden time doesn't count.
-export const ATTACK_COOLDOWN_SECONDS = 180;
+export const ATTACK_COOLDOWN_SECONDS = 60;
 
 // How long a swarm stays on a site or patch
 // it has wiped out before it moves on

@@ -103,6 +103,20 @@ describe('Bulk Handling research (D47)', () => {
     expect(store.getState().ingredients.Inserter.count).toBe(0);
     expect(selectBulkAmounts(store.getState())).toEqual([5]);
   });
+
+  test('Bulk Handling 2 (D53): appears once Automation is researched, costs 20 Long Inserters, adds the amount 10', () => {
+    const store = makeSite1Store();
+    store.dispatch(unlockItem('bulkManualAdd1'));
+    store.dispatch(checkResearchVisibility());
+    expect(store.getState().unlockables.bulkManualAdd2.isVisible).toBe(false);
+    store.dispatch(unlockItem('automation1'));
+    store.dispatch(checkResearchVisibility());
+    expect(store.getState().unlockables.bulkManualAdd2.isVisible).toBe(true);
+    give(store, { 'Long Inserter': 20 });
+    expect(store.dispatch(applyResearch('bulkManualAdd2'))).toBe(true);
+    expect(store.getState().ingredients['Long Inserter'].count).toBe(0);
+    expect(selectBulkAmounts(store.getState())).toEqual([5, 10]);
+  });
 });
 
 describe('the bulk buttons on screen (D47)', () => {
@@ -136,6 +150,19 @@ describe('the bulk buttons on screen (D47)', () => {
     fireEvent.click(within(panel).getByRole('button', { name: /Bulk buttons: shown/ }));
     expect(screen.queryByRole('button', { name: 'Add Stone Furnace (5 at once)' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Stone Furnace' })).toBeInTheDocument();   // the single + stays
+  });
+
+  test('with Bulk Handling 2, Settings offers 5 or 10, and 10 changes the buttons (D53)', () => {
+    const store = furnaceStore({ owned: 12 });
+    store.dispatch(unlockItem('bulkManualAdd1'));
+    store.dispatch(unlockItem('bulkManualAdd2'));
+    startWith(store);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const amount = within(screen.getByRole('dialog', { name: 'Settings' })).getByRole('combobox', { name: 'Bulk amount' });
+    expect(within(amount).getAllByRole('option').map(o => o.textContent)).toEqual(['5', '10']);
+    fireEvent.change(amount, { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Stone Furnace (10 at once)' }));
+    expect(site1(store).machines).toBe(10);
   });
 
   test('Settings has no bulk section before the research', () => {
