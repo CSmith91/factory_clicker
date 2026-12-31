@@ -30,6 +30,7 @@ import RoundsBar from './RoundsBar';
 import DamageNote from './DamageNote';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import GhostBadge from './GhostBadge';
+import Defences from './Defences';
 import { nestAt, NEST_BLOCKS, NEST } from '../app/features/nests/nests';
 import { startRaid, raidBlocker } from '../app/features/raid/raid';
 
@@ -346,6 +347,7 @@ const FurnaceSite = ({ site }) => {
             )}
 
             <Inserters loc={siteKey(site.id)} />
+            <Defences loc={siteKey(site.id)} />
             <PowerConnection loc={siteKey(site.id)} />
             <BeltConnection loc={siteKey(site.id)} />
 
@@ -422,6 +424,7 @@ const AssemblerSite = ({ site }) => {
 
             {/* Inserters fill each ingredient slot in turn (stage 10.4, Q10.5, Q10.7) */}
             <Inserters loc={siteKey(site.id)} />
+            <Defences loc={siteKey(site.id)} />
             <PowerConnection loc={siteKey(site.id)} />
             <BeltConnection loc={siteKey(site.id)} />
 
@@ -487,6 +490,7 @@ const LabSite = ({ site }) => {
             </div>
 
             <Inserters loc={siteKey(site.id)} />
+            <Defences loc={siteKey(site.id)} />
             <PowerConnection loc={siteKey(site.id)} />
 
             {site.machines > 0 && (
@@ -584,6 +588,7 @@ const PowerSite = ({ site }) => {
             )}
 
             <Inserters loc={siteKey(site.id)} />
+            <Defences loc={siteKey(site.id)} />
 
             {/* The Steam Engine sits below everything that feeds the boiler (fuel, water, inserters). */}
             <div className="machineOnSite" title={engines > 0 && steamUsed === 0 ? 'No steam being used' : undefined}>

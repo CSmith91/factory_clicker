@@ -159,7 +159,7 @@ export const RESEARCH_DEFS = {
         desc: 'Protect your base from uninvited guests.',
         units: 10, unitCost: { "Red Science": 1}, unitTime: 10,
         requires: [],
-        effects: [] },   // Factorio: Stone Wall
+        effects: [{ unlock: 'Stone Wall' }] },   // Factorio: Stone Wall
     greenScience: { title: 'Green Science',
         desc: 'The green flavour science juice will give you more logistics.',
         units: 75, unitCost: { "Red Science": 1}, unitTime: 5,
@@ -169,7 +169,7 @@ export const RESEARCH_DEFS = {
         desc: 'Automated killing. Now we\'re talking.',
         units: 10, unitCost: { "Red Science": 1}, unitTime: 10,
         requires: [],
-        effects: [] },   // Factorio: Gun Turret
+        effects: [{ unlock: 'Gun Turret' }] },   // Factorio: Gun Turret
     electronics: { title: 'Electronics',
         desc: 'You get nothing unlocking this, other than it\'s potential.',
         units: 30, unitCost: { "Red Science": 1}, unitTime: 15,

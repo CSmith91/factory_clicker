@@ -22,6 +22,8 @@ export const ingredientsSlice = createSlice({
         "Firearm Magazine":       { count: 0, unlocked: testMode },
         "Pistol":                 { count: 0, unlocked: testMode, idleCount: 0 },
         "Light Armor":            { count: 0, unlocked: testMode, idleCount: 0 },
+        "Gun Turret":             { count: 0, unlocked: testMode, idleCount: 0 },
+        "Stone Wall":             { count: 0, unlocked: testMode, idleCount: 0 },
         "Repair Pack":            { count: 0, unlocked: testMode },
         "Boiler":                 { count: 0, unlocked: testMode, idleCount: 0 },
         "Steam Engine":           { count: 0, unlocked: testMode, idleCount: 0 },

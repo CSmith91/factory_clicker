@@ -282,6 +282,10 @@ export const repurposeSite = (siteId) => (dispatch, getState) => {
         dispatch(addAlert('Remove every machine, inserter and lane from this site first.'));
         return;
     }
+    if (getState().defences?.byLoc[`site:${siteId}`]) {   // D53: defences stay with an active site
+        dispatch(addAlert('Take the walls and turrets off this site first.'));
+        return;
+    }
     if (Object.values(site.output).some(n => n > 0)) {
         dispatch(addAlert('Bank this site\'s output before repurposing it.'));
         return;

@@ -46,6 +46,10 @@ export const getStorageLimit = (storage, itemName) => {
         // Pistol and Light Armor (D47): at most `max` owned, idle or equipped
         return ingredient.max;
     }
+    if (ingredient?.isDefence && ingredient?.range) {
+        // Gun Turrets (D53): capped like machines. Stone Walls fall through to Ingredients.
+        return storage["Machines"];
+    }
     if (ingredient?.isMachine && !ingredient?.isInserter) {
         return storage["Machines"];
     }

@@ -250,6 +250,28 @@ Still open, each asked at its stage:
 
 ## 7. Session log *(newest first)*
 
+### 2026-12-31: D53 step 2, turrets and walls you can place
+**Intent.** Step 2 of D53: Gun Turrets and Stone Walls exist, are unlocked by their researches, and can be placed in a Defences section. No combat effect yet.
+
+**Outcome.** Seven D25 proposals were applied, one at a time:
+1. Gun Turret in `items.js`. **Changed by the user:** group `m9`, placed after Light Armor. Factorio recipe, 400 health, range 18, fireRate 10, `isDefence`.
+2. Stone Wall. **Changed by the user:** group `m8`, with the user's resistances (acid 0/80, explosion 10/30, fire 0/100, impact 45/60, laser 0/70, physical 3/20). 5 Brick, 350 health.
+3–4. `turrets` and `walls` research effects unlock them (accepted).
+5–6. `ingredientsSlice` entries with idle pools (accepted).
+7. `enemies.js` wall rules `WALL_LAYER_FIRST 100`, `WALL_LAYER_STEP 10`, `WALL_RANGE_FIRST 12`, `PARTIAL_WALL_DELAY_SECONDS 0.5` (accepted).
+
+Code:
+- New `features/defences/` (saved slice `defences.byLoc`; pure `walls.js` with `wallLayers`, `partialDelaySeconds`, `rangeNeeded`, `wallSummary`; thunks `addDefence`/`removeDefence`, bulk-ready, with ghosts and destroy mode).
+- `Components/Defences.jsx` on the four active site tiles and every patch card, shown once either research is done.
+- Turrets are capped by `storage.Machines` (`getStorageLimit`); walls by `Ingredients`.
+- `hasIdlePool` includes defences. The Military tab gains `m8`/`m9`. `placedUnits` includes defences.
+- Swarms inside never pick walls (`WALL` excluded in `unitsAt` and `nextLocation`). `destroyUnit` handles defences.
+- `repurposeSite` refuses while defences are placed.
+
+Tests: `defences.test.js` (new, 16); the `health.test.js` golden table gains the two. Full suite 498/498 (one golden-table failure, then fixed); lint clean. Screenshot: site 1 with 140 walls ("1 complete layer · 40 / 110 towards layer 2 (+0.18 s delay) · enemies need range over 12") and 2 turrets.
+
+**Sprites (D29):** "Gun Turret" and "Stone Wall" show the placeholder. The `stone-walls.png` and `turrets.png` already there are the research icons.
+
 ### 2026-12-31: D53 step 1, Bulk +10
 **Intent and outcome.** The first of five steps (see D53). Two D25 proposals were **accepted** and applied:
 - `research.js`: `bulkManualAdd2` after `redScience` (cost 20 Long Inserters, `effects [{ bulkAdd: 10 }]`, `visibleWhen [{ researched: 'automation1' }]`, title "Bulk Handling 2");

@@ -22,6 +22,8 @@ import { removeMachineFromSite, removeEngineFromSite, weaponBlocker, shotCooldow
 import { removeInserter } from '../inserters/insertersThunks';
 import { removeDrill } from '../drills/drillsThunks';
 import { removePump } from '../pumps/pumpsThunks';
+import { removeDefence } from '../defences/defencesThunks';
+import { placedDefence } from '../defences/defencesSlice';
 import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { ENEMY_DEFS, SWARM_LINGER_SECONDS, GHOST_BADGE_SECONDS } from '../../../data/enemies';
@@ -40,10 +42,15 @@ export const damagePerTick = (swarm) => {
     return swarm.biters.length * def.damage * def.attacksPerSecond / TICKS_PER_SECOND;
 };
 
+// Stone Walls stand outside a place: swarms inside never pick them (D53). Breaking through
+// them comes with the approach phases (D53 step 4).
+export const WALL = 'Stone Wall';
+
 // The targetable units at one location: [{ type, count }]
 const unitsAt = (placed, loc) => Object.entries(placed)
     .filter(([key]) => key.startsWith(`${loc}|`))
-    .map(([key, count]) => ({ type: key.slice(loc.length + 1), count }));
+    .map(([key, count]) => ({ type: key.slice(loc.length + 1), count }))
+    .filter(u => u.type !== WALL);
 
 // Pick one unit at random. roll in [0, 1). A damaged unit starts from its tracked health.
 export const pickUnit = (state, loc, placed, roll) => {
@@ -115,6 +122,7 @@ export const destroyUnit = (loc, type) => (dispatch, getState) => {
     const state = getState();
     const [kind, name] = loc.split(':');
     const opts = { destroy: true };
+    if (placedDefence(state, loc, type) > 0) return dispatch(removeDefence(loc, type, opts));   // D53
     if (state.inserters[loc]?.[type]?.count > 0) return dispatch(removeInserter(loc, type, opts));
     if (kind === 'site') {
         const siteId = Number(name);
@@ -132,7 +140,7 @@ export const nextLocation = (state, rollTarget, rollAny) => {
         const t = pickTarget(polluters, rollTarget);
         return { loc: t.loc, where: t.where };
     }
-    const locs = [...new Set(Object.keys(placedUnits(state)).map(key => key.split('|')[0]))];
+    const locs = [...new Set(Object.keys(placedUnits(state)).filter(key => !key.endsWith(`|${WALL}`)).map(key => key.split('|')[0]))];
     if (locs.length === 0) return null;
     const loc = locs[Math.min(locs.length - 1, Math.floor(rollAny * locs.length))];
     return { loc, where: whereOf(loc) };

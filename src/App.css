@@ -1752,3 +1752,6 @@ button:not(:disabled):hover {
   font-weight: bold;
   font-size: 13px;
 }
+
+/* Defences (D53): the walls' layer line sits under the Stone Wall row */
+.wall-summary { margin: 0 0 6px; font-size: 12px; text-align: left; }

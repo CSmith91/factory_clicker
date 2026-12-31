@@ -119,3 +119,17 @@ export const WAVE_BITERS_PER_EVOLUTION = 100;
 export const waveSize = (evolution) =>
   Math.min(MAX_WAVE_BITERS,
     1 + Math.floor(evolution * WAVE_BITERS_PER_EVOLUTION));
+
+// Stone Wall layers (user's design, D53).
+// Layer n holds FIRST + STEP x (n - 1):
+// 100, 110, 120... filled inside out.
+export const WALL_LAYER_FIRST = 100;
+export const WALL_LAYER_STEP = 10;
+
+// Range over this (+1 per extra complete
+// layer) hits the base past 1 layer.
+export const WALL_RANGE_FIRST = 12;
+
+// A partial outer layer delays the
+// approach by its share of this.
+export const PARTIAL_WALL_DELAY_SECONDS = 0.5;

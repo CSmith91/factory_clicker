@@ -8,6 +8,7 @@ import BeltConnection from './BeltConnection';
 import { getImage } from './Images/images';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import GhostBadge from './GhostBadge';
+import Defences from './Defences';
 import { useUiPref } from '../hooks/useUiPref';
 import { useGuideMark } from './Guide';
 
@@ -128,6 +129,7 @@ const PatchCard = ({ ore }) => {
             {oreData.canDrill && <PowerConnection loc={`patch:${ore}`} />}
             {oreData.canBus && <BeltConnection loc={`patch:${ore}`} />}
             {isFluid && <PatchPumps fluid={ore} />}
+            <Defences loc={`patch:${ore}`} />
         </div>
     );
 };

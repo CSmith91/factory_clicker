@@ -32,11 +32,12 @@ const furnaces = (n) => {
   return store;
 };
 
-test("Factorio's max health on every targetable machine (D25, all 15 accepted); lanes have none", () => {
+test("Factorio's max health on every targetable machine (D25, all 15 accepted) and the defences (D53); lanes have none", () => {
   expect(Object.fromEntries(Object.keys(INGREDIENT_DEFS).filter(isTargetable).map(n => [n, maxHealthOf(n)]))).toEqual({
     'Burner Inserter': 100, 'Inserter': 150, 'Long Inserter': 160, 'Fast Inserter': 150, 'Stack Inserter': 160,
     'Boiler': 200, 'Steam Engine': 400, 'Burner Drill': 150, 'Electric Drill': 300, 'Offshore Pump': 150,
     'Stone Furnace': 200, 'Steel Furnace': 300, 'Electric Furnace': 350, 'Assembling Machine 1': 300, 'Lab': 150,
+    'Gun Turret': 400, 'Stone Wall': 350,
   });
   for (const lane of ['Belt Lane', 'Pipe Lane', 'Pole Lane']) expect(isTargetable(lane)).toBe(false);
   // every machine is targetable

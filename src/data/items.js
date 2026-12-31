@@ -77,6 +77,9 @@ export const INGREDIENT_DEFS = {
     "Pistol":                 { group: 'm1', cost: { "Copper Plate": 5, "Iron Plate": 5 },                                                  isCraftable: true,  craftTime: 5, isEquipment: true, slot: 'weapon', max: 1, fireRate: 4 },
     "Light Armor":            { group: 'm4', cost: { "Iron Plate": 40 },                                                                     isCraftable: true,  craftTime: 3, isEquipment: true, slot: 'armor', max: 1,
                               resistances: { physical: { flat: 3, percent: 20 }, acid: { flat: 0, percent: 20 }, explosion: { flat: 2, percent: 20 }, fire: { flat: 0, percent: 10 } } },
+    "Gun Turret":             { group: 'm9', cost: { "Gear": 10, "Copper Plate": 10, "Iron Plate": 20 },                                   isCraftable: true,  craftTime: 8, isDefence: true, maxHealth: 400, range: 18, fireRate: 10 },   // D53: range in tiles, rounds per second (Factorio)
+    "Stone Wall":             { group: 'm8', cost: { "Brick": 5 },                                                                           isCraftable: true,  craftTime: 0.5, isDefence: true, maxHealth: 350,   // D53
+                              resistances: { acid: { flat: 0, percent: 80 }, explosion: { flat: 10, percent: 30 }, fire: { flat: 0, percent: 100 }, impact: { flat: 45, percent: 60 }, laser: { flat: 0, percent: 70 }, physical: { flat: 3, percent: 20 } } },
     "Repair Pack":            { group: 'p1', cost: { "Electronic Circuit": 2, "Gear": 2 },                                                   isCraftable: true,  craftTime: 0.5, repairHealth: 600, repairPerClick: 50 },
     // Lanes
     "Belt Lane":         { group: 'l2', cost: { "Transport Belt": 50 },         isCraftable: true, craftTime: 10, isBelt: true, max: 4, beltOf: "Transport Belt" },

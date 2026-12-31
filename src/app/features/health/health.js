@@ -2,7 +2,8 @@
 // HEALTH HELPERS (stage 11.6a, D48)
 //
 // Targetable entities: every machine with maxHealth in items.js (furnaces, drills, inserters,
-// assemblers, labs, boilers, steam engines, offshore pumps). Pole, Pipe and Belt Lanes have none.
+// assemblers, labs, boilers, steam engines, offshore pumps), and the defences (Gun Turrets and
+// Stone Walls, D53). Pole, Pipe and Belt Lanes have none.
 //
 // "Healthy ones come off first" needs no special code: the damaged list stays as it is when a
 // unit is removed, as long as enough units are left to hold it. Only when fewer units remain
@@ -37,6 +38,10 @@ export const placedUnits = (state) => {
     }
     for (const [fluid, groups] of Object.entries(state.pumps || {})) {
         for (const [type, n] of Object.entries(groups)) add(`patch:${fluid}`, type, n || 0);
+    }
+    for (const [loc, d] of Object.entries(state.defences?.byLoc || {})) {   // D53
+        add(loc, 'Gun Turret', d.turrets || 0);
+        add(loc, 'Stone Wall', d.walls || 0);
     }
     return out;
 };
