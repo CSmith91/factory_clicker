@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getImage } from './Images/images';
 import RoundsBar from './RoundsBar';
 import { fillFraction } from './progress';
-import { setPanelOpen } from '../app/features/swarms/swarmsSlice';
+import { setPanelOpen, hasStarted, phaseOf, AT_WALLS, CLOSING } from '../app/features/swarms/swarmsSlice';
 import { fightBack, swarmHealth, maxSwarmHealth } from '../app/features/swarms/swarms';
 import { weaponBlocker, shotCooldownTicks } from '../app/features/sites/sitesThunks';
 import { TICK_MS } from '../app/engine/constants';
@@ -13,9 +13,13 @@ import { useGuideMark } from './Guide';
 // SWARM PANEL (stage 11.6d, D48). Under the top bar; it doesn't block play.
 // It opens by itself on each new wave; the red Attack button (lit at night, shown while any
 // swarm lives) hides or shows it. Each swarm: its enemies, total health, and Fight Back.
+// D53 step 4: it lists only swarms that have started attacking (approaching ones are badges
+// on their place), each with where it is: closing in, at the walls, or inside.
 // =====================================================================
 
-const selectCount = (state) => state.swarms.list.length;
+const selectCount = (state) => state.swarms.list.filter(hasStarted).length;
+const sameIds = (a, b) => a.length === b.length && a.every((s, i) => s === b[i]);
+const PHASE_TEXT = { [CLOSING]: 'Closing in', [AT_WALLS]: 'At the walls' };
 
 export const AttackButton = () => {
     const dispatch = useDispatch();
@@ -76,7 +80,7 @@ const SwarmRow = ({ swarm }) => {
                     aria-valuemin={0} aria-valuemax={max} aria-valuenow={health}>
                     <div style={{ width: `${max > 0 ? (health / max) * 100 : 0}%` }} />
                 </div>
-                <span className="muted">Health {health} / {max}</span>
+                <span className="muted">Health {health} / {max} · {PHASE_TEXT[phaseOf(swarm)] || 'Inside'}</span>
             </div>
             <FightBackButton id={swarm.id} />
         </li>
@@ -84,7 +88,7 @@ const SwarmRow = ({ swarm }) => {
 };
 
 const SwarmPanel = () => {
-    const swarms = useSelector(state => state.swarms.list);
+    const swarms = useSelector(state => state.swarms.list.filter(hasStarted), sameIds);
     const open = useSelector(state => state.swarms.panelOpen);
     if (!open || swarms.length === 0) return null;
     return (

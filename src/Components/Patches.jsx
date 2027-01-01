@@ -9,6 +9,7 @@ import { getImage } from './Images/images';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import GhostBadge from './GhostBadge';
 import Defences from './Defences';
+import { PatchInserters } from './Inserters';
 import { useUiPref } from '../hooks/useUiPref';
 import { useGuideMark } from './Guide';
 
@@ -129,6 +130,7 @@ const PatchCard = ({ ore }) => {
             {oreData.canDrill && <PowerConnection loc={`patch:${ore}`} />}
             {oreData.canBus && <BeltConnection loc={`patch:${ore}`} />}
             {isFluid && <PatchPumps fluid={ore} />}
+            <PatchInserters ore={ore} />
             <Defences loc={`patch:${ore}`} />
         </div>
     );

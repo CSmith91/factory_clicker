@@ -13,7 +13,8 @@ import { unlock } from '../ingredients/ingredientsSlice';
 import { unlockItem } from '../research/researchSlice';
 import { chooseMachineType, chooseRecipe, addMachineToSite } from '../sites/sitesThunks';
 import { addInserter, inserterGroup, swingWork } from '../inserters/insertersThunks';
-import { siteKey } from '../inserters/locations';
+import { siteKey, patchNeedsInserters } from '../inserters/locations';
+import { addDrill } from '../drills/drillsThunks';
 import {
   addDefence, removeDefence, loadTurretAmmo, unloadTurretAmmo, turretAmmoLimit,
 } from './defencesThunks';
@@ -130,6 +131,29 @@ describe('inserters load turret ammo first', () => {
       .toMatchObject({ target: 'ammo', item: MAG });
     store.dispatch(simulateTicks(swingWork('Burner Inserter')));
     expect(ammoAt(store, PATCH).count).toBe(1);
+  });
+});
+
+describe('the Inserters rows on a patch show only when it has something to feed (user\'s rule)', () => {
+  test('electric drills only: hidden; burner drills or turrets: shown', () => {
+    const store = makeStore();
+    expect(patchNeedsInserters(store.getState(), 'Stone')).toBe(false);
+    changeInventory(store.dispatch, 'Electric Drill', 1);
+    store.dispatch(addDrill('Stone', 'Electric Drill'));
+    expect(patchNeedsInserters(store.getState(), 'Stone')).toBe(false);
+
+    changeInventory(store.dispatch, 'Burner Drill', 1);
+    store.dispatch(addDrill('Stone', 'Burner Drill'));
+    expect(patchNeedsInserters(store.getState(), 'Stone')).toBe(true);
+  });
+
+  test('a water patch shows them once a Gun Turret goes on; placed inserters keep them showing', () => {
+    const store = withTurrets(1, 0, 'patch:Water');
+    expect(patchNeedsInserters(store.getState(), 'Water')).toBe(true);
+    changeInventory(store.dispatch, 'Burner Inserter', 1);
+    store.dispatch(addInserter('patch:Water', 'Burner Inserter'));
+    store.dispatch(removeDefence('patch:Water', TURRET));
+    expect(patchNeedsInserters(store.getState(), 'Water')).toBe(true);   // so it can be taken off
   });
 });
 

@@ -78,6 +78,15 @@ const machineTarget = (state, loc) => {
     };
 };
 
+// Whether a patch's Inserters rows show (user's rule, 2027-01-01): only while there is
+// something to feed, i.e. burner drills (fuel) or Gun Turrets (ammo), so a patch with only
+// electric drills hides them, and a water or oil patch shows them once turrets go on.
+// Inserters already placed keep the rows showing, so they can always be taken off.
+export const patchNeedsInserters = (state, ore) =>
+    (state.drills[ore]?.[FED_DRILL]?.machines || 0) > 0
+    || turretAmmoLimit(state, patchKey(ore)) > 0
+    || Object.values(state.inserters[patchKey(ore)] || {}).some(g => g.count > 0);
+
 // Put `amount` of `item` into the location's input, fuel, (lab sites) packs, (assembler sites)
 // slots, or (D53) turret ammo, in whole magazines.
 export const deliver = (dispatch, loc, target, item, amount) => {

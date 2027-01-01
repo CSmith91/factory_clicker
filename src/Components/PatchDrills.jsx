@@ -1,12 +1,10 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
-import Inserters from './Inserters';
 import {
     DRILL_TYPES, drillGroup, drillCap, totalDrills, drillStatus, isBurnerDrill,
     addDrill, removeDrill, loadDrill,
 } from '../app/features/drills/drillsThunks';
-import { patchKey } from '../app/features/inserters/locations';
 import { FUELS, showAmount, loadedFuel, slotTakenAlert } from '../app/features/machines/common';
 import { BUFFER_PER_MACHINE } from '../data/sites';
 import DamageNote from './DamageNote';
@@ -14,7 +12,8 @@ import { Stepper, SlotRow } from './MachineControls';
 
 const sameList = (a, b) => a.join() === b.join();
 
-// Drills on one ore patch (Phase 7a) and the inserters that feed them.
+// Drills on one ore patch (Phase 7a). The inserters that feed them are a separate section
+// (PatchInserters, Patches.jsx), shown only when the patch has something to feed.
 const PatchDrills = ({ ore }) => {
     const unlocked = useSelector(state => DRILL_TYPES.filter(t => state.ingredients[t]?.unlocked), sameList);
     const cap = useSelector(state => drillCap(state, ore));
@@ -25,7 +24,6 @@ const PatchDrills = ({ ore }) => {
         <div className="panel-section">
             <p className="panel-label">Drills: {total} / {cap} <span className="muted">(1 per 1,000 ore left)</span></p>
             {unlocked.map(type => <DrillRow key={type} ore={ore} type={type} />)}
-            <Inserters loc={patchKey(ore)} />
         </div>
     );
 };

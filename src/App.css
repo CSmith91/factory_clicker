@@ -1603,6 +1603,8 @@ button:not(:disabled):hover {
   font-weight: bold;
 }
 .swarm-badge img { width: 18px; height: 18px; }
+/* D53 step 4: on its way, before its first damage. Amber for a warning, not red for an attack. */
+.swarm-badge.approaching { background: #7a4f00; }
 @keyframes under-attack-flash {
   0%, 100% { box-shadow: 0 0 0 2px rgba(220, 30, 30, 0.9), 0 4px 8px var(--shadow); }
   50% { box-shadow: 0 0 0 2px rgba(220, 30, 30, 0.15), 0 4px 8px var(--shadow); }

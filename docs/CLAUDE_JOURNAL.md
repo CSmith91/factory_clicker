@@ -13,10 +13,10 @@
 | **Last updated** | 2027-01-01 |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **505/505 pass** (2027-01-01). Save version **4**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **518/518 pass** (2027-01-01). Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | D53 step 3 (turret ammo, inserters load it first) and turrets above walls. Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits D53 step 3. Then **step 4**: approach phases, turrets firing, walls breached, turrets attacked first, the "Swarm approaching" badge. Then step 5 (Small Spitters). D1: Claude never touches `main` or deploys unless asked. |
+| **Uncommitted work** | D53 step 4 (approach phases, turret combat, walls) and patch inserters only when needed. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits D53 step 4. Then **step 5**: Small Spitters in waves (`WAVE_MIX` proposal; a mixed wave is a biter swarm plus a spitter swarm). D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -249,6 +249,33 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-01: Patch inserters only when needed; D53 step 4, the approach and turret combat
+**Intent.**
+- The user's rule for patches: show the Inserters rows only when the patch has something to feed (burner drills, or Gun Turrets), so a water or oil patch shows them once turrets go on, and an electric-drill patch hides them. Step 3 was committed.
+- Step 4 (plan): the four phases, turrets firing, walls breached, turrets attacked first, the "Swarm approaching" badge, and the alert when damage starts.
+
+> **Why this is good practice:** the approach is a small *state machine*: each swarm is in exactly one phase, and each tick only that phase's rule runs. A bug then belongs to one phase and can be tested on its own, by starting a swarm in that phase. The alternative, a pile of if-statements about where a swarm might be, is where games grow unreachable or stuck states.
+
+**D25 proposal (accepted):** `enemies.js` `APPROACH_SECONDS = 10`.
+
+**Outcome.**
+- Patches: `patchNeedsInserters(state, ore)` (`locations.js`) is true with burner drills, turrets, or inserters already placed (so they can always be taken off). `PatchInserters` (`Inserters.jsx`) has left the Drills section; it sits on the patch card before Defences.
+- Swarms (`swarmsSlice`):
+  - new fields `phase`, `approachTicks`, `closeTicks`, `wallsAhead`, `started`, and the reducer `startAttack`;
+  - `addSwarm` with `approachTicks` starts approaching; without it the swarm is inside and started, as before (tests, old saves);
+  - the panel opens on the first damage, not when a wave forms.
+- `swarms.js`:
+  - approaching counts down, then closing in takes (turret range 18 − enemy range) ÷ speed + the partial-layer delay. A Small Biter takes 30 ticks.
+  - At the walls, `layersAhead` = min(layers not yet broken, complete layers standing). With range over `rangeNeeded` it goes inside; otherwise it hits a wall (a damaged one first, wall resistances apply). One wall lost breaks the layer: it leaves a ghost and sends the alert "The biters broke through a wall layer at X".
+  - Inside, `pickUnit` picks turrets first.
+  - `beginAttack` sends "Attack! N small biters attacked X" on the first damage (a wall or a unit).
+  - Turrets fire first each tick (`fireTurrets`): turrets × 10 rounds a second, spread over ticks from the tick count, at the weakest enemy past the approach, spending the slot (`spendTurretRounds`). A swarm they wipe out sends "Your turrets killed the swarm at X".
+  - Fight Back is refused while approaching.
+  - A swarm that moves on closes in at the next place (no second approach).
+- `attacks.js`: no alert when the wave forms. The guide's combat lesson, the Attack button, the panel and the red flash count only started swarms. The badge shows "Swarm approaching" (amber, `.swarm-badge.approaching`) until then. The panel rows say "Closing in", "At the walls" or "Inside".
+- Design choice: a swarm stays one enemy type. Step 5's mixed waves will be a biter swarm plus a spitter swarm at the same place, which gives each its own speed and range with no change to the swarm shape.
+- Tests: new `approach.test.js` (11), two patch-inserter tests in `turretAmmo.test.js`, three older tests updated to the new alert rule. Full suite **518/518**; lint clean. A static preview of the two badges was checked.
 
 ### 2027-01-01: Turrets above walls; D53 step 3, turret ammo and inserters
 **Intent.**

@@ -194,12 +194,15 @@ test('the screen shows evolution with 4 decimals and each source\'s share', () =
     'The enemy has evolved to 0.0040 (0.40%). From time 75%, pollution 25%, nests destroyed 0%.');
 });
 
-test('11.4 acceptance, through the real tick: a polluting base whose player owns a Pistol gets a wave and an alert', () => {
+test('11.4 acceptance, through the real tick: a polluting base whose player owns a Pistol gets a wave; the alert waits for its first damage (D53)', () => {
   const store = realFurnace();                                   // evolution 0: waves of 1 biter (300 reach + 4)
   store.dispatch(incrementIngredientCount({ itemName: 'Pistol', amount: 1 }));   // armed: attacks can begin
   store.dispatch(addPollution(310));
   store.dispatch(simulateTicks(3));                              // tick 1 starts the cycle and arms; the wave follows
   expect(store.getState().pollution).toMatchObject({ attacks: 1, lastAttack: { biters: 1, where: 'Site #1' } });
   expect(store.getState().pollution.pool).toBeLessThan(310 - 4 + 0.01);
-  expect(store.getState().notifications.messages.map(m => m.text)).toContain('Attack! 1 small biter attacked Site #1.');
+  const texts = () => store.getState().notifications.messages.map(m => m.text);
+  expect(texts()).not.toContain('Attack! 1 small biter attacked Site #1.');   // approaching: no alert yet
+  store.dispatch(simulateTicks(20 * 10 + 40));                   // 10 s approach, ~1.5 s closing in, no walls
+  expect(texts()).toContain('Attack! 1 small biter attacked Site #1.');
 });

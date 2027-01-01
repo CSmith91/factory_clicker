@@ -192,7 +192,8 @@ const costText = (item) => Object.entries(INGREDIENT_DEFS[item].cost).map(([name
 const queued = (state, item) => state.craftQueue.jobs.some(job => job.product === item);
 
 export const combatStep = (state) => {
-    const swarm = state.swarms?.list?.[0];
+    // Only a swarm that has started attacking (D53: an approaching one is a badge only)
+    const swarm = state.swarms?.list?.find(s => s.started !== false);
     if (!swarm || state.guide.combatDone) return null;
     const { weapon, ammo } = state.player;
     if (!weapon) {

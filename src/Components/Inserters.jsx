@@ -5,6 +5,7 @@ import {
     INSERTER_TYPES, inserterGroup, inserterStatus, addInserter, removeInserter,
 } from '../app/features/inserters/insertersThunks';
 import { showAmount } from '../app/features/machines/common';
+import { patchKey, patchNeedsInserters } from '../app/features/inserters/locations';
 import { Stepper } from './MachineControls';
 import DamageNote from './DamageNote';
 
@@ -21,6 +22,12 @@ const Inserters = ({ loc }) => {
             {unlocked.map(type => <InserterRow key={type} loc={loc} type={type} />)}
         </div>
     );
+};
+
+// On a patch card: shown only while the patch has something to feed (patchNeedsInserters).
+export const PatchInserters = ({ ore }) => {
+    const needed = useSelector(state => patchNeedsInserters(state, ore));
+    return needed ? <Inserters loc={patchKey(ore)} /> : null;
 };
 
 const InserterRow = ({ loc, type }) => {

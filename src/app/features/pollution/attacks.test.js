@@ -53,7 +53,8 @@ test('the pollution must reach the nests: a full wave needs the reach plus 4 per
   store.dispatch(addPollution(19));                 // 330
   store.dispatch(checkAttack());
   expect(p(store)).toMatchObject({ attacks: 1, pool: 318, lastAttack: { biters: 3, loc: 'site:1', where: 'Site #1' } });
-  expect(alerts(store)).toContain('Attack! 3 small biters attacked Site #1.');
+  expect(alerts(store)).not.toContain('Attack! 3 small biters attacked Site #1.');   // D53: it approaches first
+  expect(store.getState().swarms.list[0]).toMatchObject({ phase: 'approaching', approachTicks: 200, started: false });
 });
 
 test('no waves until the player owns a weapon (the first Pistol), even with a big pool; then for good', () => {

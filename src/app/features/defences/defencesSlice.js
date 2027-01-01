@@ -39,6 +39,23 @@ const defencesSlice = createSlice({
             if (d.ammo.count === 0) d.ammo = { item, count: 0, rounds: magazineSize };
             d.ammo.count += amount;
         },
+        // The turrets fire `rounds` (D53 step 4): the magazine empties, then the next one opens
+        spendTurretRounds: (state, { payload: { loc, rounds, magazineSize } }) => {
+            const d = state.byLoc[loc];
+            if (!d) return;
+            let left = rounds;
+            while (left > 0 && d.ammo.count > 0) {
+                const take = Math.min(left, d.ammo.rounds);
+                d.ammo.rounds -= take;
+                left -= take;
+                if (d.ammo.rounds <= 0) {
+                    d.ammo.count -= 1;
+                    d.ammo.rounds = d.ammo.count > 0 ? magazineSize : 0;
+                }
+            }
+            if (d.ammo.count === 0) d.ammo = { ...EMPTY_DEFENCES.ammo };
+            dropIfEmpty(state, loc);
+        },
         removeTurretMagazines: (state, { payload: { loc, amount } }) => {
             const d = state.byLoc[loc];
             if (!d) return;
@@ -52,5 +69,5 @@ const defencesSlice = createSlice({
 export const defencesAt = (state, loc) => state.defences?.byLoc[loc] || EMPTY_DEFENCES;
 export const placedDefence = (state, loc, type) => defencesAt(state, loc)[DEFENCE_FIELD[type]] || 0;
 
-export const { changeDefence, addTurretMagazines, removeTurretMagazines } = defencesSlice.actions;
+export const { changeDefence, addTurretMagazines, removeTurretMagazines, spendTurretRounds } = defencesSlice.actions;
 export default defencesSlice.reducer;

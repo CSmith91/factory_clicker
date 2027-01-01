@@ -77,8 +77,8 @@ test('the panel lists each swarm; the Attack button hides and shows it', () => {
   render(<Provider store={store}><AttackButton /><SwarmPanel /></Provider>);
   expect(screen.getByText('Under attack')).toBeInTheDocument();
   expect(screen.getByText('9 Small Biters')).toBeInTheDocument();
-  expect(screen.getByText('Health 135 / 135')).toBeInTheDocument();
-  expect(screen.getByText('Health 20 / 30')).toBeInTheDocument();
+  expect(screen.getByText('Health 135 / 135 · Inside')).toBeInTheDocument();
+  expect(screen.getByText('Health 20 / 30 · Inside')).toBeInTheDocument();
   const fight = screen.getAllByRole('button', { name: 'Fight back' });
   expect(fight).toHaveLength(2);
   expect(fight[0]).toBeDisabled();

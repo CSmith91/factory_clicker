@@ -138,3 +138,8 @@ export const PARTIAL_WALL_DELAY_SECONDS = 0.5;
 // per Gun Turret placed (Factorio's
 // inserter limit for gun turrets).
 export const TURRET_AMMO_PER_TURRET = 10;
+
+// Game seconds a new swarm spends
+// approaching (badge only, no alert)
+// before it closes in (user's design, D53).
+export const APPROACH_SECONDS = 10;

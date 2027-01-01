@@ -13,16 +13,17 @@
 // The wave takes 4 pollution per biter from the pool; the rest stays.
 // Target: a site or patch that is polluting now, picked at random in proportion to
 // its pollution per minute (the biggest polluter is hit most often, not always).
-// No warning. Since 11.6b the wave stays on as a swarm that attacks (swarms/swarms.js).
+// Since 11.6b the wave stays on as a swarm that attacks (swarms/swarms.js). Since D53 step 4
+// it first approaches for APPROACH_SECONDS: the place shows "Swarm approaching", and the
+// "Attack!" alert waits until its first damage (user's rule).
 // =====================================================================
 
 import { spendPollution, recordAttack, markArmed } from './pollutionSlice';
 import { itemCount } from '../../inventory';
 import { itemsForSlot } from '../player/playerThunks';
 import { pollutionSources } from './pollutionThunks';
-import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks } from '../../engine/constants';
-import { ENEMY_DEFS, ATTACK_COOLDOWN_SECONDS, ATTACK_REACH_POLLUTION, waveSize } from '../../../data/enemies';
+import { ENEMY_DEFS, ATTACK_COOLDOWN_SECONDS, ATTACK_REACH_POLLUTION, APPROACH_SECONDS, waveSize } from '../../../data/enemies';
 import { addSwarm } from '../swarms/swarmsSlice';
 
 export const WAVE_ENEMY = 'Small Biter';
@@ -79,7 +80,9 @@ export const checkAttack = () => (dispatch, getState) => {
     const target = pickTarget(targets, Math.random());
     dispatch(spendPollution(waveCost(biters)));
     dispatch(recordAttack({ tick: state.game.tickCount, loc: target.loc, where: target.where, biters }));
-    // The wave stays as a swarm (stage 11.6b, D48): tick step 5c makes it attack
-    dispatch(addSwarm({ enemy: WAVE_ENEMY, biters: Array(biters).fill(ENEMY_DEFS[WAVE_ENEMY].health), loc: target.loc, where: target.where }));
-    dispatch(addAlert(`Attack! ${biters} small ${biters === 1 ? 'biter' : 'biters'} attacked ${target.where}.`));
+    // The wave stays as a swarm (stage 11.6b, D48): tick step 5c brings it in and makes it attack
+    dispatch(addSwarm({
+        enemy: WAVE_ENEMY, biters: Array(biters).fill(ENEMY_DEFS[WAVE_ENEMY].health),
+        loc: target.loc, where: target.where, approachTicks: secondsToTicks(APPROACH_SECONDS),
+    }));
 };
