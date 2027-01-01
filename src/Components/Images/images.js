@@ -45,6 +45,8 @@ import firearmMagazine from './firearm_magazine.png'
 import ironStick from './iron_stick.png'
 import lightArmor from './light_armor.png'
 import pistol from './pistol.png'
+import gunTurret from './gun_turret.png'
+import wall from './wall.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
@@ -125,6 +127,8 @@ const images = {
     'Iron Stick': ironStick,
     'Firearm Magazine': firearmMagazine,
     'Light Armor': lightArmor,
+    'Gun Turret': gunTurret,
+    'Stone Wall': wall,
 
     // Science Packs
     'Red Science': redSciencePack,
