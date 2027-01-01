@@ -76,7 +76,15 @@ import turretsImg from './turrets.png';
 import steelAxe from './steel-axe.png';
 // enemies
 import biterNest from './biter_nest.png';
+import spitterNest from './spitter_nest.png';
 import smallBiter from './small_biter.png';
+import mediumBiter from './medium_biter.png';
+import bigBiter from './big_biter.png';
+import behemothBiter from './behemoth_biter.png';
+import smallSpitter from './small_spitter.png';
+import mediumSpitter from './medium_spitter.png';
+import bigSpitter from './big_spitter.png';
+import behemothSpitter from './behemoth_spitter.png';
 
 
 const images = {
@@ -152,7 +160,15 @@ const images = {
 
     // Enemies
     'Biter Nest': biterNest,
+    'Spitter Nest': spitterNest,
     'Small Biter': smallBiter,
+    'Medium Biter': mediumBiter,
+    'Big Biter': bigBiter,
+    'Behemoth Biter': behemothBiter,
+    'Small Spitter': smallSpitter,
+    'Medium Spitter': mediumSpitter,
+    'Big Spitter': bigSpitter,
+    'Behemoth Spitter': behemothSpitter,
 };
   
   // Use this instead of images[name]: it falls back to the placeholder when an item has no sprite yet.

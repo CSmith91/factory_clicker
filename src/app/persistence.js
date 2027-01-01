@@ -13,7 +13,7 @@ import { syncResearchUnlocks } from './features/research/syncUnlocks';
 import { ORE_DEFS } from '../data/items';
 
 export const SAVE_KEY = 'factory-clicker-save';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
 
 // Which slices are saved. Not saved: debug and notifications (UI-only).
@@ -88,6 +88,28 @@ export const migrations = {
             };
         }
         return out;
+    },
+    // v5 (D53 step 5): a swarm holds a mix of enemy types. Its one `enemy` and `biters: [hp]`
+    // become `enemies: [{ type, hp, closeTicks }]`. Step 4's phases ('closing', 'walls',
+    // 'inside') become 'engaged', with the swarm's closing time on each enemy, and a wall it
+    // was hitting moves to wallTarget. Swarms from before step 4 are engaged and started.
+    5: (state) => {
+        if (!Array.isArray(state.swarms?.list)) return state;
+        const list = state.swarms.list.map(swarm => {
+            if (Array.isArray(swarm.enemies)) return swarm;
+            const { enemy, biters = [], closeTicks = 0, target = null, ...rest } = swarm;
+            const approaching = rest.phase === 'approaching';
+            const atWall = target?.type === 'Stone Wall';
+            return {
+                ...rest,
+                enemies: biters.map(hp => ({ type: enemy, hp, closeTicks: approaching ? 0 : closeTicks })),
+                phase: approaching ? 'approaching' : 'engaged',
+                target: atWall ? null : target,
+                wallTarget: atWall ? target : null,
+                wallsAhead: rest.wallsAhead ?? (approaching ? null : 0),
+            };
+        });
+        return { ...state, swarms: { ...state.swarms, list } };
     },
 };
 

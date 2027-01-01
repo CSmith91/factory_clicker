@@ -10,6 +10,7 @@ import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import GhostBadge from './GhostBadge';
 import Defences from './Defences';
 import { PatchInserters } from './Inserters';
+import { patchNeedsInserters } from '../app/features/inserters/locations';
 import { useUiPref } from '../hooks/useUiPref';
 import { useGuideMark } from './Guide';
 
@@ -54,6 +55,8 @@ const PatchCard = ({ ore }) => {
     const isFluid = Boolean(oreData.isFluid);
     const working = drillsWorking || pumping;
     const underAttack = useUnderAttack(`patch:${ore}`);   // swarms (11.6b)
+    // A water or oil patch with turrets gets inserters, and so a power connection (user, 2027-01-01)
+    const feedsHere = useSelector(state => patchNeedsInserters(state, ore));
 
     // The same bank slot is used expanded and collapsed: click to move the bank into the inventory.
     // A fluid patch has no bank: its slot is a gauge of spare flow per second, and can't be clicked (stage 8.3).
@@ -127,7 +130,7 @@ const PatchCard = ({ ore }) => {
                 {bankTile}
             </div>
             {oreData.canDrill && <PatchDrills ore={ore} />}
-            {oreData.canDrill && <PowerConnection loc={`patch:${ore}`} />}
+            {(oreData.canDrill || feedsHere) && <PowerConnection loc={`patch:${ore}`} />}
             {oreData.canBus && <BeltConnection loc={`patch:${ore}`} />}
             {isFluid && <PatchPumps fluid={ore} />}
             <PatchInserters ore={ore} />

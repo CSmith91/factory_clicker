@@ -1,45 +1,52 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { ENEMY_DEFS } from '../../../data/enemies';
 
 // =====================================================================
 // SWARMS (stage 11.6b, D48). Saved.
 //
 // Each attack wave becomes a swarm that stays until it is killed (Fight Back, 11.6d):
-//   list: [{ id, enemy, biters: [hp, ...], loc, where, target, lingerTicks }]
+//   list: [{ id, enemies, loc, where, target, wallTarget, lingerTicks,
+//            phase, approachTicks, wallsAhead, started }]
+//     enemies       [{ type, hp, closeTicks }], a mix of enemy types (D53 step 5, the user's
+//                   "rainbow"); closeTicks: game ticks before this one is in its attack range
 //     loc / where   where it is now ('site:1' / 'Site #1')
-//     target        null, or { type, hp }: the one unit it is attacking (its health also lives
-//                   in health.damaged, so a reload or a hover shows the same number)
+//     target        null, or { type, hp }: the one unit its enemies inside attack (its health
+//                   also lives in health.damaged, so a reload or a hover shows the same number)
+//     wallTarget    the same, for the wall its enemies at the walls attack (D53 step 4)
 //     lingerTicks   null while it has something to attack; once the location is wiped out,
 //                   the game ticks left before it moves on (SWARM_LINGER_SECONDS)
-//
-// The approach (D53 step 4): a new wave goes through four phases (swarms.js):
-//     phase         'approaching' -> 'closing' -> 'walls' -> 'inside'
-//     approachTicks game ticks left approaching (badge only: no alert, no panel, no turrets)
-//     closeTicks    game ticks left closing in through turret range (+ partial-wall delay)
-//     wallsAhead    complete wall layers still between it and the place, once at the walls
+//     phase         'approaching' (badge only: no alert, no panel, no turrets), then 'engaged'
+//     approachTicks game ticks left approaching (APPROACH_SECONDS)
+//     wallsAhead    complete wall layers still between it and the place (set as it arrives)
 //     started       it has dealt damage: the "Attack!" alert has gone and the panel opened
-// Swarms saved before step 4 have none of these: they count as inside and started.
+// Saves from before step 5 are converted by persistence migration 5.
 // =====================================================================
 
 export const APPROACHING = 'approaching';
-export const CLOSING = 'closing';
-export const AT_WALLS = 'walls';
-export const INSIDE = 'inside';
-export const phaseOf = (swarm) => swarm.phase || INSIDE;
+export const ENGAGED = 'engaged';
+export const phaseOf = (swarm) => (swarm.phase === APPROACHING ? APPROACHING : ENGAGED);
 export const hasStarted = (swarm) => swarm.started !== false;
+
+// A wave's counts by type ({ 'Small Biter': 3 }) as enemies at full health
+export const enemiesFrom = (counts) => Object.entries(counts).flatMap(([type, n]) =>
+    Array.from({ length: n }, () => ({ type, hp: ENEMY_DEFS[type].health, closeTicks: 0 })));
 
 const swarmsSlice = createSlice({
     name: 'swarms',
-    // panelOpen: the swarm panel under the top bar is showing (opens on each new wave, 11.6d)
+    // panelOpen: the swarm panel under the top bar is showing (opens on each attack, 11.6d)
     initialState: { list: [], nextId: 1, panelOpen: false },
     reducers: {
-        // A wave (attacks.js) passes approachTicks and starts approaching. Without it the swarm
-        // is already inside and attacking, as before step 4 (tests and old saves).
-        addSwarm: (state, { payload: { enemy, biters, loc, where, approachTicks } }) => {
+        // { enemies: { 'Small Biter': 3, ... } } or, for tests, { enemy, biters: [hp, ...] }.
+        // A wave (attacks.js) passes approachTicks and starts approaching. Without it the
+        // swarm is already engaged and attacking, as before step 4.
+        addSwarm: (state, { payload: { enemies, enemy, biters, loc, where, approachTicks } }) => {
             const approaching = approachTicks > 0;
             state.list.push({
-                id: state.nextId, enemy, biters, loc, where, target: null, lingerTicks: null,
-                phase: approaching ? APPROACHING : INSIDE, approachTicks: approaching ? approachTicks : 0,
-                closeTicks: 0, wallsAhead: null, started: !approaching,
+                id: state.nextId,
+                enemies: enemies ? enemiesFrom(enemies) : biters.map(hp => ({ type: enemy, hp, closeTicks: 0 })),
+                loc, where, target: null, wallTarget: null, lingerTicks: null,
+                phase: approaching ? APPROACHING : ENGAGED, approachTicks: approaching ? approachTicks : 0,
+                wallsAhead: approaching ? null : 0, started: !approaching,
             });
             state.nextId += 1;
             if (!approaching) state.panelOpen = true;
@@ -59,20 +66,11 @@ const swarmsSlice = createSlice({
             state.list = state.list.filter(s => s.id !== id);
             if (!state.list.some(hasStarted)) state.panelOpen = false;
         },
-        // Fight Back (11.6d): one shot hits the weakest biter; at 0 HP it dies.
-        hitBiter: (state, { payload: { id, damage } }) => {
-            const swarm = state.list.find(s => s.id === id);
-            if (!swarm || swarm.biters.length === 0) return;
-            let weakest = 0;
-            swarm.biters.forEach((hp, i) => { if (hp < swarm.biters[weakest]) weakest = i; });
-            swarm.biters[weakest] -= damage;
-            if (swarm.biters[weakest] <= 0) swarm.biters.splice(weakest, 1);
-        },
         setPanelOpen: (state, { payload }) => {
             state.panelOpen = payload;
         },
     },
 });
 
-export const { addSwarm, updateSwarm, removeSwarm, hitBiter, setPanelOpen, startAttack } = swarmsSlice.actions;
+export const { addSwarm, updateSwarm, removeSwarm, setPanelOpen, startAttack } = swarmsSlice.actions;
 export default swarmsSlice.reducer;

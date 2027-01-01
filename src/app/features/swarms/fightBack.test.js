@@ -30,13 +30,13 @@ test('each round hits the weakest biter for 5 (Firearm Magazine), spending a rou
   const store = world();
   attack(store, [15, 7, 15]);
   store.dispatch(fightBack(1));
-  expect(swarms(store).list[0].biters).toEqual([15, 2, 15]);
+  expect(swarms(store).list[0].enemies.map(e => e.hp)).toEqual([15, 2, 15]);
   expect(store.getState().player).toMatchObject({ shotCooldown: 5, ammo: { count: 2, rounds: 9 } });
   store.dispatch(fightBack(1));                                  // still cooling down: nothing
-  expect(swarms(store).list[0].biters).toEqual([15, 2, 15]);
+  expect(swarms(store).list[0].enemies.map(e => e.hp)).toEqual([15, 2, 15]);
   for (let i = 0; i < 5; i++) store.dispatch(advanceShotCooldown());
   store.dispatch(fightBack(1));
-  expect(swarms(store).list[0].biters).toEqual([15, 15]);        // that biter died
+  expect(swarms(store).list[0].enemies.map(e => e.hp)).toEqual([15, 15]);        // that biter died
 });
 
 test('killing the last biter ends the swarm, with one alert, and closes the panel', () => {
@@ -58,14 +58,14 @@ test('no pistol or no ammo: the same messages as Shoot Trees, for fighting back'
   attack(empty, [15]);
   empty.dispatch(fightBack(1));
   expect(alerts(empty)).toContain('No ammo. Load Firearm Magazines to fight back.');
-  expect(swarms(empty).list[0].biters).toEqual([15]);
+  expect(swarms(empty).list[0].enemies.map(e => e.hp)).toEqual([15]);
 });
 
 test('biters regenerate 0.6 HP a second (Factorio), up to full health', () => {
   const store = world();
   attack(store, [10, 14.9, 15]);
   for (let i = 0; i < 20; i++) store.dispatch(advanceSwarms());
-  const [a, b, c] = swarms(store).list[0].biters;
+  const [a, b, c] = swarms(store).list[0].enemies.map(e => e.hp);
   expect(a).toBeCloseTo(10.6);
   expect([b, c]).toEqual([15, 15]);
 });

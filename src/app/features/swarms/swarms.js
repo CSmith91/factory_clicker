@@ -2,35 +2,38 @@
 // SWARMS: tick step 5c, after the attack check (stage 11.6b, D48)
 //
 // Every tick each swarm:
-//   1. attacks its target, one unit, at (biters × 7 damage × 1.71 hits/s) per second (Factorio);
+//   1. attacks one unit where it is, its enemies' damage together (Factorio's damage and
+//      hits a second for each type, after the unit's resistances);
 //   2. picks a new target when it has none: a random placed unit at its location (each unit
-//      equally likely, so a type with more units is hit more often);
+//      equally likely, so a type with more units is hit more often), Gun Turrets first (D53);
 //   3. at 0 HP destroys it through the hand-removal thunks in destroy mode (nothing refunded,
 //      excess fuel/input lost, banks untouched), with one alert per destroyed machine;
 //   4. once nothing targetable is left, lingers SWARM_LINGER_SECONDS (anything placed there
 //      meanwhile is attacked at once), then moves on: polluters first (weighted by pollution),
 //      else any site or patch with something targetable; with nothing left anywhere it leaves.
 //
-// The approach (D53 step 4, user's design). A new wave goes through four phases:
-//   approaching  APPROACH_SECONDS: the place shows "Swarm approaching"; nothing else happens.
-//   closing      from turret range to its own attack range, at its speed, plus the delay of a
-//                partial outer wall layer; the turrets fire from here on.
-//   walls        while a complete layer stands between it and the place, and its range is not
-//                over rangeNeeded(layers), it attacks a wall; one wall lost breaks that layer.
-//   inside       (or firing over the walls, with the range) it attacks, turrets first.
+// The approach (D53 steps 4 and 5, user's design). A swarm is a mix of enemy types, and each
+// enemy moves at its own speed and attacks at its own range:
+//   approaching  APPROACH_SECONDS for the whole swarm: "Swarm approaching" on the place.
+//   closing in   each enemy: from turret range to its own attack range at its own speed, plus
+//                the delay of a partial outer wall layer. Turrets fire from here on.
+//   at the walls an enemy in range whose range is not over rangeNeeded(complete layers ahead)
+//                attacks a wall; one wall lost breaks that layer.
+//   inside       the others (past the walls, or firing over them) attack units, turrets first.
 // Its first damage (a wall or a unit) sends the "Attack!" alert and opens the panel.
 // Each tick, before the swarms move, every place's turrets fire: turrets x fireRate rounds a
 // second from the place's ammo slot, each at the weakest enemy past the approach.
 // =====================================================================
 
 import {
-    updateSwarm, removeSwarm, hitBiter, startAttack, phaseOf, hasStarted, APPROACHING, CLOSING, AT_WALLS, INSIDE,
+    updateSwarm, removeSwarm, startAttack, phaseOf, hasStarted, APPROACHING, ENGAGED,
 } from './swarmsSlice';
 import { spendRound, startShotCooldown } from '../player/playerSlice';
 import { setDamaged } from '../health/healthSlice';
 import { recordLoss, expireGhosts } from '../ghosts/ghostsSlice';
 import { placedUnits, maxHealthOf, unitKey } from '../health/health';
 import { attackTargets, pickTarget } from '../pollution/attacks';
+import { describeEnemies, ENEMY_ORDER } from '../pollution/waveMix';
 import { removeMachineFromSite, removeEngineFromSite, weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
 import { removeInserter } from '../inserters/insertersThunks';
 import { removeDrill } from '../drills/drillsThunks';
@@ -38,7 +41,7 @@ import { removePump } from '../pumps/pumpsThunks';
 import { removeDefence } from '../defences/defencesThunks';
 import { placedDefence, defencesAt, spendTurretRounds } from '../defences/defencesSlice';
 import { wallLayers, partialDelaySeconds, rangeNeeded } from '../defences/walls';
-import { afterResistance } from '../raid/raid';
+import { afterResistance } from '../combat/damage';
 import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { ENEMY_DEFS, SWARM_LINGER_SECONDS, GHOST_BADGE_SECONDS } from '../../../data/enemies';
@@ -51,38 +54,66 @@ export const whereOf = (loc) => {
 };
 
 export const swarmsAt = (state, loc) => (state.swarms?.list || []).filter(s => s.loc === loc);
-export const swarmHealth = (swarm) => swarm.biters.reduce((sum, hp) => sum + hp, 0);
-// Against a unit type: its resistances apply (Stone Walls have them, D53)
-export const damagePerTick = (swarm, type) => {
-    const def = ENEMY_DEFS[swarm.enemy];
-    const hit = afterResistance(def.damage, INGREDIENT_DEFS[type]?.resistances?.[def.damageType]);
-    return swarm.biters.length * hit * def.attacksPerSecond / TICKS_PER_SECOND;
+export const swarmHealth = (swarm) => swarm.enemies.reduce((sum, e) => sum + e.hp, 0);
+export const maxSwarmHealth = (swarm) => swarm.enemies.reduce((sum, e) => sum + ENEMY_DEFS[e.type].health, 0);
+// { 'Small Biter': 5, 'Small Spitter': 2 }, in ENEMY_DEFS order
+export const countsOf = (enemies) => {
+    const counts = {};
+    for (const e of enemies) counts[e.type] = (counts[e.type] || 0) + 1;
+    return Object.fromEntries(ENEMY_ORDER.filter(type => counts[type]).map(type => [type, counts[type]]));
 };
 
+// What these enemies do to one unit type in a tick, after its resistances (walls have them)
+const damageBy = (attackers, type) => attackers.reduce((sum, e) => {
+    const def = ENEMY_DEFS[e.type];
+    return sum + afterResistance(def.damage, INGREDIENT_DEFS[type]?.resistances?.[def.damageType]) * def.attacksPerSecond;
+}, 0) / TICKS_PER_SECOND;
+export const damagePerTick = (swarm, type) => damageBy(swarm.enemies, type);
+
+// Stone Walls stand outside a place: enemies inside never pick them (D53); they are fought
+// by the enemies at the walls instead.
+export const WALL = 'Stone Wall';
 const TURRET = 'Gun Turret';
 const KMH_TO_TILES_PER_SECOND = 1 / 3.6;   // Factorio: 1 tile = 1 m
 
 // Seconds from entering turret range to its own attack range, plus the partial-layer delay
-export const closingSeconds = (state, loc, enemy) => {
-    const { range, speed } = ENEMY_DEFS[enemy];
+export const closingSeconds = (state, loc, type) => {
+    const { range, speed } = ENEMY_DEFS[type];
     const run = Math.max(0, INGREDIENT_DEFS[TURRET].range - range) / (speed * KMH_TO_TILES_PER_SECOND);
     return run + partialDelaySeconds(placedDefence(state, loc, WALL));
 };
-const closeIn = (state, loc, enemy) =>
-    ({ phase: CLOSING, closeTicks: Math.max(1, secondsToTicks(closingSeconds(state, loc, enemy))), target: null, wallsAhead: null });
 
-const enemyName = (swarm, n = swarm.biters.length) => `${swarm.enemy.toLowerCase()}${n === 1 ? '' : 's'}`;
+// Arriving at a place (after the approach, or moving on): each enemy starts closing in,
+// and the complete wall layers standing now are the ones in its way.
+const arriveAt = (state, loc, enemies) => ({
+    enemies: enemies.map(e => ({ ...e, closeTicks: Math.max(1, secondsToTicks(closingSeconds(state, loc, e.type))) })),
+    wallsAhead: wallLayers(placedDefence(state, loc, WALL)).complete,
+    target: null,
+    wallTarget: null,
+});
 
-// Its first damage: the alert the wave used to send when it formed (user's rule, D53)
-const beginAttack = (dispatch, swarm) => {
-    if (hasStarted(swarm)) return;
-    dispatch(startAttack(swarm.id));
-    dispatch(addAlert(`Attack! ${swarm.biters.length} ${enemyName(swarm)} attacked ${swarm.where}.`));
+// Complete layers still between the swarm and the place: what it has not broken, and no more
+// than stand now (walls taken off by hand count too).
+export const layersAhead = (state, swarm) =>
+    Math.min(swarm.wallsAhead ?? 0, wallLayers(placedDefence(state, swarm.loc, WALL)).complete);
+// An enemy in range that the walls still hold back
+const heldByWalls = (type, ahead) => ahead >= 1 && ENEMY_DEFS[type].range <= rangeNeeded(ahead);
+
+// For the panel: 'Approaching', 'Closing in', 'At the walls' or 'Inside'
+export const swarmStatus = (state, swarm) => {
+    if (phaseOf(swarm) === APPROACHING) return 'Approaching';
+    const arrived = swarm.enemies.filter(e => e.closeTicks === 0);
+    if (arrived.length === 0) return 'Closing in';
+    const ahead = layersAhead(state, swarm);
+    return arrived.some(e => heldByWalls(e.type, ahead)) ? 'At the walls' : 'Inside';
 };
 
-// Stone Walls stand outside a place: swarms inside never pick them (D53); they are fought
-// in the walls phase instead.
-export const WALL = 'Stone Wall';
+// Its first damage: the alert the wave used to send when it formed (user's rule, D53)
+const beginAttack = (dispatch, swarm, enemies) => {
+    if (hasStarted(swarm)) return;
+    dispatch(startAttack(swarm.id));
+    dispatch(addAlert(`Attack! ${describeEnemies(countsOf(enemies))} attacked ${swarm.where}.`));
+};
 
 // The targetable units at one location: [{ type, count }]
 const unitsAt = (placed, loc) => Object.entries(placed)
@@ -126,18 +157,24 @@ const targetStillThere = (state, loc, target, placed) => {
     return (state.health.damaged[unitKey(loc, target.type)] || []).includes(target.hp);
 };
 
-// Biters heal ENEMY_DEFS regeneration per second (Factorio 0.6), up to their max health.
-const regenerate = (dispatch, swarm) => {
-    const { health, regeneration } = ENEMY_DEFS[swarm.enemy];
-    if (swarm.biters.every(hp => hp >= health)) return;
-    const biters = swarm.biters.map(hp => Math.min(health, hp + regeneration / TICKS_PER_SECOND));
-    dispatch(updateSwarm({ id: swarm.id, changes: { biters } }));
+// Enemies heal their ENEMY_DEFS regeneration per second (Factorio), up to their max health.
+const regenerated = (enemies) => (enemies.every(e => e.hp >= ENEMY_DEFS[e.type].health) ? enemies
+    : enemies.map(e => {
+        const { health, regeneration } = ENEMY_DEFS[e.type];
+        return e.hp >= health ? e : { ...e, hp: Math.min(health, e.hp + regeneration / TICKS_PER_SECOND) };
+    }));
+
+// The weakest enemy in a list: its index, or -1
+const weakestIndex = (enemies) => enemies.reduce((best, e, i) => (best < 0 || e.hp < enemies[best].hp ? i : best), -1);
+// One hit on an enemy, after its resistances. Returns the new list (the dead removed).
+const hitEnemy = (enemies, i, damage, damageType) => {
+    const e = enemies[i];
+    const hp = e.hp - afterResistance(damage, ENEMY_DEFS[e.type].resistances?.[damageType]);
+    return hp > 0 ? enemies.map((x, j) => (j === i ? { ...x, hp } : x)) : enemies.filter((_, j) => j !== i);
 };
 
-export const maxSwarmHealth = (swarm) => swarm.biters.length * ENEMY_DEFS[swarm.enemy].health;
-
 // Fight Back (stage 11.6d, D48): like Shoot Trees (same weapon, ammo and cooldown). One round
-// hits the weakest biter for the magazine's damage; killing the last biter ends the swarm.
+// hits the weakest enemy for the magazine's damage; killing the last one ends the swarm.
 export const fightBack = (id) => (dispatch, getState) => {
     const state = getState();
     const swarm = state.swarms.list.find(s => s.id === id);
@@ -153,13 +190,15 @@ export const fightBack = (id) => (dispatch, getState) => {
     }
     if (state.player.shotCooldown > 0) return;
     const ammo = INGREDIENT_DEFS[state.player.ammo.item] || {};
-    dispatch(hitBiter({ id, damage: ammo.damage || 0 }));
+    const enemies = hitEnemy(swarm.enemies, weakestIndex(swarm.enemies), ammo.damage || 0, ammo.damageType);
     dispatch(spendRound({ magazineSize: ammo.magazineSize || 1 }));
     dispatch(startShotCooldown(shotCooldownTicks(state.player.weapon)));
-    if (getState().swarms.list.find(s => s.id === id)?.biters.length === 0) {
-        dispatch(removeSwarm(id));
-        dispatch(addAlert(`You killed the swarm at ${swarm.where}.`));
+    if (enemies.length > 0) {
+        dispatch(updateSwarm({ id, changes: { enemies } }));
+        return;
     }
+    dispatch(removeSwarm(id));
+    dispatch(addAlert(`You killed the swarm at ${swarm.where}.`));
 };
 
 // Destroy one unit through the hand-removal code with nothing refunded.
@@ -204,9 +243,8 @@ const weakestEnemy = (targets, lists) => {
     let best = null;
     for (const swarm of targets) {
         const list = lists.get(swarm.id);
-        for (let i = 0; i < list.length; i++) {
-            if (!best || list[i] < best.hp) best = { swarm, i, hp: list[i] };
-        }
+        const i = weakestIndex(list);
+        if (i >= 0 && (!best || list[i].hp < best.hp)) best = { swarm, i, hp: list[i].hp };
     }
     return best;
 };
@@ -216,25 +254,23 @@ const fireTurrets = (loc) => (dispatch, getState) => {
     const state = getState();
     const { turrets, ammo } = defencesAt(state, loc);
     if (turrets < 1 || ammo.count < 1) return;
-    const targets = swarmsAt(state, loc).filter(s => phaseOf(s) !== APPROACHING && s.biters.length > 0);
+    const targets = swarmsAt(state, loc).filter(s => phaseOf(s) === ENGAGED && s.enemies.length > 0);
     if (targets.length === 0) return;
     const rounds = Math.min(turretRoundsThisTick(turrets, state.game.tickCount), roundsInSlot(ammo));
     if (rounds < 1) return;
     const magazine = INGREDIENT_DEFS[ammo.item];
-    const lists = new Map(targets.map(s => [s.id, [...s.biters]]));
+    const lists = new Map(targets.map(s => [s.id, s.enemies]));
     let fired = 0;
     for (; fired < rounds; fired++) {
         const best = weakestEnemy(targets, lists);
         if (!best) break;
-        const list = lists.get(best.swarm.id);
-        list[best.i] -= afterResistance(magazine.damage, ENEMY_DEFS[best.swarm.enemy].resistances?.[magazine.damageType]);
-        if (list[best.i] <= 0) list.splice(best.i, 1);
+        lists.set(best.swarm.id, hitEnemy(lists.get(best.swarm.id), best.i, magazine.damage, magazine.damageType));
     }
     dispatch(spendTurretRounds({ loc, rounds: fired, magazineSize: magazine.magazineSize }));
     for (const s of targets) {
         const list = lists.get(s.id);
         if (list.length > 0) {
-            dispatch(updateSwarm({ id: s.id, changes: { biters: list } }));
+            if (list !== s.enemies) dispatch(updateSwarm({ id: s.id, changes: { enemies: list } }));
         } else {
             dispatch(removeSwarm(s.id));
             dispatch(addAlert(`Your turrets killed the swarm at ${s.where}.`));
@@ -242,68 +278,43 @@ const fireTurrets = (loc) => (dispatch, getState) => {
     }
 };
 
-// The walls phase: hit one wall of the outermost complete layer (a damaged one first).
-// Losing it breaks the layer: one fewer stands between the swarm and the place.
-const attackWall = (dispatch, state, swarm, placed) => {
-    const key = unitKey(swarm.loc, WALL);
-    const max = maxHealthOf(WALL);
-    const kept = swarm.target?.type === WALL && targetStillThere(state, swarm.loc, swarm.target, placed);
-    const target = kept ? swarm.target : { type: WALL, hp: (state.health.damaged[key] || [])[0] ?? max };
-    beginAttack(dispatch, swarm);
-    const hp = target.hp - damagePerTick(swarm, WALL);
+// Damage one unit (a wall or a machine) by `damage`: { target } while it stands, or null once
+// it is destroyed (with its ghost badge).
+const strike = (dispatch, state, swarm, target, damage) => {
+    const key = unitKey(swarm.loc, target.type);
+    const max = maxHealthOf(target.type);
+    const hp = target.hp - damage;
     writeHealth(dispatch, state, key, target.hp, hp, max);
-    if (hp > 0) {
-        dispatch(updateSwarm({ id: swarm.id, changes: { target: { type: WALL, hp } } }));
-        return;
-    }
-    dispatch(destroyUnit(swarm.loc, WALL));
-    dispatch(recordLoss({ loc: swarm.loc, type: WALL, expiresAt: state.game.tickCount + secondsToTicks(GHOST_BADGE_SECONDS) }));
-    dispatch(updateSwarm({ id: swarm.id, changes: { target: null, wallsAhead: swarm.wallsAhead - 1 } }));
-    dispatch(addAlert(`The biters broke through a wall layer at ${swarm.where}.`));
+    if (hp > 0) return { type: target.type, hp };
+    dispatch(destroyUnit(swarm.loc, target.type));
+    // The ghost badge (11.6c): one more lost here; restarts the location's badge time
+    dispatch(recordLoss({ loc: swarm.loc, type: target.type, expiresAt: state.game.tickCount + secondsToTicks(GHOST_BADGE_SECONDS) }));
+    return null;
 };
-
-// Complete layers still between the swarm and the place: what it has not broken, and no more
-// than stand now (walls taken off by hand count too).
-export const layersAhead = (state, swarm) =>
-    Math.min(swarm.wallsAhead ?? 0, wallLayers(placedDefence(state, swarm.loc, WALL)).complete);
 
 const stepSwarm = (id) => (dispatch, getState) => {
     const state = getState();
     const swarm = state.swarms.list.find(s => s.id === id);
-    if (!swarm || swarm.biters.length === 0) return;
-    regenerate(dispatch, swarm);
-    const phase = phaseOf(swarm);
+    if (!swarm || swarm.enemies.length === 0) return;
+    let enemies = regenerated(swarm.enemies);
 
-    if (phase === APPROACHING) {
+    if (phaseOf(swarm) === APPROACHING) {
         const left = swarm.approachTicks - 1;
-        dispatch(updateSwarm({ id, changes: left > 0 ? { approachTicks: left } : { approachTicks: 0, ...closeIn(state, swarm.loc, swarm.enemy) } }));
+        dispatch(updateSwarm({ id, changes: left > 0
+            ? { enemies, approachTicks: left }
+            : { approachTicks: 0, phase: ENGAGED, ...arriveAt(state, swarm.loc, enemies) } }));
         return;
     }
-    if (phase === CLOSING) {
-        const left = swarm.closeTicks - 1;
-        const walls = wallLayers(placedDefence(state, swarm.loc, WALL)).complete;
-        dispatch(updateSwarm({ id, changes: left > 0 ? { closeTicks: left } : { closeTicks: 0, phase: AT_WALLS, wallsAhead: walls } }));
-        return;
-    }
+    enemies = enemies.map(e => (e.closeTicks > 0 ? { ...e, closeTicks: e.closeTicks - 1 } : e));
     const placed = placedUnits(state);
-    if (phase === AT_WALLS) {
-        const ahead = layersAhead(state, swarm);
-        if (ahead < 1 || ENEMY_DEFS[swarm.enemy].range > rangeNeeded(ahead)) {
-            dispatch(updateSwarm({ id, changes: { phase: INSIDE, wallsAhead: ahead, target: null } }));
-            return;
-        }
-        attackWall(dispatch, state, swarm, placed);
-        return;
-    }
-
-    let target = swarm.target && swarm.target.type !== WALL && targetStillThere(state, swarm.loc, swarm.target, placed) ? swarm.target : null;
+    let target = swarm.target && targetStillThere(state, swarm.loc, swarm.target, placed) ? swarm.target : null;
     if (!target) target = pickUnit(state, swarm.loc, placed, Math.random());
 
     if (!target) {
-        // Nothing to attack here: linger, then move on (or leave)
+        // Nothing to attack here (walls alone don't count): linger, then move on (or leave)
         const left = swarm.lingerTicks === null ? secondsToTicks(SWARM_LINGER_SECONDS) : swarm.lingerTicks - 1;
         if (left > 0) {
-            dispatch(updateSwarm({ id, changes: { target: null, lingerTicks: left } }));
+            dispatch(updateSwarm({ id, changes: { enemies, target: null, wallTarget: null, lingerTicks: left } }));
             return;
         }
         const next = nextLocation(state, Math.random(), Math.random());
@@ -313,26 +324,37 @@ const stepSwarm = (id) => (dispatch, getState) => {
             return;
         }
         // Already in the base: no second approach, but the next place's turrets and walls count
-        dispatch(updateSwarm({ id, changes: { ...next, lingerTicks: null, ...closeIn(state, next.loc, swarm.enemy) } }));
+        dispatch(updateSwarm({ id, changes: { ...next, lingerTicks: null, ...arriveAt(state, next.loc, enemies) } }));
         dispatch(addAlert(`The biters moved on from ${swarm.where} to ${next.where}.`));
         return;
     }
 
-    // Attack. The linger countdown keeps what is left while the swarm has something to hit.
-    beginAttack(dispatch, swarm);
-    const key = unitKey(swarm.loc, target.type);
-    const max = maxHealthOf(target.type);
-    const hp = target.hp - damagePerTick(swarm, target.type);
-    writeHealth(dispatch, state, key, target.hp, hp, max);
-    if (hp > 0) {
-        dispatch(updateSwarm({ id, changes: { target: { type: target.type, hp } } }));
-        return;
+    // The enemies in range: those the walls hold back hit a wall; the rest hit the target.
+    // (The linger countdown keeps what is left while the swarm has something to hit.)
+    const arrived = enemies.filter(e => e.closeTicks === 0);
+    const ahead = layersAhead(state, swarm);
+    const atWalls = arrived.filter(e => heldByWalls(e.type, ahead));
+    const inside = arrived.filter(e => !heldByWalls(e.type, ahead));
+    const changes = { enemies, target };
+    if (arrived.length > 0) beginAttack(dispatch, swarm, enemies);
+
+    if (atWalls.length > 0) {
+        const damaged = state.health.damaged[unitKey(swarm.loc, WALL)] || [];
+        const kept = swarm.wallTarget && targetStillThere(state, swarm.loc, swarm.wallTarget, placed);
+        const wall = kept ? swarm.wallTarget : { type: WALL, hp: damaged[0] ?? maxHealthOf(WALL) };
+        changes.wallTarget = strike(dispatch, state, swarm, wall, damageBy(atWalls, WALL));
+        if (!changes.wallTarget) {
+            changes.wallsAhead = swarm.wallsAhead - 1;
+            dispatch(addAlert(`The biters broke through a wall layer at ${swarm.where}.`));
+        }
     }
-    dispatch(destroyUnit(swarm.loc, target.type));
-    // The ghost badge (11.6c): one more lost here; restarts the location's badge time
-    dispatch(recordLoss({ loc: swarm.loc, type: target.type, expiresAt: state.game.tickCount + secondsToTicks(GHOST_BADGE_SECONDS) }));
-    dispatch(updateSwarm({ id, changes: { target: null } }));
-    dispatch(addAlert(`${/^[AEIOU]/.test(target.type) ? 'An' : 'A'} ${target.type} at ${swarm.where} was destroyed.`));
+    if (inside.length > 0) {
+        changes.target = strike(dispatch, state, swarm, target, damageBy(inside, target.type));
+        if (!changes.target) {
+            dispatch(addAlert(`${/^[AEIOU]/.test(target.type) ? 'An' : 'A'} ${target.type} at ${swarm.where} was destroyed.`));
+        }
+    }
+    dispatch(updateSwarm({ id, changes }));
 };
 
 export const advanceSwarms = () => (dispatch, getState) => {

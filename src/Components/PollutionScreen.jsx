@@ -1,7 +1,8 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { useScreenToggle } from '../hooks/useScreenToggle';
-import { attacksStarted, cooldownTicksLeft, nextWaveSize, poolForWave } from '../app/features/pollution/attacks';
+import { attacksStarted, cooldownTicksLeft, nextWaveSize, nextWave as selectNextWave, poolForWave } from '../app/features/pollution/attacks';
+import { describeEnemies } from '../app/features/pollution/waveMix';
 import { TICKS_PER_SECOND } from '../app/engine/constants';
 import { shortNumber } from '../app/format';
 import { pollutionSources, absorbingPerMinute, absorptionPerMinute, forestRows, forestHealth, evolutionShares } from '../app/features/pollution/pollutionThunks';
@@ -34,13 +35,16 @@ const PollutionScreen = () => {
     const pct = (n) => `${Math.round(n * 100)}%`;
     const started = useSelector(attacksStarted);
     const cooldown = useSelector(state => Math.ceil(cooldownTicksLeft(state) / TICKS_PER_SECOND));
-    const wave = useSelector(nextWaveSize);
+    const size = useSelector(nextWaveSize);
+    const wave = useSelector(selectNextWave);   // rolled ahead (D53 step 5); null for a tick while it re-rolls
     const lastAttack = useSelector(state => state.pollution.lastAttack);
-    const biters = (n) => `${n} small ${n === 1 ? 'biter' : 'biters'}`;
+    // Saves from before step 5 recorded only a number of small biters
+    const lastEnemies = lastAttack && (lastAttack.enemies || { 'Small Biter': lastAttack.biters });
     let nextWave;
     if (!started) nextWave = 'Attacks can begin once you have crafted your first Pistol.';
     else if (cooldown > 0) nextWave = `The next wave can't come for ${cooldown} s.`;
-    else nextWave = `A wave of ${biters(wave)} comes when the pool reaches ${poolForWave(wave)}: the pollution has to reach the nests first.`;
+    else if (!wave) nextWave = `The next wave will have ${size} ${size === 1 ? 'enemy' : 'enemies'}.`;
+    else nextWave = `A wave of ${describeEnemies(wave)} comes when the pool reaches ${Math.ceil(poolForWave(wave))}: the pollution has to reach the nests first.`;
     const rate = sources.reduce((total, s) => total + s.perMinute, 0);
 
     return (
@@ -91,7 +95,7 @@ const PollutionScreen = () => {
                         <h3 className="power-heading">Attacks</h3>
                         <p aria-label="Next wave">{nextWave}</p>
                         {lastAttack && (
-                            <p className="muted" aria-label="Last attack">Last attack: {biters(lastAttack.biters)} at {lastAttack.where}.</p>
+                            <p className="muted" aria-label="Last attack">Last attack: {describeEnemies(lastEnemies)} at {lastAttack.where}.</p>
                         )}
 
                         <h3 className="power-heading">Polluting now</h3>

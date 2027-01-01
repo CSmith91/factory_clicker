@@ -6,11 +6,14 @@
 //     so the first wave never finds them unarmed). Before that it was the Gears research;
 //   - at least ATTACK_COOLDOWN_SECONDS of game time since the last wave;
 //   - the pollution has reached the nests: the pool is past ATTACK_REACH_POLLUTION (300),
-//     and what is above it can buy a FULL wave of waveSize(evolution) small biters at
-//     pollutionToJoin (4) each, e.g. evolution 0.01 → 2 biters → a pool of 308
+//     and what is above it can buy the FULL next wave: waveSize(evolution) enemies, each at
+//     its own pollutionToJoin, e.g. evolution 0.01 → 2 small biters at 4 → a pool of 308
 //     (user's design, 2026-12-30; it replaced "sites cleared squared");
 //   - something is polluting (a wave needs a target).
-// The wave takes 4 pollution per biter from the pool; the rest stays.
+// The wave takes its enemies' cost from the pool; the rest stays.
+// The mix (D53 step 5, waveMix.js): the next wave is rolled ahead from Factorio's spawn
+// weights at the current evolution, kept in pollution.nextWave for the Pollution screen, and
+// re-rolled whenever evolution makes the wave bigger.
 // Target: a site or patch that is polluting now, picked at random in proportion to
 // its pollution per minute (the biggest polluter is hit most often, not always).
 // Since 11.6b the wave stays on as a swarm that attacks (swarms/swarms.js). Since D53 step 4
@@ -18,21 +21,24 @@
 // "Attack!" alert waits until its first damage (user's rule).
 // =====================================================================
 
-import { spendPollution, recordAttack, markArmed } from './pollutionSlice';
+import { spendPollution, recordAttack, markArmed, setNextWave } from './pollutionSlice';
+import { rollWave, waveCost } from './waveMix';
 import { itemCount } from '../../inventory';
 import { itemsForSlot } from '../player/playerThunks';
 import { pollutionSources } from './pollutionThunks';
 import { secondsToTicks } from '../../engine/constants';
-import { ENEMY_DEFS, ATTACK_COOLDOWN_SECONDS, ATTACK_REACH_POLLUTION, APPROACH_SECONDS, waveSize } from '../../../data/enemies';
+import { ATTACK_COOLDOWN_SECONDS, ATTACK_REACH_POLLUTION, APPROACH_SECONDS, waveSize } from '../../../data/enemies';
 import { addSwarm } from '../swarms/swarmsSlice';
 
-export const WAVE_ENEMY = 'Small Biter';
-const COST_PER_BITER = ENEMY_DEFS[WAVE_ENEMY].pollutionToJoin;
-
+export { waveCost };
 export const nextWaveSize = (state) => waveSize(state.pollution.evolution);
-export const waveCost = (biters) => biters * COST_PER_BITER;
-// The pool a wave of this size needs: the reach to the nests, then 4 per biter
-export const poolForWave = (biters) => ATTACK_REACH_POLLUTION + waveCost(biters);
+// The rolled next wave ({ 'Small Biter': 5, ... }), or null while it needs (re-)rolling
+export const nextWave = (state) => {
+    const wave = state.pollution.nextWave;
+    return wave && wave.size === nextWaveSize(state) ? wave.enemies : null;
+};
+// The pool a wave needs: the reach to the nests, then each enemy's cost
+export const poolForWave = (enemies) => ATTACK_REACH_POLLUTION + waveCost(enemies);
 export const attacksStarted = (state) => Boolean(state.pollution.armed);
 // Owns a weapon (equipped ones count: `count` is everything owned)
 export const ownsWeapon = (state) => itemsForSlot('weapon').some(name => itemCount(state, name) > 0);
@@ -72,17 +78,20 @@ export const checkAttack = () => (dispatch, getState) => {
         if (ownsWeapon(state)) dispatch(markArmed());   // waves can come from the next tick
         return;
     }
+    let enemies = nextWave(state);
+    if (!enemies) {
+        const size = nextWaveSize(state);
+        enemies = rollWave(size, state.pollution.evolution);
+        dispatch(setNextWave({ size, enemies }));
+    }
     if (cooldownTicksLeft(state) > 0) return;
-    const biters = nextWaveSize(state);
-    if (state.pollution.pool < poolForWave(biters)) return;
+    if (state.pollution.pool < poolForWave(enemies)) return;
     const targets = attackTargets(state);
     if (targets.length === 0) return;
     const target = pickTarget(targets, Math.random());
-    dispatch(spendPollution(waveCost(biters)));
-    dispatch(recordAttack({ tick: state.game.tickCount, loc: target.loc, where: target.where, biters }));
+    dispatch(spendPollution(waveCost(enemies)));
+    dispatch(recordAttack({ tick: state.game.tickCount, loc: target.loc, where: target.where, biters: nextWaveSize(state), enemies }));
     // The wave stays as a swarm (stage 11.6b, D48): tick step 5c brings it in and makes it attack
-    dispatch(addSwarm({
-        enemy: WAVE_ENEMY, biters: Array(biters).fill(ENEMY_DEFS[WAVE_ENEMY].health),
-        loc: target.loc, where: target.where, approachTicks: secondsToTicks(APPROACH_SECONDS),
-    }));
+    dispatch(addSwarm({ enemies, loc: target.loc, where: target.where, approachTicks: secondsToTicks(APPROACH_SECONDS) }));
+    dispatch(setNextWave(null));   // the next one is rolled on the next tick
 };

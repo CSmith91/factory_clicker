@@ -1,5 +1,6 @@
 // The approach (D53 step 4): approaching (badge only) -> closing in (turrets fire) -> the walls
 // -> inside (turrets attacked first). The "Attack!" alert waits for the first damage.
+// Since step 5 each enemy closes in on its own; the panel's status sums the swarm up.
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
@@ -7,7 +8,8 @@ import { makeStore, rootReducer } from '../../store';
 import { gameTick } from '../game/gameSlice';
 import { changeInventory } from '../../inventory';
 import { addSwarm, updateSwarm } from './swarmsSlice';
-import { advanceSwarms, closingSeconds, pickUnit, fightBack, turretRoundsThisTick } from './swarms';
+import { advanceSwarms, closingSeconds, pickUnit, fightBack, turretRoundsThisTick, swarmStatus } from './swarms';
+import { migrations } from '../../persistence';
 import { placedUnits } from '../health/health';
 import { addDefence, loadTurretAmmo } from '../defences/defencesThunks';
 import { defencesAt, placedDefence } from '../defences/defencesSlice';
@@ -46,10 +48,13 @@ const swarm = (store) => store.getState().swarms.list[0];
 const alerts = (store) => store.getState().notifications.messages.map(m => m.text);
 const wave = (store, biters = [15], enemy = 'Small Biter') =>
   store.dispatch(addSwarm({ enemy, biters, loc: SITE, where: 'Site #1', approachTicks: APPROACH_SECONDS * 20 }));
-// A swarm already past the approach, in the given phase
-const at = (store, changes, biters = [15], enemy = 'Small Biter') => {
+const hps = (store) => swarm(store).enemies.map(e => e.hp);
+const status = (store) => swarmStatus(store.getState(), swarm(store));
+// A swarm already past the approach: each enemy closeTicks from arriving, wallsAhead layers out
+const at = (store, { closeTicks = 0, wallsAhead = 0 }, biters = [15], enemy = 'Small Biter') => {
   store.dispatch(addSwarm({ enemy, biters, loc: SITE, where: 'Site #1' }));
-  store.dispatch(updateSwarm({ id: swarm(store).id, changes: { started: false, ...changes } }));
+  const enemies = swarm(store).enemies.map(e => ({ ...e, closeTicks }));
+  store.dispatch(updateSwarm({ id: swarm(store).id, changes: { started: false, wallsAhead, enemies } }));
 };
 
 beforeEach(() => jest.spyOn(Math, 'random').mockReturnValue(0));
@@ -64,12 +69,12 @@ test('approaching: a badge only, no alert or panel; then it closes in and the fi
   expect(store.getState().swarms.panelOpen).toBe(false);
 
   step(store, 200);
-  expect(swarm(store)).toMatchObject({ phase: 'closing', closeTicks: 30 });   // 17.5 tiles at 12 tiles/s
+  expect(swarm(store)).toMatchObject({ phase: 'engaged', enemies: [{ closeTicks: 30 }] });   // 17.5 tiles at 12 tiles/s
+  expect(status(store)).toBe('Closing in');
+  step(store, 29);
   expect(alerts(store)).toEqual([]);
-  step(store, 30);
-  expect(swarm(store).phase).toBe('walls');
-  act(() => step(store, 2));                                                 // no walls: inside, then bites
-  expect(swarm(store).phase).toBe('inside');
+  act(() => step(store, 1));                                                 // in range, no walls: it bites
+  expect(status(store)).toBe('Inside');
   expect(alerts(store)).toContain('Attack! 1 small biter attacked Site #1.');
   expect(store.getState().swarms.panelOpen).toBe(true);
   expect(screen.getByRole('status', { name: '1 small biter attacking' })).toHaveTextContent('1');
@@ -80,7 +85,7 @@ test('Fight Back waits until the approach is over', () => {
   wave(store);
   store.dispatch(fightBack(1));
   expect(alerts(store)).toContain('The biters are still on their way to Site #1.');
-  expect(swarm(store).biters).toEqual([15]);
+  expect(hps(store)).toEqual([15]);
 });
 
 test('a partial outer wall layer adds its share of 0.5 s to closing in', () => {
@@ -101,11 +106,11 @@ describe('turrets', () => {
     place(store, TURRET, 1);
     changeInventory(store.dispatch, MAG, 1);
     store.dispatch(loadTurretAmmo(SITE, MAG));
-    at(store, { phase: 'closing', closeTicks: 1000 }, [15, 10]);
+    at(store, { closeTicks: 1000 }, [15, 10]);
 
     step(store, 2);                                                          // one round, at the 10
-    expect(swarm(store).biters[0]).toBe(15);
-    expect(swarm(store).biters[1]).toBeCloseTo(5.06);                        // 10 + 0.03 regen, -5, + 0.03
+    expect(hps(store)[0]).toBe(15);
+    expect(hps(store)[1]).toBeCloseTo(5.06);                        // 10 + 0.03 regen, -5, + 0.03
     step(store, 40);
     expect(store.getState().swarms.list).toEqual([]);
     expect(alerts(store)).toContain('Your turrets killed the swarm at Site #1.');
@@ -121,7 +126,7 @@ describe('turrets', () => {
     store.dispatch(loadTurretAmmo(SITE, MAG));
     wave(store, [15]);
     step(store, 10);
-    expect(swarm(store).biters).toEqual([15]);
+    expect(hps(store)).toEqual([15]);
     expect(defencesAt(store.getState(), SITE).ammo.rounds).toBe(10);
   });
 
@@ -137,26 +142,28 @@ describe('walls', () => {
   test('a complete layer holds them until one wall falls; then they are inside', () => {
     const store = world();
     place(store, WALL, 100);
-    at(store, { phase: 'walls', wallsAhead: 1 }, Array(50).fill(15));
+    at(store, { wallsAhead: 1 }, Array(50).fill(15));
     step(store);
     expect(alerts(store)).toContain('Attack! 50 small biters attacked Site #1.');   // hitting a wall counts
-    expect(swarm(store).target.type).toBe(WALL);
+    expect(swarm(store).wallTarget.type).toBe(WALL);
+    expect(status(store)).toBe('At the walls');
     expect(store.getState().sites.list[0].machines).toBe(1);
 
     step(store, 26);   // 350 HP at 50 x 3.2 (7 after the wall's 3 flat, 20%) x 1.71 a second
     expect(placedDefence(store.getState(), SITE, WALL)).toBe(99);
     expect(alerts(store)).toContain('The biters broke through a wall layer at Site #1.');
     expect(store.getState().ghosts.byLoc[SITE].lost[WALL]).toBe(1);
-    step(store);
-    expect(swarm(store)).toMatchObject({ phase: 'inside', wallsAhead: 0 });
+    expect(swarm(store).wallsAhead).toBe(0);
+    expect(status(store)).toBe('Inside');
   });
 
   test('two layers: losing the outer one leaves the inner one to break', () => {
     const store = world();
     place(store, WALL, 210);
-    at(store, { phase: 'walls', wallsAhead: 2 }, Array(50).fill(15));
+    at(store, { wallsAhead: 2 }, Array(50).fill(15));
     step(store, 27);
-    expect(swarm(store)).toMatchObject({ phase: 'walls', wallsAhead: 1 });
+    expect(swarm(store).wallsAhead).toBe(1);
+    expect(status(store)).toBe('At the walls');
     step(store, 27);
     expect(swarm(store).wallsAhead).toBe(0);
     expect(placedDefence(store.getState(), SITE, WALL)).toBe(208);
@@ -165,22 +172,26 @@ describe('walls', () => {
   test('range over 12 fires over one complete layer, but not two (Small Spitter, range 13)', () => {
     const one = world();
     place(one, WALL, 100);
-    at(one, { phase: 'walls', wallsAhead: 1 }, [10], 'Small Spitter');
+    at(one, { wallsAhead: 1 }, [10], 'Small Spitter');
     step(one);
-    expect(swarm(one).phase).toBe('inside');
+    expect(status(one)).toBe('Inside');
+    expect(swarm(one).target).toMatchObject({ type: 'Stone Furnace' });
     expect(placedDefence(one.getState(), SITE, WALL)).toBe(100);
 
     const two = world();
     place(two, WALL, 210);
-    at(two, { phase: 'walls', wallsAhead: 2 }, [10], 'Small Spitter');
+    at(two, { wallsAhead: 2 }, [10], 'Small Spitter');
     step(two);
-    expect(swarm(two)).toMatchObject({ phase: 'walls', target: { type: WALL } });
+    expect(status(two)).toBe('At the walls');
+    expect(swarm(two).wallTarget).toMatchObject({ type: WALL });
   });
 });
 
 test('a swarm saved before the approach existed counts as inside and attacking', () => {
   const old = { id: 1, enemy: 'Small Biter', biters: [15], loc: SITE, where: 'Site #1', target: null, lingerTicks: null };
-  const store = world({ list: [old], nextId: 2, panelOpen: true });
+  const { swarms } = migrations[5]({ swarms: { list: [old], nextId: 2, panelOpen: true } });
+  expect(swarms.list[0]).toMatchObject({ phase: 'engaged', enemies: [{ type: 'Small Biter', hp: 15, closeTicks: 0 }] });
+  const store = world(swarms);
   step(store);
   expect(swarm(store).target).toMatchObject({ type: 'Stone Furnace' });
   expect(alerts(store).some(a => a.startsWith('Attack!'))).toBe(false);   // it had its alert long ago

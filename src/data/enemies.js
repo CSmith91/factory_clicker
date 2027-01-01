@@ -46,7 +46,106 @@ export const ENEMY_DEFS = {
     // lifetime 32 seconds, 7.2 dmg / second
     //}
     resistances: {},
-  }
+  },
+  // Bigger units (D53 step 5): Factorio 1.1.110
+  // enemies.lua. Regeneration is its
+  // healing_per_tick x 60.
+  "Medium Biter": {
+    health: 75,
+    regeneration: 0.6,
+    speed: 51.8,           // km/h
+    pollutionToJoin: 20,
+    damage: 15,
+    damageType: 'physical',
+    attacksPerSecond: 1.71,
+    range: 1,
+    resistances: {
+      physical: { flat: 4, percent: 10 },
+      explosion: { flat: 0, percent: 10 },
+    },
+  },
+  "Big Biter": {
+    health: 375,
+    regeneration: 1.2,
+    speed: 49.7,           // km/h
+    pollutionToJoin: 80,
+    damage: 30,
+    damageType: 'physical',
+    attacksPerSecond: 1.71,
+    range: 1.5,
+    resistances: {
+      physical: { flat: 8, percent: 10 },
+      explosion: { flat: 0, percent: 10 },
+    },
+  },
+  "Behemoth Biter": {
+    health: 3000,
+    regeneration: 6,
+    speed: 64.8,           // km/h
+    pollutionToJoin: 400,
+    damage: 90,
+    damageType: 'physical',
+    attacksPerSecond: 1.2,
+    range: 1.5,
+    resistances: {
+      physical: { flat: 12, percent: 10 },
+      explosion: { flat: 12, percent: 10 },
+    },
+  },
+  "Medium Spitter": {
+    health: 50,
+    regeneration: 0.6,     // health per second
+    speed: 35.6,           // km/h
+    pollutionToJoin: 12,
+    damage: 24,            // acid, per hit on contact
+    damageType: 'acid',
+    attacksPerSecond: 0.6,
+    range: 14,
+    // area of effect size: 1.25
+    // acid puddle: {
+    // lifetime 32 seconds, 28.8 dmg / second (acid),
+    // on contact: movement/vehicle speed 50% for 2 seconds
+    //}
+    resistances: {
+      explosion: { flat: 0, percent: 10 },
+    },
+  },
+  "Big Spitter": {
+    health: 200,
+    regeneration: 0.6,     // health per second
+    speed: 32.4,           // km/h
+    pollutionToJoin: 30,
+    damage: 36,            // acid, per hit on contact
+    damageType: 'acid',
+    attacksPerSecond: 0.6,
+    range: 15,
+    // area of effect size: 1.35
+    // acid puddle: {
+    // lifetime 32 seconds, 130 dmg / second (acid),
+    // on contact: movement/vehicle speed 40% for 2 seconds
+    //}
+    resistances: {
+      explosion: { flat: 0, percent: 15 },
+    },
+  },
+  "Behemoth Spitter": {
+    health: 1500,
+    regeneration: 6,       // health per second
+    speed: 32.4,           // km/h
+    pollutionToJoin: 200,
+    damage: 60,            // acid, per hit on contact
+    damageType: 'acid',
+    attacksPerSecond: 0.6,
+    range: 16,
+    // area of effect size: 1.75
+    // acid puddle: {
+    // lifetime 32 seconds, 360 dmg / second (acid),
+    // on contact: movement/vehicle speed 30% for 2 seconds
+    //}
+    resistances: {
+      explosion: { flat: 0, percent: 30 },
+    },
+  },
 };
 
 // Enemy nests (Factorio stats, D51). They
@@ -143,3 +242,24 @@ export const TURRET_AMMO_PER_TURRET = 10;
 // approaching (badge only, no alert)
 // before it closes in (user's design, D53).
 export const APPROACH_SECONDS = 10;
+
+// Wave mix (D53 step 5): Factorio 1.1.110
+// spawner result_units. [evolution, weight]
+// points, straight lines between; flat before
+// the first and after the last. A wave takes
+// half its odds from each nest type.
+export const SPAWN_WEIGHTS = {
+  biterNest: {
+    'Small Biter':    [[0, 0.3], [0.6, 0]],
+    'Medium Biter':   [[0.2, 0], [0.6, 0.3], [0.7, 0.1]],
+    'Big Biter':      [[0.5, 0], [1, 0.4]],
+    'Behemoth Biter': [[0.9, 0], [1, 0.3]],
+  },
+  spitterNest: {
+    'Small Biter':      [[0, 0.3], [0.35, 0]],
+    'Small Spitter':    [[0.25, 0], [0.5, 0.3], [0.7, 0]],
+    'Medium Spitter':   [[0.4, 0], [0.7, 0.3], [0.9, 0.1]],
+    'Big Spitter':      [[0.5, 0], [1, 0.4]],
+    'Behemoth Spitter': [[0.9, 0], [1, 0.3]],
+  },
+};

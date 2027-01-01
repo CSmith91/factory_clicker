@@ -18,6 +18,7 @@
 // =====================================================================
 
 import { setRaid } from './raidSlice';
+import { afterResistance } from '../combat/damage';
 import { clearNest } from '../sites/sitesSlice';
 import { setHealth, spendRound, startShotCooldown, markHit, setRecovering, setSlot, EMPTY_AMMO } from '../player/playerSlice';
 import { decrementIngredientCount } from '../ingredients/ingredientsSlice';
@@ -34,14 +35,8 @@ import { PLAYER_MAX_HEALTH, DEATH_SLOWDOWN_SECONDS } from '../../../data/player'
 const NEST_DEF = NEST_DEFS[NEST];
 const BITER = ENEMY_DEFS[NEST_DEF.unit];
 
-// Factorio's resistance formula: the flat part first (a hit never drops below a small
-// remainder: 1 / (2 + flat - damage) once flat reaches it), then the percentage.
-export const afterResistance = (damage, resistance) => {
-    if (!resistance) return damage;
-    const left = damage - resistance.flat;
-    const afterFlat = left >= 1 ? left : 1 / (2 - left);
-    return afterFlat * (1 - resistance.percent / 100);
-};
+// Factorio's resistance formula, shared with swarms and turrets (combat/damage.js)
+export { afterResistance };
 
 export const raidBlocker = (state) => {
     if (state.raid.active) return 'A raid is already under way.';

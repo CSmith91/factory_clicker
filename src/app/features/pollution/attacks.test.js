@@ -41,9 +41,9 @@ test('a wave is 1 + evolution x 100 biters, rounded down, capped at 50; sites cl
   expect([0, 0.0099, 0.01, 0.05, 0.1, 0.49, 0.9].map(waveSize)).toEqual([1, 1, 2, 6, 11, 50, 50]);
   expect(nextWaveSize(world({ cleared: 3, evolution: 0.02 }).getState())).toBe(3);
   expect(nextWaveSize(world({ cleared: 1, evolution: 0.02 }).getState())).toBe(3);
-  expect(waveCost(3)).toBe(12);
+  expect(waveCost({ 'Small Biter': 3 })).toBe(12);
   expect(ATTACK_REACH_POLLUTION).toBe(300);
-  expect(poolForWave(3)).toBe(312);                 // the reach to the nests, then 4 per biter
+  expect(poolForWave({ 'Small Biter': 3 })).toBe(312);   // the reach to the nests, then 4 per biter
 });
 
 test('the pollution must reach the nests: a full wave needs the reach plus 4 per biter, and spends only the 4s', () => {
@@ -117,6 +117,7 @@ test('the screen says when the next wave comes, and shows the last one', () => {
   unmount();
 
   const ready = world({ pool: 10 });
+  ready.dispatch(checkAttack());                    // rolls the next wave (D53 step 5)
   render(<Provider store={ready}><PollutionScreen /></Provider>);
   fireEvent.click(screen.getByRole('button', { name: /^Pollution/ }));
   expect(screen.getByLabelText('Next wave')).toHaveTextContent('A wave of 1 small biter comes when the pool reaches 304: the pollution has to reach the nests first.');

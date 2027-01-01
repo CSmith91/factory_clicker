@@ -1,7 +1,8 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
-import { swarmsAt, swarmHealth } from '../app/features/swarms/swarms';
+import { swarmsAt, swarmHealth, countsOf } from '../app/features/swarms/swarms';
+import { describeEnemies } from '../app/features/pollution/waveMix';
 import { hasStarted } from '../app/features/swarms/swarmsSlice';
 
 // =====================================================================
@@ -10,10 +11,11 @@ import { hasStarted } from '../app/features/swarms/swarmsSlice';
 // (useUnderAttack); under reduced motion the red stays steady instead.
 // D53 step 4: until its first damage a swarm shows as "Swarm approaching" instead, and the
 // tile doesn't flash: no alert until the attack starts (user's rule).
+// D53 step 5: a swarm mixes enemy types; an attacking badge shows each type's icon and count.
 // =====================================================================
 
 const sameSwarms = (a, b) => a.length === b.length
-    && a.every((s, i) => s.id === b[i].id && s.biters.length === b[i].biters.length && s.loc === b[i].loc
+    && a.every((s, i) => s.id === b[i].id && s.enemies.length === b[i].enemies.length && s.loc === b[i].loc
         && hasStarted(s) === hasStarted(b[i]));
 
 export const useUnderAttack = (loc) =>
@@ -25,14 +27,17 @@ const SwarmBadge = ({ loc }) => {
     return (
         <div className="swarm-badges">
             {swarms.map(swarm => {
-                const n = swarm.biters.length;
+                const counts = Object.entries(countsOf(swarm.enemies));
                 const started = hasStarted(swarm);
-                const label = `${n} ${swarm.enemy.toLowerCase()}${n === 1 ? '' : 's'} ${started ? 'attacking' : 'approaching'}`;
+                const label = `${describeEnemies(countsOf(swarm.enemies))} ${started ? 'attacking' : 'approaching'}`;
                 return (
                     <span key={swarm.id} className={`swarm-badge ${started ? '' : 'approaching'}`} role="status" aria-label={label}
                         title={`${label} (total health ${Math.round(swarmHealth(swarm))})`}>
-                        <img src={getImage(swarm.enemy)} alt="" />
-                        <span>{started ? n : 'Swarm approaching'}</span>
+                        {started
+                            ? counts.map(([type, n]) => (
+                                <span key={type} className="swarm-badge-type"><img src={getImage(type)} alt="" title={type} /><span>{n}</span></span>
+                            ))
+                            : <><img src={getImage(counts[0][0])} alt="" /><span>Swarm approaching</span></>}
                     </span>
                 );
             })}

@@ -13,10 +13,10 @@
 | **Last updated** | 2027-01-01 |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **518/518 pass** (2027-01-01). Save version **4**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **525/525 pass** (2027-01-01). Save version **5**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | D53 step 4 (approach phases, turret combat, walls) and patch inserters only when needed. Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits D53 step 4. Then **step 5**: Small Spitters in waves (`WAVE_MIX` proposal; a mixed wave is a biter swarm plus a spitter swarm). D1: Claude never touches `main` or deploys unless asked. |
+| **Uncommitted work** | D53 step 5 (mixed waves, all eight enemy units, save version 5) and power on water patches with turrets. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits D53 step 5, which completes D53. Then: docs (ARCHITECTURE/ROADMAP for D53), OQ5 when raids come up again, or the user's next choice. D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -245,10 +245,62 @@ Still open, each asked at its stage:
   - In `ingredientsSlice.js`, "Plastic" costs `"Petroleum"`. Factorio calls it Petroleum Gas, and there is no Petroleum item in the data yet. **Still open.**
 - ~~**OQ4** Belt bus lanes 3–8: what unlocks them?~~ **Closed 2026-12-16 (D28):** the bus and lane clearing are retired in 8.8.
 - ~~**OQ3** Should the docs be committed?~~ **Resolved:** the user committed them to `power` (`c98028b`).
+- **OQ5 (ask when we look at raids again; the user's request, 2027-01-01)** Spitter acid puddles and area of effect. The user is happy to leave them out of attack waves, but wants them in raids. The stats are in comments on each spitter in `enemies.js` (area of effect; puddle lifetime and damage a second; Medium, Big and Behemoth also note the on-contact slow). Questions to ask then:
+  - does the puddle hurt the player in a raid, and how long does the player stand in it?
+  - does the slow matter with no movement in the game?
+  - does the area of effect hit several targets?
+  - Also: the wiki lists the Small Spitter's on-contact slow (speed ×60% for 2 s), which the user's Small Spitter comment doesn't have yet.
 
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-01: Water patch power; D53 step 5, the wave mix and every enemy size
+**Intent.**
+- The user's follow-up: a water (or oil) patch with turrets shows inserters, and so also the power-pole row. Step 4 was committed.
+- Step 5, with the user's steer: later there will be biters and spitters of every size, and a swarm is a "rainbow" of all types, depending on pollution and evolution. So a swarm now holds a mix, and each enemy moves and attacks by its own stats.
+- Pop-up answers:
+  - the mix is **random, rolled ahead** (so the Pollution screen can say what's coming);
+  - each enemy costs its **own pollution to join** (Factorio);
+  - **add all six bigger units now**.
+
+> **Why this is good practice:** the user named a future need (many enemy types) before the code was written, so the swarm's shape was changed now, while only one place builds swarms. Changing a saved data shape later costs a save migration and a test rewrite every time. Doing it once, early, with a migration (save version 5), is the cheap moment.
+
+**Sources.**
+- Factorio 1.1.110 `enemies.lua` (raw data file): spawn tables, health, speed, pollution, regeneration (`healing_per_tick` × 60), resistances.
+- The wiki's Enemies page: spitter range, on-contact acid damage, area of effect, acid puddle and slow.
+
+**D25 proposals (one per pop-up).**
+- Accepted: Medium Biter, Big Biter, Behemoth Biter.
+- **Medium Spitter: changed by the user.** My proposal left out its area of effect, acid puddle and slow. The user gave the full wiki data, added as comments like their Small Spitter, and asked for the raid question (OQ5). This is the second time a spitter proposal was incomplete. **Lesson:** for spitters, propose the wiki's full infobox, including the puddle and the effect.
+- Accepted: Big Spitter and Behemoth Spitter (full infobox, the puddle as comments), and `SPAWN_WEIGHTS`.
+- Corrections I owe the user:
+  - the spawn-table pop-up's example for evolution 0.3 left out medium biters (right: about 54% small biters, 17% medium biters, 29% small spitters);
+  - the Behemoth Biter pop-up said a Gun Turret with Firearm Magazines "only just out-damages" it. Wrong: 5 damage against 12 flat resistance leaves about 0.1 per round, far below its 6/s regeneration, so those turrets can't kill one at all.
+
+**Outcome.**
+- Water and oil patches: `PowerConnection` also shows when `patchNeedsInserters` is true (turrets there). As before, it only appears once something electric is placed.
+- `combat/damage.js`: `afterResistance` moved here and is re-exported from `raid.js`.
+- `pollution/waveMix.js`: `weightAt`, `spawnOdds` (half from each nest table), `rollWave`, `waveCost`, `describeEnemies`.
+- `pollutionSlice`: `nextWave { size, enemies }` and `setNextWave`. `checkAttack` rolls the next wave after the weapon check, re-rolls it when the size changes, spends its cost, records `lastAttack.enemies` and clears it.
+- `swarmsSlice`:
+  - `enemies: [{ type, hp, closeTicks }]`;
+  - phases `approaching` / `engaged`;
+  - `wallTarget` alongside `target`;
+  - `addSwarm` takes `{ enemies: counts }`, or `{ enemy, biters }` for tests;
+  - `hitBiter` removed.
+- `swarms.js`:
+  - on arrival, each enemy gets its own closing time, and `wallsAhead` is set from the layers standing;
+  - each tick, enemies in range that the walls hold back hit a wall, and the rest hit the unit target;
+  - turrets, Fight Back and regeneration work per enemy, with resistances;
+  - `swarmStatus` gives the panel its status text.
+- Persistence: save version 5; migration 5 converts older swarms.
+- UI:
+  - the badge shows each type's icon and count;
+  - the panel row names each type;
+  - the Pollution screen says e.g. "A wave of 24 small biters and 7 small spitters comes when the pool reaches 424", and "Last attack" names the mix.
+- Tests: new `waveMix.test.js` (7); the swarm, fight-back, approach and attacks tests moved to the new shape. Full suite **525/525**; lint clean.
+- Sprites (D29): `small_spitter.png` is in the Images folder but not mapped. The six bigger units use the placeholder.
 
 ### 2027-01-01: Patch inserters only when needed; D53 step 4, the approach and turret combat
 **Intent.**

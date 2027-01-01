@@ -43,8 +43,8 @@ test('an attack wave stays as a swarm of full-health biters on its target', () =
   store.dispatch(markArmed());
   store.dispatch(addPollution(400));
   store.dispatch(checkAttack());
-  expect(swarm(store)).toMatchObject({ id: 1, enemy: 'Small Biter', loc: 'site:1', where: 'Site #1', target: null, lingerTicks: null });
-  expect(swarm(store).biters).toEqual(Array(1).fill(15));   // evolution 0: a wave of 1
+  expect(swarm(store)).toMatchObject({ id: 1, loc: 'site:1', where: 'Site #1', target: null, lingerTicks: null });
+  expect(swarm(store).enemies).toEqual([{ type: 'Small Biter', hp: 15, closeTicks: 0 }]);   // evolution 0: a wave of 1
 });
 
 test('a swarm hits one unit at 7 x 1.71 per second per biter (Factorio)', () => {
@@ -113,7 +113,7 @@ test('with nothing left anywhere, the swarm leaves', () => {
 test('swarms are saved', () => {
   const store = world();
   attack(store, 3);
-  expect(serialize(store.getState()).swarms.list[0].biters).toEqual([15, 15, 15]);
+  expect(serialize(store.getState()).swarms.list[0].enemies.map(e => e.hp)).toEqual([15, 15, 15]);
 });
 
 test('the badge shows each swarm on its location', () => {

@@ -3,8 +3,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getImage } from './Images/images';
 import RoundsBar from './RoundsBar';
 import { fillFraction } from './progress';
-import { setPanelOpen, hasStarted, phaseOf, AT_WALLS, CLOSING } from '../app/features/swarms/swarmsSlice';
-import { fightBack, swarmHealth, maxSwarmHealth } from '../app/features/swarms/swarms';
+import { setPanelOpen, hasStarted } from '../app/features/swarms/swarmsSlice';
+import { fightBack, swarmHealth, maxSwarmHealth, countsOf, swarmStatus } from '../app/features/swarms/swarms';
 import { weaponBlocker, shotCooldownTicks } from '../app/features/sites/sitesThunks';
 import { TICK_MS } from '../app/engine/constants';
 import { useGuideMark } from './Guide';
@@ -15,11 +15,11 @@ import { useGuideMark } from './Guide';
 // swarm lives) hides or shows it. Each swarm: its enemies, total health, and Fight Back.
 // D53 step 4: it lists only swarms that have started attacking (approaching ones are badges
 // on their place), each with where it is: closing in, at the walls, or inside.
+// D53 step 5: a swarm mixes enemy types; the row names each type and its count.
 // =====================================================================
 
 const selectCount = (state) => state.swarms.list.filter(hasStarted).length;
 const sameIds = (a, b) => a.length === b.length && a.every((s, i) => s === b[i]);
-const PHASE_TEXT = { [CLOSING]: 'Closing in', [AT_WALLS]: 'At the walls' };
 
 export const AttackButton = () => {
     const dispatch = useDispatch();
@@ -68,19 +68,20 @@ const FightBackButton = ({ id }) => {
 };
 
 const SwarmRow = ({ swarm }) => {
-    const n = swarm.biters.length;
+    const counts = Object.entries(countsOf(swarm.enemies));
     const health = Math.ceil(swarmHealth(swarm));
     const max = maxSwarmHealth(swarm);
+    const status = useSelector(state => swarmStatus(state, swarm));
     return (
         <li className="swarm-row">
-            <img src={getImage(swarm.enemy)} alt="" />
+            <img src={getImage(counts[0][0])} alt="" />
             <div className="swarm-info">
-                <span><b>{n} {swarm.enemy}{n === 1 ? '' : 's'}</b> at {swarm.where}</span>
+                <span><b>{counts.map(([type, n]) => `${n} ${type}${n === 1 ? '' : 's'}`).join(', ')}</b> at {swarm.where}</span>
                 <div className="condition-bar condition-bad" role="meter" aria-label={`Swarm health at ${swarm.where}`}
                     aria-valuemin={0} aria-valuemax={max} aria-valuenow={health}>
                     <div style={{ width: `${max > 0 ? (health / max) * 100 : 0}%` }} />
                 </div>
-                <span className="muted">Health {health} / {max} · {PHASE_TEXT[phaseOf(swarm)] || 'Inside'}</span>
+                <span className="muted">Health {health} / {max} · {status}</span>
             </div>
             <FightBackButton id={swarm.id} />
         </li>
