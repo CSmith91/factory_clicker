@@ -27,6 +27,9 @@ import { INGREDIENT_DEFS } from '../../../data/items';
 import { defOf, FUELS, FUELS_BEST_FIRST, fuelToBurn, loadedFuel } from '../machines/common';
 import { INSERTER_FILL_FRACTION } from '../../../data/sites';
 
+// Magazines, in items.js order (turret ammo, D53)
+const MAGAZINES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].slot === 'ammo');
+
 export const INSERTER_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isInserter);
 
 const EMPTY = { count: 0, fuel: {}, swing: null };
@@ -50,7 +53,9 @@ const inHand = (state, loc, target, item) =>
 
 // What the next swing should carry, or null. D21 (replaces the old input-first order, and
 // fixes the old greedy-fuel bug: commits 68780c8, 2975267, 1c45971, da60d5d):
-//   1. fuel first, if the machines need it: the fuel already in the slot (single slot), or,
+//   0. turret ammo first (D53, user's choice), where Gun Turrets are placed: the ammo type
+//      already in the slot, or if it is empty the first magazine in items.js the inventory has.
+//   1. fuel, if the machines need it: the fuel already in the slot (single slot), or,
 //      if the slot is empty, the BEST fuel the inventory has (Coal), falling back to the next
 //      best only if the inventory has none of it. Never a second fuel type.
 //   2. then input; on a lab site, each science pack in data order (stage 9.2); on an
@@ -61,10 +66,24 @@ const inHand = (state, loc, target, item) =>
 // (The inserter's own fuel is checked before any of this, in inserterStep.)
 const chooseLoad = (state, loc, type) => {
     const t = feedTarget(state, loc);
-    if (!t || t.machines < 1) return null;
+    if (!t) return null;
     const maxCarry = INGREDIENT_DEFS[type].maxCarry || 1;
-    const fillTo = t.limit * INSERTER_FILL_FRACTION;
     const carry = (item) => Math.min(spareForAutomation(state, item), maxCarry);
+
+    if (t.ammo) {
+        const handAmmo = MAGAZINES.find(m => inHand(state, loc, 'ammo', m) > 0);
+        const occupant = t.ammo.item || handAmmo;
+        const ammoFillTo = t.ammo.limit * INSERTER_FILL_FRACTION;
+        for (const item of occupant ? [occupant] : MAGAZINES) {
+            const n = carry(item);
+            if (n < 1) continue;
+            if (t.ammo.have + inHand(state, loc, 'ammo', item) + n <= ammoFillTo) return { target: 'ammo', item, amount: n };
+            break;                                            // stocked enough: never a second type
+        }
+    }
+
+    if (t.machines < 1) return null;
+    const fillTo = t.limit * INSERTER_FILL_FRACTION;
     const fits = (current, target, item, n) => current + inHand(state, loc, target, item) + n <= fillTo;
 
     if (t.takesFuel) {
@@ -114,12 +133,16 @@ export const inserterStep = (loc, type) => (dispatch, getState) => {
             // whatever no longer fits goes back to the inventory instead of vanishing.
             const t = feedTarget(getState(), loc);
             const slot = t?.slots?.[item];
+            const ammoOk = target === 'ammo' && t?.ammo && (!t.ammo.item || t.ammo.item === item);
             const current = !t ? 0
+                : target === 'ammo' ? (ammoOk ? t.ammo.have : Infinity)
                 : target === 'input' ? t.input
                 : target === 'packs' ? (t.packs?.[item] || 0)
                 : target === 'slots' ? (slot?.have || 0)
                 : (t.fuel[item] || 0);
-            const limit = target === 'slots' ? (slot?.limit || 0) : t?.limit;
+            const limit = target === 'slots' ? (slot?.limit || 0)
+                : target === 'ammo' ? (t?.ammo?.limit || 0)
+                : t?.limit;
             const fits = t ? Math.max(0, Math.min(amount, Math.floor(limit - current))) : 0;
             if (fits > 0) deliver(dispatch, loc, target, item, fits);
             changeInventory(dispatch, item, amount - fits);

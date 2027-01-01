@@ -5,7 +5,8 @@ import { createSlice } from '@reduxjs/toolkit';
 //   byLoc: { [loc]: { walls, turrets, ammo: { item, count, rounds } } }
 //     walls     Stone Walls placed: one count; the layers are worked out from it (walls.js)
 //     turrets   Gun Turrets placed
-//     ammo      the turrets' shared magazine slot (step 3)
+//     ammo      the turrets' shared magazine slot (step 3): one ammo type; `rounds` is what is
+//               left in the magazine being fired, as in the player's slot (playerSlice)
 // A place with nothing placed has no entry.
 // =====================================================================
 
@@ -13,6 +14,12 @@ export const EMPTY_DEFENCES = { walls: 0, turrets: 0, ammo: { item: null, count:
 
 // Which field each defence item is counted in
 export const DEFENCE_FIELD = { 'Stone Wall': 'walls', 'Gun Turret': 'turrets' };
+
+const entryFor = (state, loc) => state.byLoc[loc] || (state.byLoc[loc] = JSON.parse(JSON.stringify(EMPTY_DEFENCES)));
+const dropIfEmpty = (state, loc) => {
+    const d = state.byLoc[loc];
+    if (d && d.walls === 0 && d.turrets === 0 && d.ammo.count === 0) delete state.byLoc[loc];
+};
 
 const defencesSlice = createSlice({
     name: 'defences',
@@ -22,9 +29,22 @@ const defencesSlice = createSlice({
         changeDefence: (state, { payload: { loc, type, amount } }) => {
             const field = DEFENCE_FIELD[type];
             if (!field) return;
-            const d = state.byLoc[loc] || (state.byLoc[loc] = JSON.parse(JSON.stringify(EMPTY_DEFENCES)));
+            const d = entryFor(state, loc);
             d[field] = Math.max(0, d[field] + amount);
-            if (d.walls === 0 && d.turrets === 0 && d.ammo.count === 0 && d.ammo.rounds === 0) delete state.byLoc[loc];
+            dropIfEmpty(state, loc);
+        },
+        // Whole magazines into the turret ammo slot (step 3). An empty slot starts a full magazine.
+        addTurretMagazines: (state, { payload: { loc, item, amount, magazineSize } }) => {
+            const d = entryFor(state, loc);
+            if (d.ammo.count === 0) d.ammo = { item, count: 0, rounds: magazineSize };
+            d.ammo.count += amount;
+        },
+        removeTurretMagazines: (state, { payload: { loc, amount } }) => {
+            const d = state.byLoc[loc];
+            if (!d) return;
+            d.ammo.count = Math.max(0, d.ammo.count - amount);
+            if (d.ammo.count === 0) d.ammo = { ...EMPTY_DEFENCES.ammo };
+            dropIfEmpty(state, loc);
         },
     },
 });
@@ -32,5 +52,5 @@ const defencesSlice = createSlice({
 export const defencesAt = (state, loc) => state.defences?.byLoc[loc] || EMPTY_DEFENCES;
 export const placedDefence = (state, loc, type) => defencesAt(state, loc)[DEFENCE_FIELD[type]] || 0;
 
-export const { changeDefence } = defencesSlice.actions;
+export const { changeDefence, addTurretMagazines, removeTurretMagazines } = defencesSlice.actions;
 export default defencesSlice.reducer;

@@ -133,3 +133,8 @@ export const WALL_RANGE_FIRST = 12;
 // A partial outer layer delays the
 // approach by its share of this.
 export const PARTIAL_WALL_DELAY_SECONDS = 0.5;
+
+// Magazines the turret ammo slot holds
+// per Gun Turret placed (Factorio's
+// inserter limit for gun turrets).
+export const TURRET_AMMO_PER_TURRET = 10;

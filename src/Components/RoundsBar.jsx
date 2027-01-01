@@ -4,9 +4,11 @@ import { magazineSize } from '../app/features/player/playerThunks';
 
 // Rounds left in the magazine being fired (stage 11.5+, D47): a slim vertical orange bar that
 // empties downwards as shots are fired, and fills again when the next magazine is opened.
-// Shown in the kit tile's ammo row and beside each Shoot trees button.
-const RoundsBar = ({ item }) => {
-    const ammo = useSelector(state => state.player.ammo);
+// Shown in the kit tile's ammo row and beside each Shoot trees button, and (D53) in a turret
+// ammo row, which passes that place's slot as `slot` instead of the player's.
+const RoundsBar = ({ item, slot }) => {
+    const playerAmmo = useSelector(state => state.player.ammo);
+    const ammo = slot || playerAmmo;
     const shown = item || ammo.item;
     const mine = Boolean(shown) && ammo.item === shown;
     const size = magazineSize(shown);

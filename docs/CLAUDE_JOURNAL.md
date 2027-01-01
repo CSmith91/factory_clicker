@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2026-12-30 |
+| **Last updated** | 2027-01-01 |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **475/475 pass** (2026-12-30). Save version **4**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **505/505 pass** (2027-01-01). Save version **4**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | Stage 11.9c (dying and healing). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits 11.9c, which completes **Phase 11**. Then the user chooses what is next: the Phase 12 list, the ROADMAP's Later items (SMG and stronger kit for rows 4+, Fish, bots, Bandolier, more bulk), or merging `pollution` (D1: Claude never touches `main` or deploys unless asked). |
+| **Uncommitted work** | D53 step 3 (turret ammo, inserters load it first) and turrets above walls. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits D53 step 3. Then **step 4**: approach phases, turrets firing, walls breached, turrets attacked first, the "Swarm approaching" badge. Then step 5 (Small Spitters). D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -249,6 +249,29 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-01: Turrets above walls; D53 step 3, turret ammo and inserters
+**Intent.**
+- The user moved the Gun Turret row above the Stone Wall row in the Defences section (step 2 was committed).
+- Step 3: each place gets one magazine slot shared by its turrets. It is loaded by hand, or by inserters, which check it first and fill it to 20%.
+- Files: `Defences.jsx`, `RoundsBar.jsx`, `defencesSlice.js`, `defencesThunks.js`, `inserters/locations.js`, `insertersThunks.js`, `enemies.js` (D25), a new `turretAmmo.test.js`.
+
+> **Why this is good practice:** inserters only ever talk to the location adapter (`feedTarget` / `deliver`). Turret ammo is one more field there, so the inserter logic gained a single extra branch and didn't need rewriting. Keeping the slot's rules beside the player's (same whole-magazine rules, same one-type rule) also means both behave the same way.
+
+**D25 proposal (accepted):** `enemies.js` `TURRET_AMMO_PER_TURRET = 10` (Factorio's inserter limit for gun turrets). The slot holds turrets × 10.
+
+**Outcome.**
+- `defencesSlice`: `addTurretMagazines`, `removeTurretMagazines`. `defencesThunks`:
+  - `loadTurretAmmo` / `unloadTurretAmmo`, with the same alerts as the player's slot, so bulk works;
+  - `turretAmmoLimit`;
+  - taking off the last turret refunds the whole magazines, the way the last inserter refunds its fuel (Q7.2); a destroyed last turret loses them.
+- Inserters:
+  - `feedTarget` gains `ammo: { item, have, limit }` wherever turrets are placed, and `deliver` handles `'ammo'`.
+  - `chooseLoad` checks ammo first: the type already in the slot, or else the first magazine in items.js the inventory has. It fills to 20%, and only then looks at the machines. A patch with turrets but no burner drills still gets ammo.
+  - A swing whose ammo no longer fits (the turrets were removed, or the slot now holds another type) goes back to the inventory.
+- UI: under the turret row, once a turret is placed, there is one row per unlocked magazine: a RoundsBar for that place's slot, − / + with bulk, and "count / limit". `RoundsBar` takes an optional `slot`.
+- Tests: `turretAmmo.test.js` (7). Targeted suites 56/56; lint clean; full suite **505/505**.
+- Known limit: fluid patches have no drill section, so no inserters there; their turrets are loaded by hand.
 
 ### 2026-12-31: D53 step 2, turrets and walls you can place
 **Intent.** Step 2 of D53: Gun Turrets and Stone Walls exist, are unlocked by their researches, and can be placed in a Defences section. No combat effect yet.

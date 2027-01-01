@@ -11,6 +11,9 @@ import {
     siteInputs, recipeCost, slotLimit,
 } from '../sites/sitesThunks';
 import { BUFFER_PER_MACHINE } from '../../../data/sites';
+import { defencesAt, addTurretMagazines } from '../defences/defencesSlice';
+import { turretAmmoLimit } from '../defences/defencesThunks';
+import { magazineSize } from '../player/playerThunks';
 
 export const siteKey = (id) => `site:${id}`;
 export const patchKey = (ore) => `patch:${ore}`;
@@ -28,7 +31,21 @@ const parse = (loc) => {
 // packs (lab sites only, stage 9.2): { 'Red Science': 4 }, one entry per pack type it accepts.
 // slots (assembler sites only, stage 10.4): { 'Iron Plate': { have, limit, perCraft } }, one per
 // ingredient in recipe order; each has its own limit (Q10.6).
+// ammo (D53 step 3, wherever Gun Turrets are placed): { item, have, limit }, the turrets'
+// shared magazine slot; item is null while it is empty.
 export const feedTarget = (state, loc) => {
+    const target = machineTarget(state, loc);
+    return target && { ...target, ammo: turretAmmo(state, loc) };
+};
+
+const turretAmmo = (state, loc) => {
+    const limit = turretAmmoLimit(state, loc);
+    if (limit < 1) return null;
+    const { ammo } = defencesAt(state, loc);
+    return { item: ammo.item, have: ammo.count, limit };
+};
+
+const machineTarget = (state, loc) => {
     const where = parse(loc);
     if (where.kind === 'site') {
         const site = state.sites.list.find(s => s.id === where.id);
@@ -61,8 +78,13 @@ export const feedTarget = (state, loc) => {
     };
 };
 
-// Put `amount` of `item` into the location's input, fuel, (lab sites) packs or (assembler sites) slots.
+// Put `amount` of `item` into the location's input, fuel, (lab sites) packs, (assembler sites)
+// slots, or (D53) turret ammo, in whole magazines.
 export const deliver = (dispatch, loc, target, item, amount) => {
+    if (target === 'ammo') {
+        dispatch(addTurretMagazines({ loc, item, amount, magazineSize: magazineSize(item) }));
+        return;
+    }
     const where = parse(loc);
     if (where.kind === 'site') {
         if (target === 'packs') dispatch(changePacks({ siteId: where.id, itemName: item, amount }));
