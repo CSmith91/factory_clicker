@@ -11,6 +11,8 @@ import { PLAYER_MAX_HEALTH } from '../../../data/player';
 //                   item    the magazine type in it (one type at a time), or null when empty
 //                   count   magazines in the slot, the one being fired included
 //                   rounds  rounds left in the magazine being fired (0 when the slot is empty)
+//   spareRounds   part-fired magazines kept aside when the gun cycle swaps the ammo (D56):
+//                 { 'Firearm Magazine': 6 } is one magazine with 6 rounds left. Part of the kit.
 //   shotCooldown  ticks until the weapon can fire again (stage 11.5+ step D). It can be a fraction,
 //                 and end just below 0: that leftover counts towards the next shot, so a
 //                 researched 4.4 shots a second (4.55 ticks) really fires 4.4 a second.
@@ -27,7 +29,7 @@ const playerSlice = createSlice({
     // repairHealth: health left in the Repair Pack being used (stage 11.7, like the ammo's rounds)
     // lastHitTick: the game tick of the last hit (regeneration waits after it); recoveringTicks: the
     // death penalty's countdown, hands at a quarter speed while > 0 (stage 11.9c, D51)
-    initialState: { health: PLAYER_MAX_HEALTH, armour: null, weapon: null, ammo: EMPTY_AMMO, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 },
+    initialState: { health: PLAYER_MAX_HEALTH, armour: null, weapon: null, ammo: EMPTY_AMMO, spareRounds: {}, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 },
     reducers: {
         setSlot: (state, { payload: { slot, item } }) => {
             state[slot] = item;
@@ -65,6 +67,15 @@ const playerSlice = createSlice({
         tickShotCooldown: (state) => {
             if (state.shotCooldown > 0) state.shotCooldown -= 1;
         },
+        // D56: a part-fired magazine put aside (rounds) or taken back (rounds 0 or null)
+        setSpareRounds: (state, { payload: { item, rounds } }) => {
+            state.spareRounds = state.spareRounds || {};
+            if (rounds > 0) state.spareRounds[item] = rounds;
+            else delete state.spareRounds[item];
+        },
+        clearSpareRounds: (state) => {
+            state.spareRounds = {};
+        },
         // Whole magazines out of the slot; an empty slot forgets its type.
         removeMagazines: (state, { payload: amount }) => {
             state.ammo.count = Math.max(0, state.ammo.count - amount);
@@ -73,5 +84,5 @@ const playerSlice = createSlice({
     },
 });
 
-export const { setSlot, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown, setRepairHealth, setHealth, markHit, setRecovering } = playerSlice.actions;
+export const { setSlot, setSpareRounds, clearSpareRounds, addMagazines, removeMagazines, spendRound, startShotCooldown, tickShotCooldown, setRepairHealth, setHealth, markHit, setRecovering } = playerSlice.actions;
 export default playerSlice.reducer;

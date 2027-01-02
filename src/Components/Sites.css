@@ -43,3 +43,11 @@
   align-items: center;
   gap: 5px;
 }
+/* The gun cycle (D56): < Shotgun > */
+.gun-cycle {
+  padding: 2px 6px;
+}
+.gun-name {
+  font-size: 12px;
+  white-space: nowrap;
+}

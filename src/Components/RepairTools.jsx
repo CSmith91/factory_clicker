@@ -82,6 +82,9 @@ const PlayerKit = () => {
     const armour = useSelector(unlocked('armour'), sameList);
     const weapons = useSelector(unlocked('weapon'), sameList);
     const ammo = useSelector(unlocked('ammo'), sameList);
+    // Part-fired magazines the gun cycle kept aside (D56): "Shotgun Shells: 4 rounds"
+    const spare = useSelector(state => Object.entries(state.player.spareRounds || {})
+        .map(([item, rounds]) => `${item}: ${rounds} round${rounds === 1 ? '' : 's'}`), sameList);
     return (
         <div className="kit-tile">
             {health < PLAYER_MAX_HEALTH && (
@@ -103,6 +106,7 @@ const PlayerKit = () => {
             <div className="panel-section">
                 <p className="panel-label">Ammo</p>
                 {ammo.map(item => <AmmoRow key={item} item={item} />)}
+                {spare.length > 0 && <p className="muted">Kept aside: {spare.join(', ')}</p>}
             </div>
             {repairHealth > 0 && (
                 <div className="panel-section">

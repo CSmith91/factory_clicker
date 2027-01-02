@@ -543,9 +543,17 @@ Five steps, each committed by the user:
 
 > **Why this is good practice:** defences were built bottom-up, each step usable before the next: things you can place (no effect), then what feeds them, then the fight that uses them, then the enemies that test them. The swarm's saved shape was changed once, in step 5, when the user named the future need (mixed sizes), rather than after several more features had built on the old shape.
 
+### 11.11 Shoot Trees, inserter bands, raid rework and worms (D55–D57)
+1. **Shoot Trees revamp** ✅ (D56): the Shoot row cycles the kit's gun (the ammo slot swaps to match; a part-fired magazine is kept aside). Pistol and SMG 2 trees a shot, Shotgun 12, each at its own cooldown; better ammo clears more in proportion to its damage.
+2. **Inserter bands** (D55): each place's cap per band is 2 per unit inserters feed. Band 1 burner/inserter/fast/stack, band 2 long-handed, band 3 filter/stack filter (new items). Replaces D19's "no cap".
+3. **Raid data and the row roll** (D57): Spitter Nests and worms (Factorio 1.1); each guarded site rolled when its row is revealed (nests 50/50, one worm per nest sized by row and evolution). Save version 7.
+4. **The raid engine** (D57): units from the spawn table, worms fire from the start and must die, a target priority (biters → worms → nests by default), a retreat button.
+
 ### Later
-- **Raid rework and worms** (OQ6, the 2027-01-02 raid review): worms guarding nests (Factorio 1.1 rules), raid enemies from the spawn table, and the fun changes the user picks. Nest cooldown (360 → 150 ticks with evolution).
-- **Filter Inserter:** a mechanic of the user's own, still to be decided.
+- **Flamethrower** (user's idea): one shot sets a site's forest burning; it burns down slowly over time and gives no Wood.
+- **Better ammo clears more trees** (D56 rule, built): e.g. Piercing Rounds against Firearm Magazines; arrives with each new ammo type.
+- **Acid puddles and the slow** (OQ5): left out of raids for now. They may suit player vehicles later (driving through puddles, being slowed). **Area of effect:** later for base attacks (a spitter hit also damaging a neighbouring unit).
+- **Nest cooldown** (360 → 150 ticks with evolution).
 - **Spitter acid puddles and area of effect in raids** (OQ5): the stats are comments in `enemies.js`; questions to ask when raids come up again.
 - **Stronger turret ammo:** Firearm Magazines barely scratch the bigger units (a Behemoth Biter's 12 flat physical resistance leaves about 0.1 damage a round, below its 6/s regeneration). Piercing ammo and other turrets come by proposal.
 - **Bots repair walls and turrets** (with D49's bot repairs).

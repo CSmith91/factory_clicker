@@ -10,7 +10,7 @@
 
 import { addAlert } from '../notifications/notificationsSlice';
 import { decrementIngredientIdleCount, incrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
-import { setSlot, addMagazines, removeMagazines } from './playerSlice';
+import { setSlot, setSpareRounds, addMagazines, removeMagazines, EMPTY_AMMO } from './playerSlice';
 import { changeInventory, itemCount } from '../../inventory';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { AMMO_SLOT_SIZE } from '../../../data/player';
@@ -94,4 +94,64 @@ export const unloadAmmo = (item) => (dispatch, getState) => {
     if (ammo.item !== item || unloadable(ammo) < 1) return;
     dispatch(removeMagazines(1));
     changeInventory(dispatch, item, 1);
+};
+
+// ---------------------------------------------------------------------
+// The gun cycle (D56): the Shoot row's < > buttons equip the next (or previous) gun owned and
+// swap the ammo slot to match, so the kit stays one gun and one ammo slot:
+//   - whole magazines the new gun can't fire go back to the inventory;
+//   - a part-fired one is kept aside in the kit (spareRounds) and comes back when its gun does;
+//   - the new gun's ammo goes in: its spare first, then up to as many magazines as were in the
+//     slot, from the inventory where it has them.
+// Not during a raid (the gun is busy). Shoot Trees, Fight Back and raids all use the new gun.
+// ---------------------------------------------------------------------
+export const ownedGuns = (state) => itemsForSlot('weapon').filter(gun => (state.ingredients[gun]?.count || 0) >= 1);
+
+// Put the slot's ammo away: whole magazines to the inventory, a part-fired one aside
+const putAmmoAway = (dispatch, state) => {
+    const { ammo } = state.player;
+    if (ammo.count < 1) return;
+    const size = magazineSize(ammo.item);
+    const part = ammo.rounds < size ? ammo.rounds : 0;
+    const whole = part ? ammo.count - 1 : ammo.count;
+    // merged with one already aside: any whole magazine that makes goes back too
+    const kept = (state.player.spareRounds?.[ammo.item] || 0) + part;
+    const spare = kept % size;
+    changeInventory(dispatch, ammo.item, whole + Math.floor(kept / size));
+    dispatch(setSpareRounds({ item: ammo.item, rounds: spare }));
+    dispatch(setSlot({ slot: 'ammo', item: EMPTY_AMMO }));
+};
+
+// Load `magazines` of the gun's ammo: the first type it fires that the player has
+const loadAmmoFor = (dispatch, state, gun, magazines) => {
+    const spareOf = (item) => state.player.spareRounds?.[item] || 0;
+    const item = ammoFor(gun).find(a => spareOf(a) > 0 || itemCount(state, a) > 0);
+    if (!item) return;
+    const spare = spareOf(item);
+    const fromInventory = Math.max(0, Math.min(itemCount(state, item), magazines - (spare ? 1 : 0), AMMO_SLOT_SIZE - (spare ? 1 : 0)));
+    const count = fromInventory + (spare ? 1 : 0);
+    if (count < 1) return;
+    changeInventory(dispatch, item, -fromInventory);
+    dispatch(setSpareRounds({ item, rounds: 0 }));
+    dispatch(setSlot({ slot: 'ammo', item: { item, count, rounds: spare || magazineSize(item) } }));
+};
+
+export const cycleWeapon = (step = 1) => (dispatch, getState) => {
+    const state = getState();
+    if (state.raid?.active) {
+        dispatch(addAlert('Your gun is busy with the raid.'));
+        return;
+    }
+    const guns = ownedGuns(state);
+    const current = state.player.weapon;
+    const i = guns.indexOf(current);
+    const next = guns[((i < 0 ? (step > 0 ? -1 : 0) : i) + step + guns.length) % guns.length];
+    if (!next || next === current) return;
+    const { ammo } = state.player;
+    if (!firesAmmo(next, ammo.item)) {   // an empty slot still gets the new gun's spare back
+        putAmmoAway(dispatch, state);
+        loadAmmoFor(dispatch, getState(), next, ammo.count);
+    }
+    if (current) dispatch(unequip(current));
+    dispatch(equip(next));
 };

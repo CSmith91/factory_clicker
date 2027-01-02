@@ -19,7 +19,7 @@
 
 import { setRaid } from './raidSlice';
 import { clearNest } from '../sites/sitesSlice';
-import { setHealth, spendRound, startShotCooldown, markHit, setRecovering, setSlot, EMPTY_AMMO } from '../player/playerSlice';
+import { setHealth, spendRound, startShotCooldown, markHit, setRecovering, setSlot, clearSpareRounds, EMPTY_AMMO } from '../player/playerSlice';
 import { decrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { isRecovering, recoverySecondsLeft } from '../player/recovery';
 import { raiseEvolution } from '../pollution/pollutionSlice';
@@ -56,6 +56,7 @@ const loseKit = (dispatch, player) => {
         dispatch(decrementIngredientCount({ itemName: item, amount: 1 }));   // it was owned but not idle
         lost.push(`your ${item}`);
     }
+    dispatch(clearSpareRounds());   // part-fired magazines kept aside are kit too (D56)
     if (player.ammo.count > 0) {
         dispatch(setSlot({ slot: 'ammo', item: EMPTY_AMMO }));           // loaded magazines are already out of the inventory
         lost.push(`${player.ammo.count} ${player.ammo.item}${player.ammo.count === 1 ? '' : 's'}`);

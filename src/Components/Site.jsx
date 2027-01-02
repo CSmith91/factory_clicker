@@ -25,7 +25,8 @@ import {
     isAssemblerSite, siteInputs, recipeCost, slotLimit, assemblerSiteNote,
 } from '../app/features/sites/sitesThunks';
 import { unitWork } from '../app/features/labs/labsThunks';
-import { shootTrees, shootingOffered, shotBlocker, shotCooldownTicks } from '../app/features/sites/sitesThunks';
+import { shootTrees, shootingOffered, shotBlocker, shotCooldownTicks, treesPerShot } from '../app/features/sites/sitesThunks';
+import { cycleWeapon, ownedGuns } from '../app/features/player/playerThunks';
 import RoundsBar from './RoundsBar';
 import DamageNote from './DamageNote';
 import SwarmBadge, { useUnderAttack } from './SwarmBadge';
@@ -57,16 +58,30 @@ const ShootButton = ({ site }) => {
     const blocker = useSelector(state => shotBlocker(state, site.id));
     const cooldown = useSelector(state => state.player.shotCooldown);
     const total = useSelector(shotCooldownTicks);
+    const weapon = useSelector(state => state.player.weapon);
+    const trees = useSelector(state => treesPerShot(state.player.weapon, state.player.ammo.item));
+    // The gun cycle (D56): shown once there's another gun to switch to
+    const canCycle = useSelector(state => ownedGuns(state).some(gun => gun !== state.player.weapon));
     if (!offered) return null;
     const cooling = cooldown > 0;
     const progress = cooling ? fillFraction(total - cooldown, total) : 0;
+    const perShot = `${trees} tree${trees === 1 ? '' : 's'} and ${trees} Wood a shot`;
     return (
         <div className="shoot-row">
+            {canCycle && (
+                <button className="small-button gun-cycle" onClick={() => dispatch(cycleWeapon(-1))}
+                    aria-label="Previous gun" title="Previous gun">&lt;</button>
+            )}
+            {canCycle && <span className="gun-name">{weapon || 'No gun'}</span>}
+            {canCycle && (
+                <button className="small-button gun-cycle" onClick={() => dispatch(cycleWeapon(1))}
+                    aria-label="Next gun" title="Next gun">&gt;</button>
+            )}
             <button
                 className={`mine-button shoot-button ${blocker ? 'inert' : ''}`}
                 onClick={() => dispatch(shootTrees(site.id))}
                 disabled={Boolean(blocker) || cooling}
-                title={blocker || `Shoot trees: ${TREES_PER_SHOT_LABEL}`}
+                title={blocker || `Shoot trees with the ${weapon}: ${perShot}`}
                 style={cooling ? {
                     backgroundPosition: `0 ${progress * 100}%`,
                     transition: `background-position ${TICK_MS}ms linear`,
@@ -78,7 +93,6 @@ const ShootButton = ({ site }) => {
         </div>
     );
 };
-const TREES_PER_SHOT_LABEL = '2 trees and 2 Wood per round';
 
 // ---------------------------------------------------------------------
 // Blocked: clear the trees, one click at a time (D6)

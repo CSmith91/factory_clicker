@@ -34,6 +34,7 @@ import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES, SITES_PER_ROW } from
 import { spendRound, startShotCooldown, tickShotCooldown } from '../player/playerSlice';
 import { shotCooldownTicks } from '../combat/bonuses';
 import { firesAmmo, ammoNames } from '../player/playerThunks';
+import { STANDARD_AMMO } from '../../../data/player';
 
 import { hasWater, isPiped } from '../attachments/attachmentsThunks';
 import { isPowered, electricSpeed } from '../power/consumers';
@@ -153,15 +154,23 @@ export const advanceTreeClearing = () => (dispatch, getState) => {
 };
 
 // ---------------------------------------------------------------------
-// Shoot Trees (stage 11.5+, D47): the pistol clears trees faster than the Axe.
+// Shoot Trees (stage 11.5+, D47; revamped D56): a gun clears trees faster than the Axe.
 //   - offered on every blocked site once row 2 of the base exists;
-//   - needs a weapon equipped and ammo in the slot; each shot spends 1 round;
-//   - clears 2 trees (1 if only 1 is left) and gives that much Wood. Wood over the cap is
+//   - needs a weapon equipped and its ammo in the slot; each shot spends 1 round (or shell);
+//   - clears the gun's treesPerShot (Pistol 2, SMG 2, Shotgun 12), scaled by the ammo's base
+//     damage against its category's standard ammo, rounded down (D56; research bonuses don't
+//     count), never more than are left. It gives that much Wood. Wood over the cap is
 //     lost, not refused (unlike chopping). It counts as harvested; no Axe wear;
 //   - then the weapon cools down for 1 ÷ fireRate seconds (tick step 1 counts it down);
 //   - not on the site the Axe is chopping, so its pending click can't overshoot (Claude's default).
 // ---------------------------------------------------------------------
-export const TREES_PER_SHOT = 2;
+// Trees one shot of this gun and ammo clears (D56)
+export const treesPerShot = (weapon, ammo) => {
+    const gun = INGREDIENT_DEFS[weapon];
+    const standard = INGREDIENT_DEFS[STANDARD_AMMO[gun?.ammoCategory]];
+    if (!gun?.treesPerShot || !standard?.damage) return gun?.treesPerShot || 0;
+    return Math.floor(gun.treesPerShot * (INGREDIENT_DEFS[ammo]?.damage || standard.damage) / standard.damage + 1e-9);
+};
 
 export const shootingOffered = (state) => state.sites.list.length > SITES_PER_ROW;
 
@@ -204,7 +213,7 @@ export const shootTrees = (siteId) => (dispatch, getState) => {
     if (state.player.shotCooldown > 0) return;
 
     const treesNeeded = treesForSite(siteId);
-    const trees = Math.min(TREES_PER_SHOT, treesNeeded - site.clearProgress);
+    const trees = Math.min(treesPerShot(state.player.weapon, state.player.ammo.item), treesNeeded - site.clearProgress);
     const kept = Math.min(trees, Math.max(0, roomFor(state, 'Wood')));
     changeInventory(dispatch, 'Wood', kept);                                  // the rest is lost
     dispatch(incrementHarvested({ itemName: 'Wood', amount: trees }));        // the trees are gone either way

@@ -21,6 +21,14 @@ export const AMMO_SLOT_SIZE = 50;
 // 3 weapon slots and 6 ammo slots.
 export const SLOTS = { armour: 1, weapon: 1, ammo: 1 };
 
+// Shoot Trees (D56): trees a shot follow ammo
+// damage against the category's standard ammo
+// (e.g. Piercing Rounds 8 vs Firearm 5: x1.6).
+export const STANDARD_AMMO = {
+  bullet: 'Firearm Magazine',
+  shotgunShell: 'Shotgun Shells',
+};
+
 // After dying in a raid (D30, D51): hand
 // mining, Find Wood, tree clearing and
 // hand crafting take this many times as

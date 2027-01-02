@@ -132,7 +132,7 @@ describe('saving (the player slice is saved)', () => {
 
     const { player: _omit, ...oldSave } = saved;
     const old = makeStore(mergeSaved(rootReducer(undefined, { type: '@@init' }), oldSave));
-    expect(player(old)).toEqual({ health: 250, armour: null, weapon: null, ammo: { item: null, count: 0, rounds: 0 }, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 });
+    expect(player(old)).toEqual({ health: 250, armour: null, weapon: null, ammo: { item: null, count: 0, rounds: 0 }, spareRounds: {}, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 });
   });
 });
 
