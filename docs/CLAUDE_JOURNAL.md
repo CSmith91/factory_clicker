@@ -13,10 +13,10 @@
 | **Last updated** | 2027-01-02 (later) |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. **11.10** (D53: Bulk +10, turrets, walls, the approach, mixed waves of all eight units) done. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **557/557 pass** (2027-01-02). Save version **6**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **568/568 pass** (2027-01-02). Save version **7**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | D55 step 2 of 4 (inserter bands, the Filter and Stack Filter Inserters). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user commits step 2. Then step 3 (raid data and the row roll), step 4 (the raid engine, priority, retreat), as in ROADMAP 11.11. D1: Claude never touches `main` or deploys unless asked. |
+| **Uncommitted work** | D57 step 3 of 4 (raid data and the guard roll, save v7). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user commits step 3. Then step 4 (the raid engine, priority, retreat), as in ROADMAP 11.11. D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -227,6 +227,7 @@ Still open, each asked at its stage:
 | D55 | 2027-01-02 | **Inserter bands** (user's design; replaces D19's "no cap per location"). Band 1: Burner Inserter, Inserter, Fast Inserter, Stack Inserter (Factorio 1.1's name, kept). Band 2: Long Inserter. Band 3: Filter Inserter, Stack Filter Inserter. Each place's cap per band starts at 0 and rises by **2 for every unit inserters feed** (furnaces, assemblers, labs, boilers, burner drills, Gun Turrets; not electric drills, steam engines or pumps). Saves over the cap keep their inserters; they only block adding more. | User | Caps insertion per machine, so unlocking a new band (long-handed, then filter) is how a player raises the rate. It also gives the Filter Inserter a purpose. |
 | D56 | 2027-01-02 | **Shoot Trees revamp** (user's design, pop-ups). The gun comes from the kit; a cycle button equips the next owned gun and auto-swaps the ammo slot: whole magazines go back, the new gun's ammo is loaded up to the same number, and a part-fired magazine is kept aside per ammo type. Trees a shot: Pistol 2, Submachine Gun 2, Shotgun 12, each at its own cooldown (shooting speed research applies). Better ammo clears more trees in proportion to its base damage against the gun's standard ammo, rounded down; research damage bonuses don't count. Wood as before. Later (roadmap): the flamethrower (one shot, the forest burns slowly, no Wood). | User | The Shotgun becomes the tree-clearing tool (6× less ammo a tree, best per click) without making the other guns useless. |
 | D57 | 2027-01-02 | **Raid rework and worms** (user's answers to the raid review, OQ6, and OQ5). Nests spawn from Factorio's spawn table by evolution. Each guarded site is rolled once when its row is revealed (rows in older saves on load): each nest Biter or Spitter 50/50, one worm per nest, the biggest size its row and the evolution at reveal allow (small from row 3; medium row 5 and 0.3; big row 8 and 0.5; behemoth row 11 and 0.9); worms never upgrade. Three target groups (biters, worms, nests), priority set by the player, default biters → worms → nests, weakest first within a group. Worms attack from the first tick and must die to win; they add no evolution. Retreat: kit and health kept, rounds spent, the raid's progress lost, the 30 s recovery slowdown. OQ5: no puddles or slow yet (they may suit player vehicles later); area of effect not in raids, later for base attacks. | User | Raids keep up with evolution and become a planned fight with an escape, instead of a foregone result that can cost the whole kit. |
+| D58 | 2027-01-02 | **Guard roll details (amends D57, step 3 pop-ups).** Worms attack at **0.65/s** (the wiki; Factorio's 4-tick stream cooldown doesn't translate) and use **1.1 health** (200 / 400 / 750 / 750, not the wiki's 2.x). **Nests:** all Biter Nests until spitters appear in `SPAWN_WEIGHTS` (past evolution 0.25, read from the table), then 50/50. **Worms:** none on sites 7 and 8 (the first two infested sites); from site 9 each nest has a worm **0.25 + evolution** of the time (at most one; the 0.25 is Factorio 1.1's small-worm placement cap), sized by row and evolution as in D57. The Biter Nest's explosion resistance corrected to 5/15% (1.1). | User | The first raids stay learnable (plain Biter Nests, no worms), and the guard grows with evolution as Factorio's bases do. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -264,6 +265,34 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-02: D57 step 3, raid data and the row roll
+**Intent.** The user committed step 2. Step 3: the Spitter Nest and the four worms as data; each guarded site rolled once when its row is found (nests Biter or Spitter 50/50, one worm per nest, the biggest size its row and the evolution allow); save version 7 rolls older saves' rows and converts an active raid to typed units. Files: `data/enemies.js` (by proposal), new `nests/guard.js`, `nests/nests.js`, `expansionThunks.findRow`, `persistence.js`, `waveMix.js`, the nest tile, tests.
+
+Sources: Factorio 1.1.110 `enemies.lua`, `turrets.lua`, `spitter-projectiles.lua`; the wiki's Worms page (2.x).
+- **Worms (1.1):** health 200 / 400 / 750 / 750; regeneration 0.6 / 0.9 / 1.2 / 1.2; damage 36 / 48 / 72 / 96 acid; range 25 / 30 / 38 / 48. Resistances: small none; medium physical 5/0, explosion 5/15, fire 2/50; big and behemoth physical 10/0, explosion 10/30, fire 3/70.
+- **Pop-up answers:** attack speed **0.65/s** from the wiki (the user's data; the file's 4-tick stream cooldown doesn't translate). The wiki's 2.x health (500 / 1,500 / 3,000) and laser resistances differ; the user chose the **1.1 values**.
+- **Spitter spawner (1.1):** the same as the biter spawner: 350 health, 1.2/s, 7 units, spawns every 360 → 150 ticks, physical 2/15, explosion 5/15, fire 3/60.
+- **Data error found:** the Biter Nest has explosion 5/**0**; 1.1 has 5/**15**. Reported, offered as a proposal.
+
+> **Why this is good practice:** rolling a site's guard once and saving it makes each row a fixed encounter the player can scout and plan for, like a rogue-like room. Rolling it again every time it is looked at would let a reload change the fight, and the tile and the raid could disagree.
+
+**Pop-up rule changes (D58):** sites 7 and 8 have no worms; from site 9 each nest has a worm 0.25 + evolution of the time; nests are all Biter Nests until spitters appear in the spawn table (past 0.25, read from `SPAWN_WEIGHTS`), then 50/50.
+
+**D25 proposals (all accepted, applied one at a time):**
+1. Biter Nest explosion resistance 5/0 → 5/15 (the data error, 1.1).
+2. Biter Nest `unit: 'Small Biter'` → `spawns: 'biterNest'`.
+3. Spitter Nest (350 → 3,500 with evolution, 1.2/s, `spawns: 'spitterNest'`, 7 units, 6 → 2.5 s, physical 2/15, explosion 5/15, fire 3/60).
+4–7. `WORM_DEFS`: Small, Medium, Big, Behemoth Worm (1.1 health, the wiki's 0.65/s, damage, range, resistances, `firstRow`, `evolution`; puddles and area as comments).
+8. `WORMS_PER_NEST = 1` (at most). 9. `SPITTER_NEST_CHANCE = 0.5`. 10. `WORM_FIRST_SITE = 9`. 11. `WORM_CHANCE_BASE = 0.25`, `wormChance(evolution)`.
+
+**Outcome.**
+- New `nests/guard.js` (pure): `spittersAppear`, `wormSize`, `rollGuard`, `needsGuard`, `withGuards`, `defaultGuard`, `describeNests`, `describeWorms`.
+- `nests/nests.js`: `nestAt` reads `site.guard` (adds `types`, `worms`); `rollGuards()` thunk; `nestHealth`/`spawnSeconds` take a nest type. `sitesSlice.setGuard`. `expansionThunks.findRow` rolls the new row.
+- **Plan change:** the raid engine is untouched until step 4 (it still fights Small Biters: `RAID_UNIT`), so converting an active raid to typed units moves to step 4 as **save version 8**. Save version **7** only rolls older saves' guarded sites (`withGuards`, with the saved evolution).
+- Nest tile: "2 Biter Nests and 1 Spitter Nest", "Guarded by 2 medium worms" (or "No worms").
+- Tests: new `guard.test.js` (11). `nests.test.js`: two expectations updated (`nestAt`'s new fields; `.map(nestHealth)` now passes the index as a type, so it calls it directly). Full suite **568/568** (55 suites), lint clean. Static screenshot of sites 7 and 13: fine (the "no worms" wording changed afterwards; those suites re-run, 45/45).
+- Sprites: 'Spitter Nest' is already mapped; the four worms have none (D29 report in the reply).
 
 ### 2027-01-02: Filter and Stack Filter Inserter icons (one-off D10 exception)
 **Intent.** The user asked for icons matching the other inserters and, for this one request only, allowed Claude to find and add them. **D10 still stands** for everything else.

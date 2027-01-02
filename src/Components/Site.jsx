@@ -33,6 +33,7 @@ import SwarmBadge, { useUnderAttack } from './SwarmBadge';
 import GhostBadge from './GhostBadge';
 import Defences from './Defences';
 import { nestAt, NEST_BLOCKS, NEST } from '../app/features/nests/nests';
+import { describeNests, describeWorms } from '../app/features/nests/guard';
 import { startRaid, raidBlocker } from '../app/features/raid/raid';
 
 // One site in the Sectors grid. What it shows depends on its status:
@@ -119,15 +120,17 @@ const NestSite = ({ site, guard }) => (
     <div className="site-tile nest-site">
         <p className="site-tile-title">Site #{site.id}</p>
         <img className="site-scenery" src={getImage(NEST)} alt={NEST} />
-        <p>{guard.nests} {NEST}{guard.nests === 1 ? '' : 's'}</p>
+        <p>{describeNests(guard.types)}</p>
         <p className="muted" title={NEST_BLOCKS}>{Math.round(guard.health).toLocaleString()} health each</p>
+        <p className="muted">{guard.worms.length > 0 ? `Guarded by ${describeWorms(guard.worms)}` : 'No worms'}</p>
         <p className="muted">Trees behind them: {treesForSite(site.id) - site.clearProgress}</p>
         <div className="site-actions"><RaidButton site={site} /></div>
     </div>
 );
 
 const BlockedSite = ({ site }) => {
-    const guard = useSelector(state => nestAt(state, site.id), (a, b) => a?.nests === b?.nests && a?.health === b?.health);
+    const guard = useSelector(state => nestAt(state, site.id),
+        (a, b) => a?.types === b?.types && a?.worms === b?.worms && a?.health === b?.health);
     if (guard) return <NestSite site={site} guard={guard} />;
     return <TreeSite site={site} />;
 };

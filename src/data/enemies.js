@@ -156,15 +156,116 @@ export const NEST_DEFS = {
                            // max evolution (1); in
                            // proportion between (D51)
     regeneration: 1.2,     // health per second
-    unit: 'Small Biter',   // what it spawns
+    spawns: 'biterNest',   // its table in
+                           // SPAWN_WEIGHTS: what
+                           // it spawns by evolution
     maxUnits: 7,           // alive at once; starts
                            // full (user's number)
     spawnSeconds: [6, 2.5],// between biters, at
                            // evolution 0 and 1
     resistances: {
       physical: { flat: 2, percent: 15 },
-      explosion: { flat: 5, percent: 0 },
+      explosion: { flat: 5, percent: 15 },
       fire: { flat: 3, percent: 60 },
+    },
+  },
+  "Spitter Nest": {
+    health: [350, 3500],   // evolution 0 and 1 (D51)
+    regeneration: 1.2,     // health per second
+    spawns: 'spitterNest', // SPAWN_WEIGHTS table
+    maxUnits: 7,
+    spawnSeconds: [6, 2.5],
+    resistances: {
+      physical: { flat: 2, percent: 15 },
+      explosion: { flat: 5, percent: 15 },
+      fire: { flat: 3, percent: 60 },
+    },
+  },
+};
+
+// Worms (D57): Factorio 1.1.110 turrets.lua
+// and spitter-projectiles.lua; attack speed
+// from the wiki. One guards each nest; the
+// biggest its row and the evolution at
+// reveal allow. Killing one adds no
+// evolution. Puddles and the slow are
+// comments for now (OQ5: they may suit
+// player vehicles later).
+export const WORM_DEFS = {
+  "Small Worm": {
+    health: 200,
+    regeneration: 0.6,     // health per second
+    damage: 36,            // acid, per hit on contact
+    damageType: 'acid',
+    attacksPerSecond: 0.65,
+    range: 25,
+    firstRow: 3,           // D57: the biggest size
+    evolution: 0,          // its row and evolution allow
+    // area of effect size: 1.4
+    // acid puddle: {
+    // lifetime 32 seconds, 21.6 dmg / second (acid),
+    // on contact: movement/vehicle speed 60% for 2 seconds
+    //}
+    resistances: {},
+  },
+  "Medium Worm": {
+    health: 400,
+    regeneration: 0.9,
+    damage: 48,            // acid
+    damageType: 'acid',
+    attacksPerSecond: 0.65,
+    range: 30,
+    firstRow: 5,
+    evolution: 0.3,
+    // area of effect size: 1.55
+    // acid puddle: {
+    // lifetime 32 seconds, 57.6 dmg / second (acid),
+    // on contact: movement/vehicle speed 50% for 2 seconds
+    //}
+    resistances: {
+      physical: { flat: 5, percent: 0 },
+      explosion: { flat: 5, percent: 15 },
+      fire: { flat: 2, percent: 50 },
+    },
+  },
+  "Big Worm": {
+    health: 750,
+    regeneration: 1.2,
+    damage: 72,            // acid
+    damageType: 'acid',
+    attacksPerSecond: 0.65,
+    range: 38,
+    firstRow: 8,
+    evolution: 0.5,
+    // area of effect size: 1.75
+    // acid puddle: {
+    // lifetime 32 seconds, 259 dmg / second (acid),
+    // on contact: movement/vehicle speed 40% for 2 seconds
+    //}
+    resistances: {
+      physical: { flat: 10, percent: 0 },
+      explosion: { flat: 10, percent: 30 },
+      fire: { flat: 3, percent: 70 },
+    },
+  },
+  "Behemoth Worm": {
+    health: 750,
+    regeneration: 1.2,
+    damage: 96,            // acid
+    damageType: 'acid',
+    attacksPerSecond: 0.65,
+    range: 48,
+    firstRow: 11,
+    evolution: 0.9,
+    // area of effect size: 2
+    // acid puddle: {
+    // lifetime 32 seconds, 691 dmg / second (acid),
+    // on contact: movement/vehicle speed 30% for 2 seconds
+    //}
+    resistances: {
+      physical: { flat: 10, percent: 0 },
+      explosion: { flat: 10, percent: 30 },
+      fire: { flat: 3, percent: 70 },
     },
   },
 };
@@ -178,6 +279,31 @@ export const NEST_FIRST_ROW = 3;
 // row 4 -> 2, row 5 -> 3...
 export const nestsForRow = (row) =>
   Math.max(0, row - NEST_FIRST_ROW + 1);
+
+// Most worms guarding each nest (user's
+// rule, D57); each may or may not have one
+// (WORM_CHANCE).
+export const WORMS_PER_NEST = 1;
+
+// Chance each nest rolled for a site is a
+// Spitter Nest (user's rule, D57): 0 until
+// spitters appear in SPAWN_WEIGHTS (past
+// evolution 0.25), then this.
+export const SPITTER_NEST_CHANCE = 0.5;
+
+// Worms can guard nests from this site on
+// (user's rule, D57): sites 7 and 8, the
+// first two infested, have nests only.
+export const WORM_FIRST_SITE = 9;
+
+// Chance a nest (from WORM_FIRST_SITE) has
+// a worm, rolled when its row is found
+// (user's choice, D57): 0.25 (Factorio 1.1's
+// small-worm placement cap) + evolution,
+// at most 1. Evolution 0 -> 25%, 0.5 -> 75%.
+export const WORM_CHANCE_BASE = 0.25;
+export const wormChance = (evolution) =>
+  Math.min(1, WORM_CHANCE_BASE + evolution);
 
 // Shortest time between two attack waves
 // (user's rule, D40). Game seconds: paused

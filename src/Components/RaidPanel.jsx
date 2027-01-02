@@ -2,8 +2,8 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import { getImage } from './Images/images';
 import RoundsBar from './RoundsBar';
-import { NEST, nestHealth } from '../app/features/nests/nests';
-import { NEST_DEFS, ENEMY_DEFS } from '../data/enemies';
+import { NEST, RAID_UNIT, nestHealth } from '../app/features/nests/nests';
+import { ENEMY_DEFS } from '../data/enemies';
 import { PLAYER_MAX_HEALTH, DEATH_SLOWDOWN } from '../data/player';
 import { recoverySecondsLeft } from '../app/features/player/recovery';
 
@@ -24,7 +24,7 @@ const RaidPanel = () => {
     const health = useSelector(state => state.player.health);
     const maxNest = useSelector(state => nestHealth(state.pollution.evolution));
     if (!raid) return null;
-    const unit = NEST_DEFS[NEST].unit;
+    const unit = RAID_UNIT;
     const biterHealth = raid.biters.reduce((sum, hp) => sum + hp, 0);
     const biterMax = raid.biters.length * ENEMY_DEFS[unit].health;
     return (

@@ -11,9 +11,10 @@
 
 import { syncResearchUnlocks } from './features/research/syncUnlocks';
 import { ORE_DEFS } from '../data/items';
+import { withGuards } from './features/nests/guard';
 
 export const SAVE_KEY = 'factory-clicker-save';
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
 
 // Which slices are saved. Not saved: debug and notifications (UI-only).
@@ -121,6 +122,14 @@ export const migrations = {
             renamed.player = { ...player, armour: armor };
         }
         return renamed;
+    },
+    // v7 (D57 step 3, 2027-01-02): each guarded site carries its roll (site.guard: its nests and
+    // worms), made when its row is found. Sites found before this are rolled now, once, with
+    // the saved evolution, then keep that roll like any other.
+    7: (state) => {
+        if (!state.sites?.list) return state;
+        const list = withGuards(state.sites.list, state.pollution?.evolution || 0);
+        return { ...state, sites: { ...state.sites, list } };
     },
 };
 

@@ -211,7 +211,8 @@ state.sites.list   // grows by SITES_PER_ROW per found row: sites 4-6 are row 2,
 state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2); getStorageLimit applies it
 ```
 - `features/expansion/expansionThunks.js`: `findRow` spends `radarsToFindRow(rowsFound)` Radars (5 × 2ⁿ) and adds a row blocked by trees. The Expansion screen appears with the `radar` research.
-- Later (Phase 11, D40): rows 3 and beyond (site 7 onward) get biter nests to clear before their trees. Row 2 is not guarded.
+- Rows 3 and beyond (site 7 onward) are guarded by nests to raid before their trees (D40, D51). Row 2 is not guarded.
+- **The guard (D57 step 3, save version 7).** `site.guard = { nests: ['Biter Nest', 'Spitter Nest'], worms: ['Small Worm'] }`, rolled once by `rollGuards()` (`features/nests/nests.js`) right after `findRow` adds a row, with the evolution at that moment, and never re-rolled. The pure roll is `features/nests/guard.js` `rollGuard(siteId, evolution, random)`: `nestsForRow(row)` nests, each a Biter Nest until spitters appear in `SPAWN_WEIGHTS` (past 0.25), then a Spitter Nest `SPITTER_NEST_CHANCE` (0.5) of the time; from `WORM_FIRST_SITE` (9) each nest has a worm `wormChance(evolution)` (0.25 + evolution, at most 1) of the time, sized by `wormSize(row, evolution)` (the biggest `WORM_DEFS` entry its `firstRow` and `evolution` allow). Migration 7 (`withGuards`) rolls older saves' guarded sites with the saved evolution. `nestAt` reads the guard (a site somehow without one reads as Biter Nests and no worms, `defaultGuard`). The raid still fights Small Biters only (`RAID_UNIT`) until step 4.
 
 ### Lab research (Phase 9, D32/D33; built in 9.1-9.3)
 - **Two kinds of research.** Instant ones have a `cost`, paid from the inventory (as since Phase 5; `labs` is the last, the bootstrap). **Pack researches** have `units`, `unitCost` and `unitTime` instead, and are worked by labs.

@@ -23,15 +23,16 @@ test('one more nest per site each row, from row 3', () => {
 });
 
 test('nest health and spawn time follow evolution in proportion', () => {
-  expect([0, 0.5, 1].map(nestHealth)).toEqual([350, 1925, 3500]);
-  expect([0, 0.5, 1].map(spawnSeconds)).toEqual([6, 4.25, 2.5]);
+  expect([0, 0.5, 1].map(e => nestHealth(e))).toEqual([350, 1925, 3500]);
+  expect([0, 0.5, 1].map(e => spawnSeconds(e))).toEqual([6, 4.25, 2.5]);
+  expect(nestHealth(0.5, 'Spitter Nest')).toBe(1925);          // the same stats (Factorio 1.1)
 });
 
 test('row-3+ blocked sites are guarded; rows 1-2 and won sites are not', () => {
   const store = world(4);
   const s = store.getState();
-  expect(nestAt(s, 7)).toEqual({ nests: 1, health: 350 });
-  expect(nestAt(s, 12)).toEqual({ nests: 2, health: 350 });
+  expect(nestAt(s, 7)).toMatchObject({ nests: 1, health: 350 });
+  expect(nestAt(s, 12)).toMatchObject({ nests: 2, health: 350 });
   expect(nestAt(s, 4)).toBeNull();
   const won = { ...s, sites: { ...s.sites, list: s.sites.list.map(x => (x.id === 7 ? { ...x, nestCleared: true } : x)) } };
   expect(nestAt(won, 7)).toBeNull();

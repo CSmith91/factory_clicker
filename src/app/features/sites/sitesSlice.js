@@ -24,6 +24,9 @@ import { STARTING_SITES } from '../../../data/sites';
 //   packs:         a lab site's science packs, { 'Red Science': 4 } (stage 9.2). Missing in
 //                  older saves, so read it as `packs || {}`.
 //   output:        { 'Iron Plate': 4 } made and waiting in the site's bank
+//   guard:         a nest site's nests and worms, rolled once when its row is found (D57 step 3,
+//                  nests/guard.js): { nests: ['Biter Nest'], worms: ['Small Worm'] }. Save v7
+//                  rolls one for older saves' guarded sites.
 //   cycle:         null, or { work } for the smelt in progress. Its input and fuel are
 //                  already taken, so removing a machine mid-cycle loses them (Q6.3).
 //                  Each tick adds one unit of work per machine placed.
@@ -110,6 +113,10 @@ const sitesSlice = createSlice({
         clearNest: (state, action) => {
             findSite(state, action.payload).nestCleared = true;
         },
+        // A guarded site's roll (D57 step 3), made once when its row is found.
+        setGuard: (state, { payload: { siteId, guard } }) => {
+            findSite(state, siteId).guard = guard;
+        },
         clearPurpose: (state, action) => {
             const site = findSite(state, action.payload);
             Object.assign(site, newSite({ id: site.id, blocked: false }), { clearProgress: site.clearProgress });
@@ -193,7 +200,7 @@ const sitesSlice = createSlice({
 
 export const {
     startClearing, advanceClearing, countClearingClick, countShotTrees, stopClearing,
-    setPurpose, setRecipe, clearPurpose, addSiteRow, clearNest,
+    setPurpose, setRecipe, clearPurpose, addSiteRow, clearNest, setGuard,
     placeMachine, takeMachine, placeEngine, takeEngine,
     changeInput, changeInputs, changeFuel, changePacks, changeOutput,
     startCycle, advanceCycle, endCycle, startLabCycle, advanceCycleBy,

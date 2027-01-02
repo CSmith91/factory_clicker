@@ -546,8 +546,8 @@ Five steps, each committed by the user:
 ### 11.11 Shoot Trees, inserter bands, raid rework and worms (D55–D57)
 1. **Shoot Trees revamp** ✅ (D56): the Shoot row cycles the kit's gun (the ammo slot swaps to match; a part-fired magazine is kept aside). Pistol and SMG 2 trees a shot, Shotgun 12, each at its own cooldown; better ammo clears more in proportion to its damage.
 2. **Inserter bands** ✅ (D55): each place's cap per band is 2 per unit inserters feed. Band 1 burner/inserter/fast/stack, band 2 long-handed, band 3 filter/stack filter (new items; the Filter Inserter comes with the Fast Inserter research). Replaces D19's "no cap". The inserter panel heads each band with "count / cap".
-3. **Raid data and the row roll** (D57): Spitter Nests and worms (Factorio 1.1); each guarded site rolled when its row is revealed (nests 50/50, one worm per nest sized by row and evolution). Save version 7.
-4. **The raid engine** (D57): units from the spawn table, worms fire from the start and must die, a target priority (biters → worms → nests by default), a retreat button.
+3. **Raid data and the row roll** ✅ (D57): the Spitter Nest and four worms (Factorio 1.1; worm attack speed 0.65/s from the wiki); each guarded site rolled once when its row is found. Nests are Biter Nests until spitters appear in the spawn table (past evolution 0.25), then 50/50. Sites 7 and 8 have no worms; from site 9 each nest has a worm 0.25 + evolution of the time, the biggest its row and evolution allow. The nest tile lists the nests and worms. Save version 7 rolls older saves' rows.
+4. **The raid engine** (D57; save version 8 converts an active raid to typed units): units from the spawn table, worms fire from the start and must die, a target priority (biters → worms → nests by default), a retreat button.
 
 ### Later
 - **Flamethrower** (user's idea): one shot sets a site's forest burning; it burns down slowly over time and gives no Wood.

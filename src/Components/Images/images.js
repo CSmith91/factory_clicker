@@ -95,6 +95,10 @@ import smallSpitter from './small_spitter.png';
 import mediumSpitter from './medium_spitter.png';
 import bigSpitter from './big_spitter.png';
 import behemothSpitter from './behemoth_spitter.png';
+import smallWorm from './small_worm.png';
+import mediumWorm from './medium_worm.png';
+import bigWorm from './big_worm.png';
+import behemothWorm from './behemoth_worm.png';
 
 
 const images = {
@@ -185,6 +189,11 @@ const images = {
     'Medium Spitter': mediumSpitter,
     'Big Spitter': bigSpitter,
     'Behemoth Spitter': behemothSpitter,
+    'Small Worm': smallWorm,
+    'Medium Worm': mediumWorm,
+    'Big Worm': bigWorm,
+    'Behemoth Worm': behemothWorm,
+
 };
   
   // Use this instead of images[name]: it falls back to the placeholder when an item has no sprite yet.

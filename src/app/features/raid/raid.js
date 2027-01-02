@@ -28,14 +28,14 @@ import { weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
 import { shotDamage } from '../combat/bonuses';
 import { afterResistance, pelletTargets } from '../combat/damage';
 import { firesAmmo } from '../player/playerThunks';
-import { nestAt, nestHealth, spawnSeconds, NEST } from '../nests/nests';
+import { nestAt, nestHealth, spawnSeconds, NEST, RAID_UNIT } from '../nests/nests';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { NEST_DEFS, ENEMY_DEFS, EVOLUTION_PER_NEST } from '../../../data/enemies';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { PLAYER_MAX_HEALTH, DEATH_SLOWDOWN_SECONDS } from '../../../data/player';
 
 const NEST_DEF = NEST_DEFS[NEST];
-const BITER = ENEMY_DEFS[NEST_DEF.unit];
+const BITER = ENEMY_DEFS[RAID_UNIT];   // step 4 (D57): units from each nest's spawn table
 
 // Factorio's resistance formula, shared with swarms and turrets (combat/damage.js)
 export { afterResistance };
