@@ -44,11 +44,17 @@ Durations are converted with `secondsToTicks` (rounded up). Each tick runs the f
 1. **Player actions in progress**: mining clicks (including "Find Wood") and tree-clearing clicks (Phase 6, built: `advanceTreeClearing`). Advance their progress and pay out when complete. The weapon's shot cooldown also counts down here (stage 11.5+, `advanceShotCooldown`, D47); a shot itself is instant, on click (`shootTrees`).
 2. **Hand-craft queue** (Phase 4, built): advance the first job by one tick. When a craft finishes, move to the next craft or group; a final craft hands the product (× multiplier) to the player; when the job ends, its surplus is handed over too.
 3. **Power** (Phase 8, D20): total the demand from last tick's active machines and the supply from generators, then compute `satisfaction`.
-4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch. Priority (D21): own fuel, then the machine's single fuel slot (the loaded fuel, or the best fuel in stock), then input. They fill only to `INSERTER_FILL_FRACTION` (20%) of the limit, leaving the rest in the inventory.
+4. **Inserters** (Phase 7b, built: `advanceInserters`): move items from the inventory into the input and fuel buffers of their site or patch. Priority (D21): own fuel, then the turrets' ammo slot where turrets are placed (D53), then the machine's single fuel slot (the loaded fuel, or the best fuel in stock), then input. They fill only to `INSERTER_FILL_FRACTION` (20%) of the limit, leaving the rest in the inventory.
 5. **Machines**: run `machineStep` for every active site (`advanceSites`) and `drillStep` for every patch drill (`advanceDrills`).
 5b. **Pollution** (stage 11.1, built: `advancePollution`, D41; absorption, evolution and attacks come in 11.2–11.4): add what the machines that worked this tick polluted to the pool, subtract what the trees absorb, raise evolution, and check whether an attack forms. After machines (it needs to know what worked), before belts.
 (Step 1 also runs `advancePlayer` (stage 11.9c): the death penalty's countdown and health regeneration; hand actions advance by `handSpeed`, a quarter while recovering.)
-5c. **Swarms** (stage 11.6b, built: `advanceSwarms`, D48): each swarm attacks one random placed unit at its location (biters × 7 × 1.71 HP/s), writes its health into `health.damaged`, destroys it at 0 HP through the hand-removal thunks in destroy mode (nothing refunded), and once the location is wiped lingers `SWARM_LINGER_SECONDS`, then moves on (polluters first, else any) or leaves. Each destruction also records a ghost (`ghosts` slice, 11.6c) that the add thunks count down; badges past `GHOST_BADGE_SECONDS` of game time are expired at the end of this step. Damaged biters regenerate 0.6/s here (11.6d); Fight Back (`fightBack`, a player action, not a tick step) hits the weakest biter with the magazine's damage, using the Shoot Trees weapon, ammo and cooldown.
+5c. **Swarms** (stage 11.6b, D48; approach, turrets and walls D53, built: `advanceSwarms` in `features/swarms/swarms.js`). Two passes, in this order:
+   1. **Turrets fire** (`fireTurrets`, once per place with a swarm): turrets × `fireRate` rounds a second, spread over the ticks by the tick count (`turretRoundsThisTick`), at the weakest enemy of the place's engaged swarms, through its resistances (`afterResistance`, `combat/damage.js`). Rounds come from the place's ammo slot (`spendTurretRounds`, magazine roll-over). A swarm wiped out here sends "Your turrets killed the swarm at X".
+   2. **Each swarm steps** (`stepSwarm`):
+      - **approaching:** `approachTicks` counts down (`APPROACH_SECONDS`, 10). Only the amber "Swarm approaching" badge shows; no alert, and Fight Back is refused.
+      - **engaged:** on arrival each enemy gets its own `closeTicks` = (turret range 18 − its range) ÷ its speed + the partial-wall delay (`closingSeconds`), and the swarm notes `wallsAhead` (complete layers standing). Each tick, enemies still closing count down. An enemy in place whose range is within `rangeNeeded(layersAhead)` hits a wall (`wallTarget`); the rest hit the unit target, turrets first (`pickUnit`). Damage is per enemy type (damage × attack rate), into `health.damaged`. The first damage sends "Attack! {mix} attacked X" (`beginAttack`, `started`). A destroyed wall lowers `wallsAhead` by one ("The biters broke through a wall layer at X").
+      - Units reach 0 HP and are destroyed through the hand-removal thunks in destroy mode (nothing refunded). Once nothing but walls is left, the swarm lingers `SWARM_LINGER_SECONDS`, then moves on (polluters first, else any) and closes in again there (no second approach), or leaves.
+   - Each destruction records a ghost (`ghosts` slice, 11.6c) that the add thunks count down; badges past `GHOST_BADGE_SECONDS` of game time are expired at the end of this step. Damaged enemies regenerate at their own rate (`regenerated`). Fight Back (`fightBack`, a player action, not a tick step) hits the weakest enemy with the magazine's damage, using the Shoot Trees weapon, ammo and cooldown.
 5d. **The raid** (stage 11.9b, built: `advanceRaid`, D51): while a raid runs, nests heal 1.2/s and biters 0.6/s, each nest spawns on its timer (up to 7 alive per living nest), the equipped gun fires at the weakest biter (else the weakest nest) through resistances, biters bite the player through armour, and the raid ends in victory (`clearNest`, +0.002 evolution per nest) or at 0 health.
 6. **Belts** (stage 8.8, built: `advanceBelts`): the Belt Lanes attached to each patch or site carry its bank into the inventory at the sum of their `beltSpeed`s (items per second).
 7. **Unlock checks** (Phase 5, built): `checkResearchVisibility` reveals any research whose `visibleWhen` conditions all hold, and applies its `onReveal` effects.
@@ -213,22 +219,56 @@ state.storage.Lanes = 2   // lane-cap multiplier from research (lanes1, lanes2);
 - **Visibility:** roots appear once a Lab site exists (`labSitePlaced`), the rest once everything in `requires` is done (D33). No `visibleWhen`.
 - **Packs** are any item with `isSciencePack`, so later colours are just data.
 
-### Pollution, evolution and attacks (Phase 11, D40; 11.1 built, the rest planned)
+### Pollution, evolution and attacks (Phase 11, D40; built in 11.1-11.4, reworked in D52 and D53)
 ```js
 state.pollution = {
   pool: 0,              // pollution not yet absorbed; spent by attacks
   made: 0, absorbed: 0, // running totals, for the stats screen (built, 11.1-11.2)
   evolution: 0,         // 0 to 1, only rises
   evolutionFrom: { time: 0, pollution: 0, nests: 0 },   // unsquashed shares, for display
-  lastAttack: null,     // { tick, loc, where, biters } (built, 11.4)
+  lastAttack: null,     // { tick, loc, where, biters, enemies } (built, 11.4; `enemies` D53)
   attacks: 0,
+  armed: false,         // the player has owned a weapon: attacks can begin (D52)
+  nextWave: null,       // { size, enemies: { 'Small Biter': 24, 'Small Spitter': 7 } }, rolled ahead (D53)
 }
 ```
 - **Made** (tick step 5b, built): `pollutionSources(state)` lists each machine working now with its `pollution` (per minute, Factorio's units, in `items.js`) × machines; electric ones × their power speed, boilers × load (D41). The tick adds the total ÷ 1200 to `pool` and `made`. The Pollution screen shows the same list.
 - **Absorbed** (built, 11.2): `CAP × H ÷ (H + ores.Wood.harvested)` per minute (60 and 500 per row, D42/D45), where `CAP = ROW_ABSORB × rows` and `H = ROW_HALF × rows` (`src/data/pollution.js`). It halves at H Wood and never reaches 0; each new row adds forest. Each tick: `pool += made`, then `pool −= min(pool, absorbed)`.
 - **Evolution** (built, 11.3, D43; numbers in `src/data/enemies.js`): each tick, and each increase (time 0.000004/s, pollution 0.0000009 per unit made, a destroyed nest 0.002) × (1 − evolution), as in Factorio.
-- **Attacks** (built, 11.4, D44; overhauled 2026-12-30, D52; `features/pollution/attacks.js`): once the player has owned a weapon (`pollution.armed`, the first Pistol), 60 s have passed since the last wave, and the pool is past `ATTACK_REACH_POLLUTION` (300, the pollution reaching the nests) by enough to buy a full wave of `waveSize(evolution)` small biters (= min(50, 1 + floor(evolution × 100))) at 4 each. The wave takes only the 4s and targets a polluting site or patch, weighted by pollution per minute. The first attack brings back the guide as a combat lesson (`combatStep`, D52).
+- **Attacks** (built, 11.4, D44; overhauled 2026-12-30, D52; mixed waves 2027-01-01, D53; `features/pollution/attacks.js`): once the player has owned a weapon (`pollution.armed`, the first Pistol) and 60 s have passed since the last wave:
+  - the next wave of `waveSize(evolution)` enemies (= min(50, 1 + floor(evolution × 100))) is **rolled ahead** and kept in `nextWave`, so the Pollution screen can name it ("A wave of 24 small biters and 7 small spitters comes when the pool reaches 424"). It is re-rolled only when evolution changes the size;
+  - the mix comes from `SPAWN_WEIGHTS` (`src/data/enemies.js`, Factorio 1.1's spawn tables): `spawnOdds(evolution)` (`features/pollution/waveMix.js`) reads each nest's weights, straight-line between the listed evolutions, normalises each table and averages the biter and spitter nests. `rollWave` draws one type per enemy;
+  - the wave sets off when the pool passes `ATTACK_REACH_POLLUTION` (300, the pollution reaching the nests) + `waveCost` (Σ each enemy's `pollutionToJoin`: small 4, medium biter 20, big 80, behemoth 400; spitters 4, 12, 30, 200). It spends only `waveCost`, targets a polluting site or patch weighted by pollution per minute, and becomes an **approaching** swarm (no alert yet);
+  - the first attack brings back the guide as a combat lesson (`combatStep`, D52).
 - Saved through `mergeSaved`, so older saves start with an empty pool and no migration is needed.
+
+### Enemies (static, `src/data/enemies.js`)
+- `ENEMY_DEFS`: all eight units (Small, Medium, Big and Behemoth Biter and Spitter), with Factorio 1.1 health, regeneration, speed (km/h), `pollutionToJoin`, damage and type, attack rate, range and resistances. Spitters' area of effect and acid puddles are **comments only** for now (OQ5: they may come into raids).
+- `SPAWN_WEIGHTS`: `{ biterNest: { type: [[evolution, weight], …] }, spitterNest: {…} }`.
+- The file's order is the display order (`describeEnemies`, the badge). A new unit is a data entry plus a sprite; no code.
+
+### Defences (D53, built: `features/defences/`)
+```js
+state.defences.byLoc['site:2'] = { walls: 140, turrets: 2, ammo: { item: 'Firearm Magazine', count: 4, rounds: 7 } }
+```
+- Saved; an entry is dropped when all three are empty. Gun Turrets (capped by `storage.Machines`) and Stone Walls (capped by `storage.Ingredients`) come from the idle pool through `addDefence` / `removeDefence` (bulk-ready; destroy mode leaves ghosts). The Defences section shows on active sites and patches once Turrets or Stone Walls is researched.
+- **Walls** are one count; the layers are derived (`walls.js`, pure): layer n holds `WALL_LAYER_FIRST + WALL_LAYER_STEP × (n − 1)` (100, 110, 120…), filled from the inside out. `partialDelaySeconds` = remainder ÷ layer size × 0.5 s. `rangeNeeded(layers)` = 12 + (layers − 1): an enemy needs more range than that to hit past the walls.
+- **Ammo:** one magazine slot per place, shared by its turrets, limit turrets × `TURRET_AMMO_PER_TURRET` (10). Loaded by hand (`loadTurretAmmo`) or by inserters (`feedTarget` gains `ammo`). Taking off the last turret refunds whole magazines; a destroyed last turret loses them.
+- Patches show their Inserters rows only when `patchNeedsInserters` (burner drills, turrets, or inserters already there), and their power row when they drill or need inserters, so a water patch with turrets can feed and power them.
+
+### Swarms (stage 11.6, D48; reshaped D53, save version 5)
+```js
+state.swarms = { nextId, panelOpen, list: [{
+  id: 3, loc: 'site:2', where: 'Site 2',
+  enemies: [{ type: 'Small Biter', hp: 15, closeTicks: 0 }, { type: 'Small Spitter', hp: 10, closeTicks: 9 }],
+  phase: 'engaged',            // 'approaching' → 'engaged'
+  approachTicks: 0, started: true,   // started: the first damage was dealt (the alert went)
+  target: 'Stone Furnace', wallTarget: 'Stone Wall', wallsAhead: 1,
+  lingerTicks: null,           // counts down once only walls are left to attack
+}] }
+```
+- A swarm holds a **mix** of types. Each enemy closes in at its own speed and range, so behind one complete layer the biters hit the walls while the spitters fire over them.
+- The panel, the Attack button, the red flash and the combat lesson count only started swarms; `swarmStatus` gives the panel's "Approaching / Closing in / At the walls / Inside".
 
 > **Why this is good practice:** the pool is a single number that links cause (machines) to effect (attacks), so it is easy to show, test and tune. Keeping the curve's two numbers in a data file means balancing never touches the logic.
 
@@ -241,9 +281,13 @@ state.pollution = {
 ## 5. Saving (Phase 2)
 ```js
 localStorage['factory-clicker-save'] = JSON.stringify({
-  saveVersion: 3, savedAt: Date.now(), state: { /* only the changing slices */ } })
+  saveVersion: 5, savedAt: Date.now(), state: { /* only the changing slices */ } })
 // v2 (Phase 4): saves the craft queue; the migration removes `tempCount` from v1 saves.
+// v3 (stage 8.8): the belt bus is retired; lane belts go back to the idle pool.
+// v4 (stage 9.4): the 'automation' research is renamed 'automation1'.
+// v5 (D53 step 5): one-type swarms ({ enemy, biters }) become mixed ({ enemies }), engaged.
 ```
+- New saved fields that have a safe default (an empty slice, `null`, `false`) need no migration: `mergeSaved` fills them in. A migration is only for data whose **shape** changed.
 - **When:** every N seconds and on `beforeunload`.
 - **On load:** run `migrations[v]` in order up to the current version, then hydrate the store.
 - **`savedAt`** records when the save was made. It is **not** used to simulate time away (no offline progress, D34).

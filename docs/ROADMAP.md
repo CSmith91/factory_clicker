@@ -18,7 +18,7 @@
 | 8 | Power, fluids, attachments, day/night (stages 8.0–8.10, D26) | ✅ after each stage |
 | 9 | Labs and first science (red science) (stages 9.1–9.4, done) | ✅ |
 | 10 | Assemblers | ✅ |
-| 11 | Pollution, evolution, attacks, repairs, military, nests (stages 11.0–11.9, D40) | ✅ after each stage |
+| 11 | Pollution, evolution, attacks, repairs, military, nests, defences (stages 11.0–11.10, D40, D53) | ✅ after each stage |
 | 12 | Expansion map, mobile, art. *(Offline progress removed, D34)* | ✅ |
 
 > **Why this is good practice:** this ordering is sometimes called the *strangler fig* approach. The new system grows around the old one a piece at a time until the old one can be removed.
@@ -462,6 +462,7 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 | 11.7 | Repairs (Repair Pack) | Healing rate; manual or automatic |
 | 11.8 | Player equipment (armour, gun, ammo) and defending | How the player's shots meet a wave; ammo use |
 | 11.9 | Nests (site 7+) and raids | Q11.2–Q11.5, nest stats |
+| 11.10 | Bulk +10, turrets, walls, the approach, mixed waves (D53) | Wall layers, turret ammo, the four phases, the wave mix |
 
 ### 11.0 Docs ✅ (2026-12-22)
 - D40 records the answers; this table; ARCHITECTURE gains the pollution, evolution and attack model.
@@ -530,13 +531,28 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 - **b. The raid** ✅ (2026-12-28): the panel, the autobattle, Light Armor's resistances (D25), winning; one raid at a time, the gun busy meanwhile.
 - **c. Dying and healing** ✅ (2026-12-28): kit loss, the player's hands at a quarter speed for 30 game seconds (no raid meanwhile), respawn at full health, regeneration 9/s after 10 s (D25).
 
+### 11.10 Defences and the approach (D53) ✅ (2026-12-31 to 2027-01-01)
+Five steps, each committed by the user:
+1. **Bulk +10** ✅: research `bulkManualAdd2` (20 Long Inserters, visible once Automation is researched); Settings offers 5 or 10.
+2. **Turrets and walls you can place** ✅: Gun Turret and Stone Wall (D25, the user's groups and wall resistances), unlocked by the Turrets and Stone Walls researches. A Defences section on active sites and patches. Walls are one count, with layers of 100, 110, 120… worked out from it; destroyed ones leave ghosts.
+3. **Turret ammo** ✅: one shared magazine slot per place (turrets × 10), loaded by hand or by inserters, which check it first and fill it to 20%. Turrets sit above walls.
+4. **The approach** ✅: swarms approach for 10 s (an amber "Swarm approaching" badge, no alert), then close in while turrets fire at the weakest enemy. Walls hold back enemies without the range; one wall lost breaks a layer. Inside, turrets are attacked first. The alert comes with the first damage. Patches show inserters only when something there needs feeding.
+5. **Mixed waves** ✅: all eight biter and spitter sizes (Factorio 1.1, D25), Factorio's spawn table by evolution, the next wave rolled ahead and named on the Pollution screen, each enemy at its own pollution cost. One swarm holds the mix: biters hit walls while spitters fire over them. Save version 5. Water and oil patches with turrets get their inserters and power row.
+
+**Acceptance:** turrets with ammo can kill a wave before it deals damage; a Small Spitter fires over one complete layer but not two; the Pollution screen names the next wave. These are covered by tests (`approach.test.js`, `attacks.test.js`), not yet by a play-test. A mixed swarm with biters at the walls and spitters firing over them at the same time has no test of its own yet.
+
+> **Why this is good practice:** defences were built bottom-up, each step usable before the next: things you can place (no effect), then what feeds them, then the fight that uses them, then the enemies that test them. The swarm's saved shape was changed once, in step 5, when the user named the future need (mixed sizes), rather than after several more features had built on the old shape.
+
 ### Later
-- Walls and turrets (research), spitters and worms, medium/big/behemoth sizes chosen by evolution, nest cooldown (360 → 150 ticks with evolution).
+- Worms; nest cooldown (360 → 150 ticks with evolution).
+- **Spitter acid puddles and area of effect in raids** (OQ5): the stats are comments in `enemies.js`; questions to ask when raids come up again.
+- **Stronger turret ammo:** Firearm Magazines barely scratch the bigger units (a Behemoth Biter's 12 flat physical resistance leaves about 0.1 damage a round, below its 6/s regeneration). Piercing ammo and other turrets come by proposal.
+- **Bots repair walls and turrets** (with D49's bot repairs).
 - **Bandolier** (post-lab research, D47): 3 weapon slots and 6 ammo slots.
 - **Fish** (D49): farmed by hand on water patches; they heal the player. Shown once the player first loses health.
 - **Bots repair** (D49): automated repairs after the bot research and a logistic network.
-- **Stronger kit for rows 4+** (11.9b balance check): with the Pistol and Light Armor, row 4 (2 nests) can't be won. The SMG, piercing ammo, heavy armour and turrets come by proposal.
-- **More bulk** (D47): researches adding 10, 100 and MAX to the Settings bulk amount; bots later replace most manual handling.
+- **Stronger kit for rows 4+** (11.9b balance check): with the Pistol and Light Armor, row 4 (2 nests) can't be won. The SMG, piercing ammo and heavy armour come by proposal (turrets defend the base, not raids).
+- **More bulk** (D47): researches adding 100 and MAX (10 is built, D53) to the Settings bulk amount; bots later replace most manual handling.
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 
 > **Why this is good practice:** the stages follow cause and effect: pollution first, then what removes it, then what it causes. Each stage can be watched working on the stats screen before the next depends on it. Harmless waves come before damage so the trigger rules (threshold, cooldown, tutorial) can be tuned without wrecking anyone's factory, the same way games test a nest before giving it teeth.

@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2027-01-01 |
-| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. |
+| **Last updated** | 2027-01-02 |
+| **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. **11.10** (D53: Bulk +10, turrets, walls, the approach, mixed waves of all eight units) done. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
 | **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **525/525 pass** (2027-01-01). Save version **5**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | D53 step 5 (mixed waves, all eight enemy units, save version 5) and power on water patches with turrets. Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits D53 step 5, which completes D53. Then: docs (ARCHITECTURE/ROADMAP for D53), OQ5 when raids come up again, or the user's next choice. D1: Claude never touches `main` or deploys unless asked. |
+| **Uncommitted work** | The D53 docs update (ARCHITECTURE, ROADMAP, this journal). D53 is committed and complete. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits the docs update. Then: a play-test of D53, a test for a mixed swarm at the walls (see ROADMAP 11.10), OQ5 when raids come up again, or the user's next choice. D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -254,6 +254,24 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-02: D53 in ARCHITECTURE and ROADMAP
+**Intent.** The user committed D53 step 5 and asked for the two docs to catch up. Docs only; no code or data.
+
+> **Why this is good practice:** ARCHITECTURE says how the code works *now*, and it is what a newcomer (or Claude after a context reset) reads first. A doc that still describes one-type swarms would send them the wrong way. Updating it straight after a feature lands, while the details are fresh, is cheaper than reconstructing them later from the code.
+
+**Outcome.**
+- ARCHITECTURE:
+  - tick step 4 (inserters check turret ammo first);
+  - step 5c rewritten (turrets fire first, then each swarm's approach, closing, walls and inside);
+  - the pollution model (`armed`, `nextWave`, the wave mix and costs);
+  - new sections for Enemies, Defences and Swarms;
+  - save versions 3 to 5, and when a migration is needed.
+- ROADMAP:
+  - Phase 11 gains stage **11.10** (D53's five steps, ✅);
+  - Later drops what D53 built and adds acid puddles in raids (OQ5), stronger turret ammo, and bots repairing defences.
+- Checked against the code: the save version, migration keys, slice fields and exported functions.
+- Found while checking: the tests don't yet put biters and spitters together in one swarm at the walls. This is noted in ROADMAP 11.10 as untested.
 
 ### 2027-01-01: Water patch power; D53 step 5, the wave mix and every enemy size
 **Intent.**
