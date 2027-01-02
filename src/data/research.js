@@ -202,5 +202,5 @@ export const RESEARCH_DEFS = {
         desc: 'Need for speed: Insert faster.',
         units: 30, unitCost: { "Red Science": 1}, unitTime: 15,
         requires: ['electronics'],
-        effects: [{ unlock: 'Fast Inserter'}] }, // later: { unlock: 'Filter Inserter'}, once its mechanic is decided
+        effects: [{ unlock: 'Fast Inserter'}, { unlock: 'Filter Inserter'}] },
 };

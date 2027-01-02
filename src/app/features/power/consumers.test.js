@@ -171,6 +171,11 @@ test('needsPowerConnection: stone furnace sites and patches only with something 
   expect(needsPowerConnection(store.getState(), 'site:1')).toBe(false);
   expect(needsPowerConnection(store.getState(), STONE)).toBe(false);
 
+  // One furnace to feed: inserters need room under the band cap (D55, 2 per fed unit).
+  store.dispatch(unlock({ itemName: 'Stone Furnace' }));
+  changeInventory(store.dispatch, 'Stone Furnace', 1);
+  store.dispatch(addMachineToSite(1));
+  expect(needsPowerConnection(store.getState(), 'site:1')).toBe(false);   // a stone furnace needs no power
   changeInventory(store.dispatch, 'Burner Inserter', 1);
   store.dispatch(addInserter('site:1', 'Burner Inserter'));
   expect(needsPowerConnection(store.getState(), 'site:1')).toBe(false);   // a burner needs no power

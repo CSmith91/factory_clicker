@@ -18,14 +18,14 @@ import { decrementIngredientIdleCount } from '../ingredients/ingredientsSlice';
 import {
     placeInserter, takeInserter, changeInserterFuel, startSwing, advanceSwing, endSwing,
 } from './insertersSlice';
-import { feedTarget, deliver } from './locations';
+import { feedTarget, deliver, inserterCap, whereOf } from './locations';
 import { itemCount, changeInventory, unplaceUnit, refunder } from '../../inventory';
 import { reserveOf } from '../reserves/reservesSlice';
 import { isElectric, isPowered, electricSpeed } from '../power/consumers';
 import { secondsToTicks } from '../../engine/constants';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { defOf, FUELS, FUELS_BEST_FIRST, fuelToBurn, loadedFuel } from '../machines/common';
-import { INSERTER_FILL_FRACTION } from '../../../data/sites';
+import { INSERTER_FILL_FRACTION, INSERTERS_PER_UNIT_PER_BAND } from '../../../data/sites';
 
 // Magazines, in items.js order (turret ammo, D53)
 // Turret ammo: only what a Gun Turret fires (bullets, not shotgun shells)
@@ -35,6 +35,14 @@ export const INSERTER_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGRED
 
 const EMPTY = { count: 0, fuel: {}, swing: null };
 export const inserterGroup = (state, loc, type) => state.inserters[loc]?.[type] || EMPTY;
+
+// Inserter bands (D55): 1 = Burner, Inserter, Fast, Stack; 2 = Long; 3 = Filter, Stack Filter.
+export const bandOf = (type) => INGREDIENT_DEFS[type]?.inserterBand || 1;
+export const INSERTER_BANDS = [...new Set(INSERTER_TYPES.map(bandOf))].sort();
+// How many inserters of one band are placed at a location.
+export const bandCount = (state, loc, band) => INSERTER_TYPES
+    .filter(type => bandOf(type) === band)
+    .reduce((sum, type) => sum + inserterGroup(state, loc, type).count, 0);
 
 const isBurnerInserter = (type) => Boolean(INGREDIENT_DEFS[type]?.isBurner);
 
@@ -195,12 +203,18 @@ export const inserterStatus = (state, loc, type) => {
 export const addInserter = (loc, type) => (dispatch, getState) => {
     const state = getState();
     if (!INGREDIENT_DEFS[type]?.isInserter || !feedTarget(state, loc)) return;
+    const band = bandOf(type);
+    const cap = inserterCap(state, loc);
+    if (bandCount(state, loc, band) >= cap) {
+        dispatch(addAlert(`${whereOf(loc)} has room for ${cap} band-${band} inserters (${INSERTERS_PER_UNIT_PER_BAND} per fed unit).`));
+        return;
+    }
     if ((state.ingredients[type]?.idleCount || 0) < 1) {
         dispatch(addAlert(`No idle ${type}s`));
         return;
     }
     dispatch(decrementIngredientIdleCount({ itemName: type, amount: 1 }));
-    dispatch(placeInserter({ loc, type }));   // no cap per location (D19)
+    dispatch(placeInserter({ loc, type }));   // capped per band (D55, above)
     dispatch(placeBack({ loc, type }));       // counts down a ghost badge (11.6c)
 };
 

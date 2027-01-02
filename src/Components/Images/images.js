@@ -24,6 +24,8 @@ import inserter from './inserter.png'
 import longInserter from './long_inserter.png'
 import fastInserter from './fast_inserter.png'
 import stackInserter from './stack_inserter.png'
+import filterInserter from './filter_inserter.png'
+import stackFilterInserter from './stack_filter_inserter.png'
 import belt from './belt.png'
 import fastBelt from './fast_belt.png'
 import expressBelt from './express_belt.png'
@@ -114,7 +116,9 @@ const images = {
     "Inserter": inserter,
     "Long Inserter": longInserter,
     "Fast Inserter": fastInserter, 
+    "Filter Inserter": filterInserter,
     "Stack Inserter": stackInserter,
+    "Stack Filter Inserter": stackFilterInserter,
     'Offshore Pump': offshorePump,
     'Burner Drill': burnerDrill,
     'Electric Drill': electricDrill,

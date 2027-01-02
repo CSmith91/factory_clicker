@@ -105,6 +105,7 @@ state.inserters['patch:Stone']['Burner Inserter'] = { count: 1, fuel: { Wood: 0.
 ### Inserters (Phase 7b, built)
 - `state.inserters[location][type] = { count, fuel, swing }`, where location is `site:<id>` or `patch:<ore>`.
 - `features/inserters/locations.js` is the only code that knows what a location holds (`feedTarget`) and how to fill it (`deliver`). A new kind of location (a lab in Phase 9, an assembler in Phase 10) is one more branch there.
+- **Bands and the cap (D55).** Each inserter's `inserterBand` (items.js: 1 burner/inserter/fast/stack, 2 long, 3 filter/stack filter; `bandOf`). `locations.fedUnits(state, loc)` counts an active site's `machines` (a Power site: Boilers, not engines), a patch's Burner Drills, and Gun Turrets. `inserterCap` = `INSERTERS_PER_UNIT_PER_BAND` (data/sites.js, 2) × fedUnits, the same for every band and never stored. `addInserter` refuses when `bandCount` has reached it; a place already over (an old save, a machine removed) keeps its inserters. `whereOf` ("Site #2") lives here too, shared with swarms.
 
 ### Belts (stage 8.8; the Phase 7c bus is retired)
 ```js

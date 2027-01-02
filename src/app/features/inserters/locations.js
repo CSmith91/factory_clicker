@@ -10,7 +10,7 @@ import {
     recipeInput, bufferLimit, isBurner, isLabSite, isAssemblerSite, sitePacks, SCIENCE_PACKS,
     siteInputs, recipeCost, slotLimit,
 } from '../sites/sitesThunks';
-import { BUFFER_PER_MACHINE } from '../../../data/sites';
+import { BUFFER_PER_MACHINE, INSERTERS_PER_UNIT_PER_BAND } from '../../../data/sites';
 import { defencesAt, addTurretMagazines } from '../defences/defencesSlice';
 import { turretAmmoLimit } from '../defences/defencesThunks';
 import { magazineSize } from '../player/playerThunks';
@@ -20,6 +20,12 @@ export const patchKey = (ore) => `patch:${ore}`;
 
 // The drill type inserters feed on a patch: only burner drills take fuel.
 const FED_DRILL = 'Burner Drill';
+
+// 'site:1' → 'Site #1', 'patch:Stone' → 'Stone patch' (the same names the attack alerts use)
+export const whereOf = (loc) => {
+    const [kind, name] = loc.split(':');
+    return kind === 'site' ? `Site #${name}` : `${name} patch`;
+};
 
 const parse = (loc) => {
     const [kind, ...rest] = loc.split(':');
@@ -77,6 +83,16 @@ const machineTarget = (state, loc) => {
         fuel: g.fuel,
     };
 };
+
+// Inserter bands (D55, replaces D19's "no cap per location"). The units inserters feed here:
+// an active site's machines (a Power site counts its Boilers, not its Steam Engines), a
+// patch's Burner Drills (electric drills take nothing), and Gun Turrets anywhere. Each band
+// may hold INSERTERS_PER_UNIT_PER_BAND inserters per unit, so a new band (Long, then Filter
+// Inserters) is the way to feed a place faster. A place over its cap (an old save, or a
+// machine removed) keeps its inserters; only adding more is refused.
+export const fedUnits = (state, loc) =>
+    (machineTarget(state, loc)?.machines || 0) + defencesAt(state, loc).turrets;
+export const inserterCap = (state, loc) => INSERTERS_PER_UNIT_PER_BAND * fedUnits(state, loc);
 
 // Whether a patch's Inserters rows show (user's rule, 2027-01-01): only while there is
 // something to feed, i.e. burner drills (fuel) or Gun Turrets (ammo), so a patch with only

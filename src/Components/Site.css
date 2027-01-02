@@ -154,6 +154,15 @@
     row-gap: 2px;
 }
 
+.inserter-band {
+    font-size: 12px;
+}
+
+/* A band at (or over) its cap (D55): the bank-full colour */
+.inserter-band.band-full {
+    color: var(--full);
+}
+
 .control-row > .muted {
     font-size: 12px;
 }

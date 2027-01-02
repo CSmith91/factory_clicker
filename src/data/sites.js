@@ -42,6 +42,12 @@ export const BUFFER_PER_MACHINE = 10;
 // 0.2 × 10 per machine = 2 per machine. Hand-loading can still fill to 100%.
 export const INSERTER_FILL_FRACTION = 0.2;
 
+// Inserter bands (D55): each place may hold this
+// many inserters of each band per unit they feed
+// (furnace, assembler, lab, boiler, burner drill,
+// Gun Turret). 3 furnaces: 6 in every band.
+export const INSERTERS_PER_UNIT_PER_BAND = 2;
+
 // Pipe Lanes a Power site needs attached to take water from the
 // Water patch (Q8.12, 2026-12-16). One lane = 100 Pipes.
 // A site in row r needs r × this (Q8.16c, per site distance);

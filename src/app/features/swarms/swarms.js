@@ -37,6 +37,7 @@ import { describeEnemies, ENEMY_ORDER } from '../pollution/waveMix';
 import { removeMachineFromSite, removeEngineFromSite, weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
 import { shotDamage, turretShotDamage, fireRate } from '../combat/bonuses';
 import { removeInserter } from '../inserters/insertersThunks';
+import { whereOf } from '../inserters/locations';
 import { removeDrill } from '../drills/drillsThunks';
 import { removePump } from '../pumps/pumpsThunks';
 import { removeDefence } from '../defences/defencesThunks';
@@ -48,11 +49,8 @@ import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { ENEMY_DEFS, SWARM_LINGER_SECONDS, GHOST_BADGE_SECONDS } from '../../../data/enemies';
 import { INGREDIENT_DEFS } from '../../../data/items';
 
-// 'site:1' → 'Site #1', 'patch:Stone' → 'Stone patch' (the same names the attack alerts use)
-export const whereOf = (loc) => {
-    const [kind, name] = loc.split(':');
-    return kind === 'site' ? `Site #${name}` : `${name} patch`;
-};
+// whereOf ('site:1' → 'Site #1') now lives in the location adapter, shared with inserters (D55).
+export { whereOf };
 
 export const swarmsAt = (state, loc) => (state.swarms?.list || []).filter(s => s.loc === loc);
 export const swarmHealth = (swarm) => swarm.enemies.reduce((sum, e) => sum + e.hp, 0);

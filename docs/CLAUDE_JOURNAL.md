@@ -13,10 +13,10 @@
 | **Last updated** | 2027-01-02 (later) |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. **11.10** (D53: Bulk +10, turrets, walls, the approach, mixed waves of all eight units) done. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **547/547 pass** (2027-01-02). Save version **6**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **557/557 pass** (2027-01-02). Save version **6**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | D56 step 1 of 4 (the Shoot Trees revamp). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user commits step 1. Then step 2 (inserter bands, D55), step 3 (raid data and the row roll), step 4 (the raid engine, priority, retreat), as in ROADMAP 11.11. D1: Claude never touches `main` or deploys unless asked. |
+| **Uncommitted work** | D55 step 2 of 4 (inserter bands, the Filter and Stack Filter Inserters). Temporary Reset button T1 is still in the game. |
+| **Next action** | The user commits step 2. Then step 3 (raid data and the row roll), step 4 (the raid engine, priority, retreat), as in ROADMAP 11.11. D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -264,6 +264,39 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-02: Filter and Stack Filter Inserter icons (one-off D10 exception)
+**Intent.** The user asked for icons matching the other inserters and, for this one request only, allowed Claude to find and add them. **D10 still stands** for everything else.
+
+**Outcome.**
+- Source: the Factorio wiki's `Filter_inserter.png` and `Stack_filter_inserter.png` (64×64, Wube's 1.1 artwork: purple and grey, the same style as the existing yellow, blue and green inserter icons).
+- Resized to 32×32 (the existing inserter icons' size) with System.Drawing, high-quality bicubic, and saved as `src/Components/Images/filter_inserter.png` and `stack_filter_inserter.png`.
+- `images.js`: imports `filterInserter`, `stackFilterInserter`; `images` entries "Filter Inserter" and "Stack Filter Inserter". Lint clean.
+- Third-party art, like the other inserter icons: on the Phase 12 list of sprites the user replaces (D10).
+
+> **Why this is good practice:** logging a one-off exception, and where the files came from, means nobody later mistakes it for a change to the rule, and the list of third-party art to replace stays complete.
+
+### 2027-01-02: D55 step 2, inserter bands
+**Intent.** The user committed step 1. Step 2: each place's inserter cap per band (D55), the band field on each inserter, and the two band-3 items. Sources: Factorio 1.1.110 `entities.lua`, `recipe.lua` and `technology.lua`. The Filter Inserter has the Fast Inserter's speed, 150 health, 8 kJ a move against 7, and is unlocked by Fast Inserter. The Stack Filter Inserter matches the Stack Inserter (160 health, 20 kJ, 1 kW drain). Both stack types come from the Stack Inserter research (150 × red + green, 30 s; prerequisites Fast Inserter, Logistics 2, Advanced Electronics).
+
+> **Why this is good practice:** the cap is worked out from what is placed (2 × fed units per band), never stored. Adding or removing a furnace changes it at once, with nothing to keep in step and no save migration.
+
+**D25 proposals (all accepted, applied one at a time):**
+1. `INSERTERS_PER_UNIT_PER_BAND = 2` (`data/sites.js`).
+2–6. `inserterBand`: 1 on the Burner Inserter, Inserter, Fast Inserter and Stack Inserter; 2 on the Long Inserter.
+7. Filter Inserter (`items.js`): Electronic Circuit 4 + Fast Inserter 1, 0.5 s, maxCarry 1, machineSpeed 2.31, energy idle 0.5 / active **52** (the user's correction from the wiki; my estimate was 53), health 150, band 3.
+8. Stack Filter Inserter: Electronic Circuit 5 + Stack Inserter 1, 0.5 s, maxCarry 2, machineSpeed 2.31, energy idle 1 / active 132, health 160, band 3.
+9–10. Their `ingredientsSlice` entries (`count 0, unlocked: testMode, idleCount 0`).
+11. `fasterInserter` also unlocks the Filter Inserter (the "later" comment removed).
+- **Asked:** nothing unlocks the Stack or Stack Filter Inserter (Factorio's research needs green science). The user chose to **leave them locked**; noted on the ROADMAP (Later).
+
+**Outcome.**
+- `inserters/locations.js`: `fedUnits` (an active site's machines, a Power site's Boilers, a patch's Burner Drills, plus Gun Turrets) and `inserterCap`. `whereOf` moved here from `swarms.js` (swarms re-exports it), so inserters can name the place without an import loop.
+- `insertersThunks.js`: `bandOf`, `INSERTER_BANDS`, `bandCount`. `addInserter` refuses at the cap: "Site #1 has room for 2 band-1 inserters (2 per fed unit)." Over-cap places keep theirs. A bulk add stops at the cap; `repeatAction` shows only the first click's alerts, as before.
+- `Inserters.jsx`: rows grouped by band, each headed "Band 1 inserters: 6 / 6" (the bank-full colour once full; the tooltip says what counts). `Site.css`: `.inserter-band`.
+- Tests: new `inserterBands.test.js` (10: bands, the cap per place kind, refusal, shared and independent bands, over-cap, bulk). `health.test.js` lists the two new inserters' health. `consumers.test.js` gave its furnace site a furnace: inserters on an empty site are now refused, which is D55 working as meant.
+- Full suite **557/557** (54 suites); lint clean. Static screenshot of a 3-furnace site (band 1 at 6 / 6, band 2 at 2 / 6, band 3 at 0 / 6): fine; scratch profile deleted. No dev server started.
+- Docs: ROADMAP 11.11 step 2 ✅ and the Stack Inserter research under Later; ARCHITECTURE inserters section (bands and the cap).
 
 ### 2027-01-02: D56 step 1, the Shoot Trees revamp
 **Intent.** Plan approved (steps: 1 Shoot Trees, 2 inserter bands, 3 raid data and the row roll, 4 the raid engine). Step 1: trees a shot per gun, the ammo rule, and the kit's gun cycle with the ammo auto-swap (D56).
