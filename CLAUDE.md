@@ -29,6 +29,7 @@ Factory Clicker is an incremental (clicker) game that pays tribute to **Factorio
   - never batched, never silent, and never relying on the editor's own accept prompt (auto mode can skip it).
 
   Data errors found outside a proposal are still reported, not fixed.
+- **UK spelling everywhere (D54).** Docs, UI text, comments, variable and constant names, and item and research names use UK spelling (armour, colour, defence, behaviour, centre, grey). **Convert all new input** to UK spelling before it goes in, including names copied from the Factorio wiki. Only names fixed by the language or a library (CSS `color`, `center`) stay US. Renaming an existing item is still a D25 proposal, with a save migration.
 - **No emojis without review (D27).** Claude never adds an emoji (or emoji-style pictograph) to the game, its UI text, or its tests on its own.
   - Before adding one, Claude **halts coding** and asks the user in a pop-up, offering a **written alternative** (e.g. "Power" instead of ⚡). The user reviews it and decides.
   - Emojis Claude finds already in the UI are reported with a written alternative, not silently kept or changed.

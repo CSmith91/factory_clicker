@@ -31,20 +31,20 @@ const kitStore = () => {
   const store = makeStore();
   store.dispatch(unlockItem('metalwork1'));
   store.dispatch(unlockTool({ toolName: 'Hammer' }));
-  ['Firearm Magazine', 'Pistol', 'Light Armor', 'Iron Plate', 'Copper Plate'].forEach(n => store.dispatch(unlock({ itemName: n })));
+  ['Firearm Magazine', 'Pistol', 'Light Armour', 'Iron Plate', 'Copper Plate'].forEach(n => store.dispatch(unlock({ itemName: n })));
   return store;
 };
 
 describe('the data (D47, D25 proposals)', () => {
-  test('Pistol and Light Armor are equipment, at most 1 each; magazines hold 10 rounds', () => {
+  test('Pistol and Light Armour are equipment, at most 1 each; magazines hold 10 rounds', () => {
     expect(INGREDIENT_DEFS.Pistol).toMatchObject({ isEquipment: true, slot: 'weapon', max: 1, fireRate: 4 });
-    expect(INGREDIENT_DEFS['Light Armor']).toMatchObject({ isEquipment: true, slot: 'armor', max: 1 });
+    expect(INGREDIENT_DEFS['Light Armour']).toMatchObject({ isEquipment: true, slot: 'armour', max: 1 });
     expect(INGREDIENT_DEFS['Firearm Magazine']).toMatchObject({ slot: 'ammo', magazineSize: 10 });
     expect(PLAYER_MAX_HEALTH).toBe(250);
     expect(AMMO_SLOT_SIZE).toBe(50);
     const store = makeStore();
     expect(getStorageLimit(store.getState().storage, 'Pistol')).toBe(1);
-    expect(getStorageLimit(store.getState().storage, 'Light Armor')).toBe(1);
+    expect(getStorageLimit(store.getState().storage, 'Light Armour')).toBe(1);
   });
 });
 
@@ -57,12 +57,12 @@ describe('the craft cap of 1, counting the queue and what you wear', () => {
     expect(alerts(store).at(-1)).toBe('Storage is full. You cannot craft Pistol.');
   });
 
-  test('an equipped Light Armor still counts: no second one', () => {
+  test('an equipped Light Armour still counts: no second one', () => {
     const store = kitStore();
-    give(store, { 'Light Armor': 1, 'Iron Plate': 80 });
-    store.dispatch(equip('Light Armor'));
-    expect(ing(store, 'Light Armor')).toMatchObject({ count: 1, idleCount: 0 });
-    expect(store.dispatch(queueCraft('Light Armor'))).toBe(false);
+    give(store, { 'Light Armour': 1, 'Iron Plate': 80 });
+    store.dispatch(equip('Light Armour'));
+    expect(ing(store, 'Light Armour')).toMatchObject({ count: 1, idleCount: 0 });
+    expect(store.dispatch(queueCraft('Light Armour'))).toBe(false);
   });
 });
 
@@ -132,7 +132,7 @@ describe('saving (the player slice is saved)', () => {
 
     const { player: _omit, ...oldSave } = saved;
     const old = makeStore(mergeSaved(rootReducer(undefined, { type: '@@init' }), oldSave));
-    expect(player(old)).toEqual({ health: 250, armor: null, weapon: null, ammo: { item: null, count: 0, rounds: 0 }, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 });
+    expect(player(old)).toEqual({ health: 250, armour: null, weapon: null, ammo: { item: null, count: 0, rounds: 0 }, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 });
   });
 });
 
@@ -152,12 +152,12 @@ describe('Weapons, Tools & Repairs on screen', () => {
     unmount();
 
     const store = kitStore();
-    give(store, { Pistol: 1, 'Light Armor': 1, 'Firearm Magazine': 2 });
+    give(store, { Pistol: 1, 'Light Armour': 1, 'Firearm Magazine': 2 });
     render(<Provider store={store}><App /></Provider>);
     fireEvent.click(screen.getByRole('button', { name: 'Equip Pistol' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Equip Light Armor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Equip Light Armour' }));
     fireEvent.click(screen.getByRole('button', { name: 'Load Firearm Magazine' }));
-    expect(player(store)).toMatchObject({ weapon: 'Pistol', armor: 'Light Armor', ammo: { count: 1, rounds: 10 } });
+    expect(player(store)).toMatchObject({ weapon: 'Pistol', armour: 'Light Armour', ammo: { count: 1, rounds: 10 } });
     expect(screen.getByRole('meter', { name: /Rounds left/ })).toHaveAttribute('aria-valuenow', '10');
     expect(screen.queryByText(/Health:/)).not.toBeInTheDocument();
     // no bulk buttons on equipment (the cap is 1), even once Bulk Handling is researched

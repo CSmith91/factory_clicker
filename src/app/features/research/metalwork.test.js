@@ -13,7 +13,7 @@ import { RESEARCH_DEFS } from '../../../data/research';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import Inventory from '../../../Components/Inventory';
 
-const ITEMS = ['Firearm Magazine', 'Iron Stick', 'Light Armor', 'Pistol', 'Repair Pack'];
+const ITEMS = ['Firearm Magazine', 'Iron Stick', 'Light Armour', 'Pistol', 'Repair Pack'];
 
 // Sites 1..cleared cleared, the Hammer and Gears done (hand crafting open)
 const world = (cleared) => {
@@ -31,7 +31,7 @@ test('the data: the accepted proposals (Factorio recipes, the user\'s groups)', 
   expect(Object.fromEntries(ITEMS.map(n => [n, [INGREDIENT_DEFS[n].group, INGREDIENT_DEFS[n].cost, INGREDIENT_DEFS[n].craftTime]]))).toEqual({
     'Firearm Magazine': ['m2', { 'Iron Plate': 4 }, 1],
     'Iron Stick': ['i5', { 'Iron Plate': 1 }, 0.5],
-    'Light Armor': ['m4', { 'Iron Plate': 40 }, 3],
+    'Light Armour': ['m4', { 'Iron Plate': 40 }, 3],
     'Pistol': ['m1', { 'Copper Plate': 5, 'Iron Plate': 5 }, 5],
     'Repair Pack': ['p1', { 'Electronic Circuit': 2, 'Gear': 2 }, 0.5],
   });
@@ -57,14 +57,14 @@ test('20 Iron Plate unlocks the five items', () => {
   expect(ITEMS.every(n => store.getState().ingredients[n].unlocked)).toBe(true);
 });
 
-test('the craft menu: Pistol, Magazine and Armor in Military, Repair Pack in Production, Iron Stick with the intermediates', () => {
+test('the craft menu: Pistol, Magazine and Armour in Military, Repair Pack in Production, Iron Stick with the intermediates', () => {
   const store = world(3);
   store.dispatch(unlockItem('metalwork1'));
   ['Gear', ...ITEMS].forEach(itemName => store.dispatch(unlock({ itemName })));
   render(<Provider store={store}><Inventory /></Provider>);
   const open = (tab) => fireEvent.click(screen.getByRole('button', { name: tab }));
   open('Military');
-  ['Pistol', 'Firearm Magazine', 'Light Armor'].forEach(n => expect(screen.getByRole('button', { name: `Craft ${n}` })).toBeInTheDocument());
+  ['Pistol', 'Firearm Magazine', 'Light Armour'].forEach(n => expect(screen.getByRole('button', { name: `Craft ${n}` })).toBeInTheDocument());
   open('Production');
   expect(screen.getByRole('button', { name: 'Craft Repair Pack' })).toBeInTheDocument();
   open('Intermediate Products');

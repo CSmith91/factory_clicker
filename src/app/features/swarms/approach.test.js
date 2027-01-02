@@ -185,6 +185,33 @@ describe('walls', () => {
     expect(status(two)).toBe('At the walls');
     expect(swarm(two).wallTarget).toMatchObject({ type: WALL });
   });
+
+  test('a mixed swarm: spitters fire over one layer while the biters are held at it', () => {
+    const store = world();
+    place(store, WALL, 100);
+    store.dispatch(addSwarm({ enemies: { 'Small Biter': 10, 'Small Spitter': 2 }, loc: SITE, where: 'Site #1',
+      approachTicks: APPROACH_SECONDS * 20 }));
+    const damaged = (type) => store.getState().health.damaged[`${SITE}|${type}`];
+    const closing = (type) => swarm(store).enemies.filter(e => e.type === type).map(e => e.closeTicks);
+
+    step(store, 200);                                          // the approach is over: each closes in at its own pace
+    expect(swarm(store).wallsAhead).toBe(1);
+    expect(closing('Small Biter')).toEqual(Array(10).fill(30));
+    expect(closing('Small Spitter')).toEqual([9, 9]);         // range 13: it stops 5 tiles out, sooner
+
+    step(store, 9);                                            // the spitters are in range; the biters are not
+    expect(damaged('Stone Furnace')[0]).toBeLessThan(200);     // acid over the wall
+    expect(damaged(WALL)).toBeUndefined();
+    expect(alerts(store)).toContain('Attack! 10 small biters and 2 small spitters attacked Site #1.');
+
+    step(store, 21);                                           // the biters reach the wall and are held there
+    expect(damaged(WALL)[0]).toBeLessThan(350);
+    const furnace = damaged('Stone Furnace')[0];
+    step(store);
+    expect(damaged('Stone Furnace')[0]).toBeLessThan(furnace); // the spitters keep firing meanwhile
+    expect(placedDefence(store.getState(), SITE, WALL)).toBe(100);
+    expect(swarm(store).wallsAhead).toBe(1);
+  });
 });
 
 test('a swarm saved before the approach existed counts as inside and attacking', () => {

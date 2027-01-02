@@ -97,7 +97,7 @@ export const RESEARCH_DEFS = {
                visibleWhen: [{ placedAtLeast: ['Burner Inserter', 1, 'site'] }] },
     metalwork1: { cost: { "Iron Plate": 20 }, title: 'Hardcore Metal Work',
         desc: 'Something is out there. Best be ready for it: guns, ammo, armour and something to patch things up.',
-        effects: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armor' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],
+        effects: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armour' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],
         visibleWhen: [{ siteCleared: 3 }] },   // Phase 11 (D40): site 3's trees cleared
     bulkManualAdd1: { cost: { "Inserter": 20 }, title: 'Bulk Handling',
         desc: 'Why move one when you can move five? Adds +5 and -5 buttons beside every + and -.',
@@ -144,7 +144,7 @@ export const RESEARCH_DEFS = {
         desc: 'Wage an even larger war on the trees.',
         units: 15, unitCost: { "Red Science": 1}, unitTime: 15,
         requires: [],
-        effects: [] },   // Factorio: Submachine Gun, Shotgun, Shotgun Shells
+        effects: [{unlock: "Submachine Gun"}, {unlock: "Shotgun"}, {unlock: "Shotgun Shells"}] },  
     logistics1: { title: 'Logistics',
         desc: 'Sushi never tasted so good.',
         units: 20, unitCost: { "Red Science": 1}, unitTime: 15,
@@ -174,10 +174,33 @@ export const RESEARCH_DEFS = {
         desc: 'You get nothing unlocking this, other than it\'s potential.',
         units: 30, unitCost: { "Red Science": 1}, unitTime: 15,
         requires: ['automation1'],
-        effects: [] },   // Factorio: None
+        effects: [] },   
     steelTools: { title: 'Steel Tools',
         desc: 'Make your hammer last longer.',
         units: 50, unitCost: { "Red Science": 1}, unitTime: 30,
         requires: ['steel'],
         effects: [{ toolWear: { Hammer: 0.2 } }] },   // lasts 5x as long
+    heavyArmour: { title: 'Heavy Armour',
+        desc: 'Time for some proper raids.',
+        units: 30, unitCost: { "Red Science": 1}, unitTime: 30,
+        requires: ['steel', 'military1'],
+        effects: [{ unlock: 'Heavy Armour'}] },
+    physicalProjectileDamage1: { title: 'Physical Projectile Damage 1',
+        desc: 'Pack a bigger punch. +10% of one.',
+        units: 100, unitCost: { "Red Science": 1}, unitTime: 30,
+        requires: ['military1'],
+        effects: [{ ammoDamage: { bullet: 0.1, shotgunShell: 0.1 } },
+                  { turretDamage: { 'Gun Turret': 0.1 } }] },
+                  // bullet damage +10%, gun turret damage +10%, shotgun shell damage +10%
+    weaponShootingSpeed1: { title: 'Weapon Shooting Speed 1',
+        desc: 'Pew pew 10% faster',
+        units: 100, unitCost: { "Red Science": 1}, unitTime: 30,
+        requires: ['military1'], 
+        effects: [{ shootingSpeed: { bullet: 0.1, shotgunShell: 0.1 } }] },
+                  // bullet shooting speed +10%, shotgun shell shooting speed +10%
+    fasterInserter: { title: 'Fast Inserter',
+        desc: 'Need for speed: Insert faster.',
+        units: 30, unitCost: { "Red Science": 1}, unitTime: 15,
+        requires: ['electronics'],
+        effects: [{ unlock: 'Fast Inserter'}] }, // later: { unlock: 'Filter Inserter'}, once its mechanic is decided
 };

@@ -21,11 +21,11 @@ const world = ({ health = 250 } = {}) => {
   const initial = rootReducer(undefined, { type: '@@test/init' });
   const store = makeStore({
     ...initial,
-    player: { ...initial.player, health, weapon: 'Pistol', armor: 'Light Armor', ammo: { item: 'Firearm Magazine', count: 3, rounds: 10 } },
+    player: { ...initial.player, health, weapon: 'Pistol', armour: 'Light Armour', ammo: { item: 'Firearm Magazine', count: 3, rounds: 10 } },
     ingredients: {
       ...initial.ingredients,
       Pistol: { ...initial.ingredients.Pistol, count: 1, idleCount: 0 },
-      'Light Armor': { ...initial.ingredients['Light Armor'], count: 1, idleCount: 0 },
+      'Light Armour': { ...initial.ingredients['Light Armour'], count: 1, idleCount: 0 },
       'Firearm Magazine': { ...initial.ingredients['Firearm Magazine'], count: 4 },
     },
   });
@@ -39,11 +39,11 @@ test('dying loses the kit slots (not the main inventory), respawns at full healt
   store.dispatch(setRaid({ siteId: 7, where: 'Site #7', nestCount: 1, nests: [{ hp: 350, cooldown: 999 }], biters: Array(7).fill(15) }));
   store.dispatch(advanceRaid());
   expect(store.getState().raid.active).toBeNull();
-  expect(player(store)).toMatchObject({ health: 250, weapon: null, armor: null, ammo: { item: null, count: 0 }, recoveringTicks: 600 });
+  expect(player(store)).toMatchObject({ health: 250, weapon: null, armour: null, ammo: { item: null, count: 0 }, recoveringTicks: 600 });
   const ing = store.getState().ingredients;
-  expect([ing.Pistol.count, ing['Light Armor'].count, ing['Firearm Magazine'].count]).toEqual([0, 0, 4]);
+  expect([ing.Pistol.count, ing['Light Armour'].count, ing['Firearm Magazine'].count]).toEqual([0, 0, 4]);
   expect(store.getState().notifications.messages.map(m => m.text)).toContain(
-    'You died raiding Site #7. The nests are still there. You lost your Pistol, your Light Armor, 3 Firearm Magazines. Your hands are slowed for 30 s.');
+    'You died raiding Site #7. The nests are still there. You lost your Pistol, your Light Armour, 3 Firearm Magazines. Your hands are slowed for 30 s.');
 });
 
 test('no raid while recovering', () => {

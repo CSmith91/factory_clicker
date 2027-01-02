@@ -17,7 +17,7 @@ import { unplaceUnit, changeInventory, itemCount, refunder } from '../../invento
 import {
     changeDefence, placedDefence, defencesAt, addTurretMagazines, removeTurretMagazines, DEFENCE_FIELD,
 } from './defencesSlice';
-import { magazineSize, unloadable } from '../player/playerThunks';
+import { magazineSize, unloadable, firesAmmo, ammoNames } from '../player/playerThunks';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { TURRET_AMMO_PER_TURRET } from '../../../data/enemies';
 
@@ -62,6 +62,10 @@ export const removeDefence = (loc, type, { destroy = false } = {}) => (dispatch,
 export const loadTurretAmmo = (loc, item) => (dispatch, getState) => {
     const state = getState();
     if (INGREDIENT_DEFS[item]?.slot !== 'ammo') return;
+    if (!firesAmmo(TURRET, item)) {
+        dispatch(addAlert(`Gun Turrets fire ${ammoNames(TURRET)}.`));
+        return;
+    }
     const { ammo } = defencesAt(state, loc);
     if (ammo.item && ammo.item !== item) {   // one ammo type at a time
         dispatch(addAlert(`The turrets here hold ${ammo.item}. Use them up or take them out first.`));

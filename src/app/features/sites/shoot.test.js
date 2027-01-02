@@ -41,7 +41,7 @@ const baseWithRows = ({ rows = 2, armed = true, magazines = 1 } = {}) => {
 // One shot, then let the weapon cool down.
 const shoot = (store, id) => {
   store.dispatch(shootTrees(id));
-  store.dispatch(simulateTicks(shotCooldownTicks('Pistol')));
+  store.dispatch(simulateTicks(Math.ceil(shotCooldownTicks(store.getState()))));
 };
 
 test('offered only once row 2 exists', () => {
@@ -66,7 +66,7 @@ test('a shot clears 2 trees, gives 2 Wood, counts as harvested, spends a round, 
 
 test('the Pistol cools down for 5 ticks (4 shots a second)', () => {
   const store = baseWithRows();
-  expect(shotCooldownTicks('Pistol')).toBe(5);
+  expect(shotCooldownTicks(store.getState())).toBe(5);
   store.dispatch(shootTrees(5));
   store.dispatch(shootTrees(5));                  // still cooling: ignored
   expect(site(store, 5).clearProgress).toBe(2);

@@ -32,6 +32,8 @@ import { getStorageLimit, selectIncoming, selectMineTime, selectSiteMachineCap, 
 import { INGREDIENT_DEFS, ORE_DEFS, FLUID_DEFS } from '../../../data/items';
 import { treesForSite, BUFFER_PER_MACHINE, FURNACE_RECIPES, SITES_PER_ROW } from '../../../data/sites';
 import { spendRound, startShotCooldown, tickShotCooldown } from '../player/playerSlice';
+import { shotCooldownTicks } from '../combat/bonuses';
+import { firesAmmo, ammoNames } from '../player/playerThunks';
 
 import { hasWater, isPiped } from '../attachments/attachmentsThunks';
 import { isPowered, electricSpeed } from '../power/consumers';
@@ -171,7 +173,8 @@ export const weaponBlocker = (state, doing) => {
     const { weapon, ammo } = state.player;
     if (state.raid?.active) return 'Your gun is busy with the raid.';   // one gun (stage 11.9b)
     if (!weapon) return `Equip a Pistol to ${doing}.`;
-    if (ammo.count < 1) return `No ammo. Load Firearm Magazines to ${doing}.`;
+    if (ammo.count < 1) return `No ammo. Load ${ammoNames(weapon)} to ${doing}.`;
+    if (!firesAmmo(weapon, ammo.item)) return `The ${weapon} fires ${ammoNames(weapon)}. Load them to ${doing}.`;
     return null;
 };
 
@@ -182,8 +185,8 @@ export const shotBlocker = (state, siteId) => {
     return null;
 };
 
-// The weapon's cooldown in ticks: 0.25 s = 5 ticks for the Pistol.
-export const shotCooldownTicks = (weapon) => secondsToTicks(1 / (INGREDIENT_DEFS[weapon]?.fireRate || 1));
+// The weapon's cooldown in ticks (5 for the Pistol), with research bonuses: see combat/bonuses.js
+export { shotCooldownTicks };
 
 export const shootTrees = (siteId) => (dispatch, getState) => {
     const state = getState();
@@ -207,7 +210,7 @@ export const shootTrees = (siteId) => (dispatch, getState) => {
     dispatch(incrementHarvested({ itemName: 'Wood', amount: trees }));        // the trees are gone either way
     dispatch(countShotTrees({ siteId, trees, treesNeeded }));
     dispatch(spendRound({ magazineSize: INGREDIENT_DEFS[state.player.ammo.item]?.magazineSize || 1 }));
-    dispatch(startShotCooldown(shotCooldownTicks(state.player.weapon)));
+    dispatch(startShotCooldown(shotCooldownTicks(state)));
 };
 
 // Tick step 1: the weapon cools down (paused with the rest of the game).

@@ -43,10 +43,14 @@ import assemblingMachine1 from './assembling_machine_1.png'
 import repairPack from './repair_pack.png'
 import firearmMagazine from './firearm_magazine.png'
 import ironStick from './iron_stick.png'
-import lightArmor from './light_armor.png'
+import lightArmour from './light_armor.png'
 import pistol from './pistol.png'
 import gunTurret from './gun_turret.png'
 import wall from './wall.png'
+import heavyArmour from './heavy_armor.png'
+import smg from './submachine_gun.png'
+import shotgun from './shotgun.png'
+import shotgunShells from './shotgun_shells.png'
 // networks
 import beltLane1 from './underground_belt.png'
 import beltLane2 from './fast_underground_belt.png'
@@ -74,6 +78,10 @@ import electronicsImg from './electronics.png';
 import greenScienceImg from './green-science-pack.png';
 import turretsImg from './turrets.png';
 import steelAxe from './steel-axe.png';
+import armourMaking from './armor-making.png';
+import fasterInserter from './fast-inserter.png';
+import physicalProjectileDamage1 from './physical-projectile-damage-1.png';
+import weaponShootingSpeed1 from './weapon-shooting-speed-1.png';
 // enemies
 import biterNest from './biter_nest.png';
 import spitterNest from './spitter_nest.png';
@@ -134,9 +142,13 @@ const images = {
     'Repair Pack': repairPack,
     'Iron Stick': ironStick,
     'Firearm Magazine': firearmMagazine,
-    'Light Armor': lightArmor,
+    'Light Armour': lightArmour,
     'Gun Turret': gunTurret,
     'Stone Wall': wall,
+    'Heavy Armour': heavyArmour,
+    'Submachine Gun': smg,
+    'Shotgun': shotgun,
+    'Shotgun Shells': shotgunShells,
 
     // Science Packs
     'Red Science': redSciencePack,
@@ -189,6 +201,10 @@ const images = {
       greenScience: greenScienceImg,
       turrets: turretsImg,
       steelTools: steelAxe,
+      heavyArmour: armourMaking,
+      fasterInserter: fasterInserter,
+      physicalProjectileDamage1: physicalProjectileDamage1,
+      weaponShootingSpeed1: weaponShootingSpeed1,
   };
 
   // Falls back to the placeholder until a research has its own icon.

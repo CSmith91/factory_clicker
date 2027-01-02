@@ -5,13 +5,15 @@ import { PLAYER_MAX_HEALTH } from '../../../data/player';
 // THE PLAYER (stage 11.5+, D47). Saved.
 //
 //   health        out of PLAYER_MAX_HEALTH; biters lower it in raids (stage 11.9b)
-//   armor         the item worn in the armour slot, or null
+//   armour         the item worn in the armour slot, or null
 //   weapon        the item in the weapon slot, or null
 //   ammo          the ammo slot: { item, count, rounds }
 //                   item    the magazine type in it (one type at a time), or null when empty
 //                   count   magazines in the slot, the one being fired included
 //                   rounds  rounds left in the magazine being fired (0 when the slot is empty)
-//   shotCooldown  ticks until the weapon can fire again (stage 11.5+ step D)
+//   shotCooldown  ticks until the weapon can fire again (stage 11.5+ step D). It can be a fraction,
+//                 and end just below 0: that leftover counts towards the next shot, so a
+//                 researched 4.4 shots a second (4.55 ticks) really fires 4.4 a second.
 //
 // Equipped armour and weapons come out of the item's idle pool, like a placed machine:
 // you still own them (count), they just aren't idle. Magazines in the ammo slot leave
@@ -25,7 +27,7 @@ const playerSlice = createSlice({
     // repairHealth: health left in the Repair Pack being used (stage 11.7, like the ammo's rounds)
     // lastHitTick: the game tick of the last hit (regeneration waits after it); recoveringTicks: the
     // death penalty's countdown, hands at a quarter speed while > 0 (stage 11.9c, D51)
-    initialState: { health: PLAYER_MAX_HEALTH, armor: null, weapon: null, ammo: EMPTY_AMMO, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 },
+    initialState: { health: PLAYER_MAX_HEALTH, armour: null, weapon: null, ammo: EMPTY_AMMO, shotCooldown: 0, repairHealth: 0, lastHitTick: null, recoveringTicks: 0 },
     reducers: {
         setSlot: (state, { payload: { slot, item } }) => {
             state[slot] = item;
@@ -58,7 +60,7 @@ const playerSlice = createSlice({
             state.repairHealth = payload;
         },
         startShotCooldown: (state, { payload: ticks }) => {
-            state.shotCooldown = ticks;
+            state.shotCooldown = ticks + Math.min(0, state.shotCooldown);
         },
         tickShotCooldown: (state) => {
             if (state.shotCooldown > 0) state.shotCooldown -= 1;

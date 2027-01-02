@@ -20,7 +20,7 @@ const world = ({ armed = true, magazines = 5, armour = null, health = 250 } = {}
   const store = makeStore({
     ...initial,
     player: {
-      ...initial.player, health, armor: armour,
+      ...initial.player, health, armour: armour,
       weapon: armed ? 'Pistol' : null,
       ammo: magazines ? { item: 'Firearm Magazine', count: magazines, rounds: 10 } : initial.player.ammo,
     },
@@ -34,7 +34,7 @@ const fight = (store, { nests = [{ hp: 350, cooldown: 999 }], biters = [] } = {}
   store.dispatch(setRaid({ siteId: 7, where: 'Site #7', nestCount: nests.length, nests, biters }));
 
 test("Factorio's resistance formula", () => {
-  const armour = INGREDIENT_DEFS['Light Armor'].resistances.physical;
+  const armour = INGREDIENT_DEFS['Light Armour'].resistances.physical;
   expect(afterResistance(7, armour)).toBeCloseTo(3.2);                                   // a small biter's bite
   expect(afterResistance(5, NEST_DEFS['Biter Nest'].resistances.physical)).toBeCloseTo(2.55);   // a round on a nest
   expect(afterResistance(5, undefined)).toBe(5);
@@ -78,12 +78,12 @@ test('with no biters alive it shoots the weakest nest, through its resistance', 
   expect(raid(store).nests[0].hp).toBeCloseTo(100 + 1.2 / 20);
 });
 
-test('biters bite the player, less with Light Armor', () => {
+test('biters bite the player, less with Light Armour', () => {
   const bare = world({ magazines: 0 });
   fight(bare, { biters: Array(10).fill(15) });
   bare.dispatch(advanceRaid());
   expect(bare.getState().player.health).toBeCloseTo(250 - 10 * 7 * 1.71 / 20);
-  const armoured = world({ magazines: 0, armour: 'Light Armor' });
+  const armoured = world({ magazines: 0, armour: 'Light Armour' });
   fight(armoured, { biters: Array(10).fill(15) });
   armoured.dispatch(advanceRaid());
   expect(armoured.getState().player.health).toBeCloseTo(250 - 10 * 3.2 * 1.71 / 20);

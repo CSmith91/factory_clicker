@@ -9,9 +9,10 @@ import RoundsBar from './RoundsBar';
 import { useGuideMark } from './Guide';
 import { PLAYER_MAX_HEALTH, AMMO_SLOT_SIZE } from '../data/player';
 import { INGREDIENT_DEFS } from '../data/items';
+import { improvedStats } from '../app/features/combat/bonuses';
 import './Site.css';   // the shared panel rows (panel-section, control-row, row-icon)
 
-// Which player slot an item goes in ('armor' / 'weapon'), from items.js.
+// Which player slot an item goes in ('armour' / 'weapon'), from items.js.
 const INGREDIENT_SLOT = Object.fromEntries(Object.entries(INGREDIENT_DEFS).filter(([, d]) => d.slot).map(([n, d]) => [n, d.slot]));
 
 // Weapons, Tools & Repairs (renamed in stage 11.5+, D47: this box is the player): the old Tools condition readout (pre-redux Tools.jsx, rendered by the live
@@ -78,7 +79,7 @@ const PlayerKit = () => {
     const health = useSelector(state => state.player.health);
     const repairHealth = useSelector(state => state.player.repairHealth || 0);   // stage 11.7
     const unlocked = (slot) => (state) => itemsForSlot(slot).filter(name => state.ingredients[name]?.unlocked);
-    const armour = useSelector(unlocked('armor'), sameList);
+    const armour = useSelector(unlocked('armour'), sameList);
     const weapons = useSelector(unlocked('weapon'), sameList);
     const ammo = useSelector(unlocked('ammo'), sameList);
     return (
@@ -115,6 +116,31 @@ const PlayerKit = () => {
     );
 };
 
+// Up to 2 decimals, without trailing zeros: 5.5, 6.05, 11
+const stat = (n) => String(Math.round(n * 100) / 100);
+const sameLines = (a, b) => a.length === b.length && a.every((l, i) => l.item === b[i].item && l.stat === b[i].stat && l.now === b[i].now);
+
+// What research has improved (Physical Projectile Damage, Weapon Shooting Speed): one line per
+// improved stat of an unlocked item, base -> now. Hidden until something is improved.
+export const ResearchBonuses = () => {
+    const lines = useSelector(improvedStats, sameLines);
+    if (lines.length === 0) return null;
+    return (
+        <div className="bonus-card" role="region" aria-label="Research bonuses">
+            <p className="panel-label">Research bonuses</p>
+            <ul className="bonus-list">
+                {lines.map(({ item, stat: name, base, now, unit }) => (
+                    <li key={`${item}|${name}`}>
+                        <img src={getImage(item)} alt="" className="row-icon" />
+                        <span>{item} {name} {stat(base)}{unit} → <strong>{stat(now)}{unit}</strong></span>
+                        <span className="muted"> (+{stat((now / base - 1) * 100)}%)</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
+
 const RepairTools = () => {
     const dispatch = useDispatch();
     const tools = useSelector(selectTools);
@@ -144,6 +170,7 @@ const RepairTools = () => {
                     </div>
                 ))}
             </div>
+            <ResearchBonuses />
         </div>
     );
 };

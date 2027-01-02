@@ -28,7 +28,8 @@ import { defOf, FUELS, FUELS_BEST_FIRST, fuelToBurn, loadedFuel } from '../machi
 import { INSERTER_FILL_FRACTION } from '../../../data/sites';
 
 // Magazines, in items.js order (turret ammo, D53)
-const MAGAZINES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].slot === 'ammo');
+// Turret ammo: only what a Gun Turret fires (bullets, not shotgun shells)
+const MAGAZINES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].slot === 'ammo' && INGREDIENT_DEFS[name].ammoCategory === INGREDIENT_DEFS['Gun Turret'].ammoCategory);
 
 export const INSERTER_TYPES = Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].isInserter);
 

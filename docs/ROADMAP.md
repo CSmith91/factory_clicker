@@ -495,15 +495,15 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 
 **Acceptance:** a polluting base gets an alert naming the target and size; no two waves within 60 s; none before Gears.
 
-### 11.5 Hardcore Metal Work ✅ (2026-12-23, D46: groups m1 Pistol, m2 Magazine, m4 Light Armor, p1 Repair Pack, i5 Iron Stick)
-- A pre-lab research: 20 Iron Plate, appears when **site 3 is cleared** (a new `siteCleared` condition). It unlocks Firearm Magazine, Iron Stick, Light Armor, Pistol and Repair Pack (Factorio recipes; D25 proposals).
+### 11.5 Hardcore Metal Work ✅ (2026-12-23, D46: groups m1 Pistol, m2 Magazine, m4 Light Armour, p1 Repair Pack, i5 Iron Stick)
+- A pre-lab research: 20 Iron Plate, appears when **site 3 is cleared** (a new `siteCleared` condition). It unlocks Firearm Magazine, Iron Stick, Light Armour, Pistol and Repair Pack (Factorio recipes; D25 proposals).
 - These go in the Military craft tab.
 - Attacks may come before this research; the user accepted that (D40). Re-check at 11.6.
 
 ### 11.5+ Settings, bulk add, player kit, Shoot Trees ✅ (D47, the user's proposals)
 - **A. Settings** ✅ (2026-12-27): a top-bar dropdown, dark at night; Softer nights moves into it.
 - **B. Bulk add** ✅ (2026-12-27): research `bulkManualAdd1` (pre-lab, 20 Inserter, visible at 1 Firearm Magazine). Extra `[−5]`/`[+5]` buttons on every site and patch stepper, slot row and the ammo slot; a bulk press does what it can, and if it can do none it acts exactly like the single button. Settings gains the amount (5; later 10, 100, MAX) and a show/hide switch.
-- **C. Player kit** ✅ (2026-12-27): **Weapons, Tools & Repairs** gets armour, weapon and ammo slots (ammo 50 magazines, one type each); Pistol and Light Armor at most 1 each; player health 250, shown only below full; Firearm Magazine `magazineSize` 10, Pistol `fireRate` 4.
+- **C. Player kit** ✅ (2026-12-27): **Weapons, Tools & Repairs** gets armour, weapon and ammo slots (ammo 50 magazines, one type each); Pistol and Light Armour at most 1 each; player health 250, shown only below full; Firearm Magazine `magazineSize` 10, Pistol `fireRate` 4.
 - **D. Shoot Trees** ✅ (2026-12-27) (row 2 onward): 2 trees and 2 Wood per shot (Wood over the cap is lost), counts as harvested, no Axe wear, 0.25 s cooldown, an orange rounds bar.
 
 > **Why this is good practice:** the player gets a body (health and kit) before anything can hurt it, so 11.6–11.9 build on parts that already work. Bulk buttons sit beside the single ones instead of switching a hidden mode, so a click always does what its label says.
@@ -521,14 +521,14 @@ Gate answered 2026-12-18 (**D32**). Staged like Phase 8; each stage ends playabl
 - Repair Packs never heal the player (answered: Fish will, later).
 
 ### 11.8 Player equipment ✅ folded into 11.9 (2026-12-28, D50)
-- The slots, equipping, ammo, magazine size and fire rate came early in 11.5+, and Fight Back (11.6d) covers the gun against attack waves. What was left (Light Armor's effect and the watched autobattle) moves to 11.9, where raids first give them something to act on.
+- The slots, equipping, ammo, magazine size and fire rate came early in 11.5+, and Fight Back (11.6d) covers the gun against attack waves. What was left (Light Armour's effect and the watched autobattle) moves to 11.9, where raids first give them something to act on.
 
 ### 11.9 Nests and raids (D51) ✅
 - Nests sit on the new sites of rows 3+ (site 7 onward): one more nest per site each row (row 3: 1, row 4: 2...), Factorio nest stats. No map yet; no drops; nests never return.
 - The raid is a watched autobattle in a panel (the base keeps running). The equipped gun fires on its own: biters first (weakest first), then nests. Nests start with 7 biters and spawn on Factorio's timer (6 s → 2.5 s with evolution), up to 7 alive. No retreat. Winning opens the site (tree-blocked) and adds 0.002 evolution per nest.
 - Dying: the kit slots are lost (weapon, armour, loaded magazines), home at quarter speed for 30 s (D30), respawn at full health. Health regenerates as in Factorio.
 - **a. Nest sites** ✅ (2026-12-28): nest data (D25), nests on row-3+ sites, shown on the tile; guarded sites can't be cleared or shot.
-- **b. The raid** ✅ (2026-12-28): the panel, the autobattle, Light Armor's resistances (D25), winning; one raid at a time, the gun busy meanwhile.
+- **b. The raid** ✅ (2026-12-28): the panel, the autobattle, Light Armour's resistances (D25), winning; one raid at a time, the gun busy meanwhile.
 - **c. Dying and healing** ✅ (2026-12-28): kit loss, the player's hands at a quarter speed for 30 game seconds (no raid meanwhile), respawn at full health, regeneration 9/s after 10 s (D25).
 
 ### 11.10 Defences and the approach (D53) ✅ (2026-12-31 to 2027-01-01)
@@ -539,19 +539,20 @@ Five steps, each committed by the user:
 4. **The approach** ✅: swarms approach for 10 s (an amber "Swarm approaching" badge, no alert), then close in while turrets fire at the weakest enemy. Walls hold back enemies without the range; one wall lost breaks a layer. Inside, turrets are attacked first. The alert comes with the first damage. Patches show inserters only when something there needs feeding.
 5. **Mixed waves** ✅: all eight biter and spitter sizes (Factorio 1.1, D25), Factorio's spawn table by evolution, the next wave rolled ahead and named on the Pollution screen, each enemy at its own pollution cost. One swarm holds the mix: biters hit walls while spitters fire over them. Save version 5. Water and oil patches with turrets get their inserters and power row.
 
-**Acceptance:** turrets with ammo can kill a wave before it deals damage; a Small Spitter fires over one complete layer but not two; the Pollution screen names the next wave. These are covered by tests (`approach.test.js`, `attacks.test.js`), not yet by a play-test. A mixed swarm with biters at the walls and spitters firing over them at the same time has no test of its own yet.
+**Acceptance:** turrets with ammo can kill a wave before it deals damage; a Small Spitter fires over one complete layer but not two; the Pollution screen names the next wave. These are covered by tests (`approach.test.js`, `attacks.test.js`), not yet by a play-test. A mixed swarm, with biters held at a wall while spitters fire over it, has its own test (2027-01-02).
 
 > **Why this is good practice:** defences were built bottom-up, each step usable before the next: things you can place (no effect), then what feeds them, then the fight that uses them, then the enemies that test them. The swarm's saved shape was changed once, in step 5, when the user named the future need (mixed sizes), rather than after several more features had built on the old shape.
 
 ### Later
-- Worms; nest cooldown (360 → 150 ticks with evolution).
+- **Raid rework and worms** (OQ6, the 2027-01-02 raid review): worms guarding nests (Factorio 1.1 rules), raid enemies from the spawn table, and the fun changes the user picks. Nest cooldown (360 → 150 ticks with evolution).
+- **Filter Inserter:** a mechanic of the user's own, still to be decided.
 - **Spitter acid puddles and area of effect in raids** (OQ5): the stats are comments in `enemies.js`; questions to ask when raids come up again.
 - **Stronger turret ammo:** Firearm Magazines barely scratch the bigger units (a Behemoth Biter's 12 flat physical resistance leaves about 0.1 damage a round, below its 6/s regeneration). Piercing ammo and other turrets come by proposal.
 - **Bots repair walls and turrets** (with D49's bot repairs).
 - **Bandolier** (post-lab research, D47): 3 weapon slots and 6 ammo slots.
 - **Fish** (D49): farmed by hand on water patches; they heal the player. Shown once the player first loses health.
 - **Bots repair** (D49): automated repairs after the bot research and a logistic network.
-- **Stronger kit for rows 4+** (11.9b balance check): with the Pistol and Light Armor, row 4 (2 nests) can't be won. The SMG, piercing ammo and heavy armour come by proposal (turrets defend the base, not raids).
+- **Stronger kit for rows 4+** (11.9b balance check): with the Pistol and Light Armour, row 4 (2 nests) can't be won. The SMG, piercing ammo and heavy armour come by proposal (turrets defend the base, not raids).
 - **More bulk** (D47): researches adding 100 and MAX (10 is built, D53) to the Settings bulk amount; bots later replace most manual handling.
 - **Lane caps, stage 3+** (D30): `lanes3` 100 Concrete (needs Concrete), then rows using Refined Concrete.
 

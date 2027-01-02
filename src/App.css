@@ -1466,6 +1466,28 @@ button:not(:disabled):hover {
   margin: 0;
 }
 
+/* Research bonuses: below the tool cards, only once something is improved */
+.bonus-card {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: var(--slot);
+  font-size: 13px;
+}
+
+.bonus-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bonus-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
 /* Condition bar: green when good, amber when worn, red when nearly broken */
 .condition-bar {
   width: 100%;

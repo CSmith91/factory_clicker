@@ -10,13 +10,13 @@
 
 | | |
 |---|---|
-| **Last updated** | 2027-01-02 |
+| **Last updated** | 2027-01-02 (later) |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. **11.10** (D53: Bulk +10, turrets, walls, the approach, mixed waves of all eight units) done. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **525/525 pass** (2027-01-01). Save version **5**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **540/540 pass** (2027-01-02). Save version **6**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | The D53 docs update (ARCHITECTURE, ROADMAP, this journal). D53 is committed and complete. Temporary Reset button T1 is still in the game. |
-| **Next action** | The user reviews and commits the docs update. Then: a play-test of D53, a test for a mixed swarm at the walls (see ROADMAP 11.10), OQ5 when raids come up again, or the user's next choice. D1: Claude never touches `main` or deploys unless asked. |
+| **Uncommitted work** | The user's research additions plus: the mixed swarm test, UK spelling (D54, save v6), research bonuses and their box, the Fast Inserter research, Heavy Armour, SMG, Shotgun and Shotgun Shells. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user reviews and commits. Then the raid rework and worms, from the user's answers to the raid review (OQ6) and OQ5 (acid puddles). Filter Inserter: the user is still deciding its mechanic. D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -209,20 +209,21 @@ Still open, each asked at its stage:
 | D37 | 2026-12-19 | **Q10.7, inserter fill on assembler slots.** D21 has inserters top up to 20% of a limit, but an assembler slot is one craft per machine (Q10.6), so 20% would be less than one craft and small sites would stall (1 machine on Gear: 20% of 2 = 0.4). **Answer:** each slot fills to **20% of its limit, but never less than one craft** (e.g. Gear, Iron Plate slot: 2 for 1-5 machines, 4 for 10). Hand-loading still fills to the limit. | User | Keeps D21's "leave most of the stock to the player" on big sites without ever stalling a small one. |
 | D38 | 2026-12-19 | **Pausing the game** (user's request). A **Pause / Resume** button in the top bar, and **Space** toggles it from anywhere (it is no longer a "press the focused button" key; Enter still presses buttons). **Plan while paused:** only the simulation stops (no ticks: mining, smelting, crafting, research, inserters, belts, power, day/night); instant actions still work. An amber "Paused" banner shows while paused. **Not saved:** a reload always starts running (like D34). It shares the unsaved `debug.paused` flag with the debug panel. | User | A frozen world you can still plan in; the pause can never be forgotten in a save. |
 | D39 | 2026-12-20 | **Beginner's guide** (user's request; early game overwhelming). **Shape:** a "Next step" card under the top bar, with one instruction and, when the step leads to a research, that research's real card (buyable there). **Highlight:** a new game darkens everything except Site 1's Clear trees button, once, with a dismissable message ("Got it" or Esc); after that, the thing to click has an amber outline. **Hiding:** a "Hide guide" link hides it until a new game. It ends when Gears (`craft1`) is researched. | User | The early chain was spread over three panels and a closed screen. One visible goal at a time gives direction without taking control away. |
-| D40 | 2026-12-22 | **Phase 11 restaged** (11.0–11.9, see ROADMAP): pollution, evolution, attacks, repairs, military, nests. **Nests guard site 7 onward** (rows 3+), not sites 4–6 (amends D30). **Absorption:** a half-point forest curve: `absorbed/s = CAP × H ÷ (H + Wood harvested)`, `CAP = ROW_ABSORB × rows`, `H = ROW_HALF × rows`; it never reaches 0, and each new row adds forest; the trees absorb from the pool. **Attacks spend the pool:** at a threshold (set at 11.4) the pool buys small biters at 4 each; not before the tutorial (`craft1`); at least 60 s apart. **Evolution:** squashed like Factorio (each increase × (1 − evolution)); time 0.000004/s, pollution 0.0000009 per unit, nest 0.002. **Hardcore Metal Work:** pre-lab, 20 Iron Plate, appears when **site 3 is cleared**; unlocks Firearm Magazine, Iron Stick, Light Armor, Pistol, Repair Pack. Attacks may come before it (accepted). **Debug:** all pollution stats and evolution at the click of a button. Small biter stats recorded for 11.4. | User | Pollution becomes the link between building and danger; a forest that never dies keeps wood harvesting possible forever; the pool and evolution are visible from the first stage so they can be tuned. |
+| D40 | 2026-12-22 | **Phase 11 restaged** (11.0–11.9, see ROADMAP): pollution, evolution, attacks, repairs, military, nests. **Nests guard site 7 onward** (rows 3+), not sites 4–6 (amends D30). **Absorption:** a half-point forest curve: `absorbed/s = CAP × H ÷ (H + Wood harvested)`, `CAP = ROW_ABSORB × rows`, `H = ROW_HALF × rows`; it never reaches 0, and each new row adds forest; the trees absorb from the pool. **Attacks spend the pool:** at a threshold (set at 11.4) the pool buys small biters at 4 each; not before the tutorial (`craft1`); at least 60 s apart. **Evolution:** squashed like Factorio (each increase × (1 − evolution)); time 0.000004/s, pollution 0.0000009 per unit, nest 0.002. **Hardcore Metal Work:** pre-lab, 20 Iron Plate, appears when **site 3 is cleared**; unlocks Firearm Magazine, Iron Stick, Light Armour, Pistol, Repair Pack. Attacks may come before it (accepted). **Debug:** all pollution stats and evolution at the click of a button. Small biter stats recorded for 11.4. | User | Pollution becomes the link between building and danger; a forest that never dies keeps wood harvesting possible forever; the pool and evolution are visible from the first stage so they can be tuned. |
 | D41 | 2026-12-22 | **Stage 11.1 answers.** A **Pollution** button in the top bar, always shown, with the rate; it or **O** opens a Pollution screen (made, absorbed, pool, total, each polluter). **Like Factorio:** only working machines pollute; electric machines × power speed; boilers × load. **Unit:** per minute. **Data (D25, all accepted):** `pollution` per minute on Stone Furnace 2, Steel Furnace 4, Electric Furnace 1, Burner Drill 12, Electric Drill 10, Boiler 30, Assembling Machine 1 4 (Steam Engine, Lab, Offshore Pump: none). | User | Factorio's numbers and rules, so the wiki's ratios hold; one always-visible number links building to danger. |
 | D42 | 2026-12-22 | **Stage 11.2 answers.** `ROW_ABSORB` = **15 /min** per row (Factorio-like: 246 row-1 trees × 0.06/min); `ROW_HALF` = **500 Wood** per row. In the new data file `src/data/pollution.js` (D25 accepted). Per minute, to match D41 (the plan said per second). | User | A Factorio-sized forest: an early base of a drill and a few furnaces is soaked up, more fills the pool; Wood use matters, but slowly. |
 | D43 | 2026-12-22 | **Stage 11.3: evolution** (no gate questions; Factorio's rules, D40). New data file `src/data/enemies.js` (D25, three proposals accepted): `EVOLUTION_PER_SECOND` 0.000004, `EVOLUTION_PER_POLLUTION` 0.0000009 (per unit **made**, absorbed or not, as in Factorio), `EVOLUTION_PER_NEST` 0.002 (used from 11.9). Each increase × (1 − evolution). Shown with 4 decimals and each source's share of the unsquashed total. | User | Factorio's numbers keep the wiki's expectations true (an idle hour ≈ 0.014); the shares show the player why the enemy is evolving. |
 | D44 | 2026-12-22 | **Stage 11.4 answers** (amends D40's "the attack spends the pool"). **Wave size:** at most (sites **cleared**)² small biters, capped at **50** (1 → 1, 3 → 9, 8+ → 50). **Trigger:** only when the pool can buy a **full** wave (4 pollution per biter), so the threshold grows with the base (3 cleared → 36). **Pool:** the wave takes 4 per biter; the rest stays. Still never before Gears and at least 60 s apart. **Target:** a polluting site or patch, random, weighted by its pollution per minute. **No warning.** Data (D25, three proposals accepted, `src/data/enemies.js`): `ENEMY_DEFS['Small Biter']` (Factorio stats), `ATTACK_COOLDOWN_SECONDS` 60, `MAX_WAVE_BITERS` 50 with `maxWaveSize`. | User | Waves grow with the base rather than with neglect: a new player meets 1-biter waves, a big base 50. |
 | D45 | 2026-12-23 | **Forest 4× stronger** (amends D42): after playtesting 11.4, the user found attacks far too frequent. `ROW_ABSORB` **15 → 60 /min** per row (D25 accepted); `ROW_HALF` stays 500 Wood. An early row now absorbs up to 5 Burner Drills or 30 Stone Furnaces before the pool fills. | User | Attacks should be an occasional pressure, not a constant one; the forest is the dial the user chose. |
-| D46 | 2026-12-23 | **Stage 11.5: Hardcore Metal Work.** Factorio's recipes confirmed: Firearm Magazine (4 Iron Plate, 1 s), Iron Stick (1 Iron Plate → 2, 0.5 s), Light Armor (40 Iron Plate, 3 s), Pistol (5 Copper + 5 Iron Plate, 5 s), Repair Pack (2 Electronic Circuit + 2 Gear, 0.5 s; craftable only once Green Chips is done too). **Groups (user's):** Pistol `m1` (with Radar), Firearm Magazine `m2`, Light Armor `m4`, Repair Pack `p1` (alone, first row of Production), Iron Stick `i5` (with Gear). Research `metalwork1`: 20 Iron Plate, visible at `siteCleared: 3` (a new condition type). D25: seven proposals accepted (Pistol changed to m1, Light Armor to m4, Repair Pack to p1). | User | Factorio's recipes, laid out in Factorio-style craft rows; arms come as the first row is finished. |
-| D47 | 2026-12-27 | **Stage 11.5+: Settings, bulk add, player kit, Shoot Trees** (user's proposals before 11.6; pop-up answers). **Settings** top-bar button, dark at night; Softer nights moves into it; after `bulkManualAdd1` it adds a bulk-amount dropdown (5 only for now; later 10, 100, MAX) and a show/hide bulk buttons switch; remembered per browser. **Bulk buttons** sit outside the existing ones (`[−5] [−] n [+] [+5]`, slot rows `[+] [+5]`) on every site/patch stepper, every slot +, and the ammo slot; a bulk press does what it can (1..N), and if it can do none it behaves exactly like the single button. **`bulkManualAdd1`:** pre-lab, 20 Inserter, visible at 1 Firearm Magazine, after `metalwork1`. **Pistol and Light Armor:** at most 1 each in total (idle or equipped). **Weapons, Tools & Repairs** is the player's box: armour, weapon and ammo slots (one type each; ammo 50 magazines); post-lab **Bandolier** later gives 3 weapon and 6 ammo slots. **Player health** 250, saved, shown only below full. Firearm Magazine `magazineSize` 10; Pistol `fireRate` 4/s. **Shoot Trees** (row 2 onward, above Clear trees): needs a pistol and ammo; 2 trees and 2 Wood per shot (1 if one tree is left), Wood over the cap is lost, counts as harvested, no Axe wear, cooldown 1 ÷ fireRate; an orange bar shows the rounds left. Claude's default: the site being chopped can't be shot. | User | The player gets a body (kit and health) before damage arrives; bulk buttons cut clicking without hidden modes. |
+| D46 | 2026-12-23 | **Stage 11.5: Hardcore Metal Work.** Factorio's recipes confirmed: Firearm Magazine (4 Iron Plate, 1 s), Iron Stick (1 Iron Plate → 2, 0.5 s), Light Armour (40 Iron Plate, 3 s), Pistol (5 Copper + 5 Iron Plate, 5 s), Repair Pack (2 Electronic Circuit + 2 Gear, 0.5 s; craftable only once Green Chips is done too). **Groups (user's):** Pistol `m1` (with Radar), Firearm Magazine `m2`, Light Armour `m4`, Repair Pack `p1` (alone, first row of Production), Iron Stick `i5` (with Gear). Research `metalwork1`: 20 Iron Plate, visible at `siteCleared: 3` (a new condition type). D25: seven proposals accepted (Pistol changed to m1, Light Armour to m4, Repair Pack to p1). | User | Factorio's recipes, laid out in Factorio-style craft rows; arms come as the first row is finished. |
+| D47 | 2026-12-27 | **Stage 11.5+: Settings, bulk add, player kit, Shoot Trees** (user's proposals before 11.6; pop-up answers). **Settings** top-bar button, dark at night; Softer nights moves into it; after `bulkManualAdd1` it adds a bulk-amount dropdown (5 only for now; later 10, 100, MAX) and a show/hide bulk buttons switch; remembered per browser. **Bulk buttons** sit outside the existing ones (`[−5] [−] n [+] [+5]`, slot rows `[+] [+5]`) on every site/patch stepper, every slot +, and the ammo slot; a bulk press does what it can (1..N), and if it can do none it behaves exactly like the single button. **`bulkManualAdd1`:** pre-lab, 20 Inserter, visible at 1 Firearm Magazine, after `metalwork1`. **Pistol and Light Armour:** at most 1 each in total (idle or equipped). **Weapons, Tools & Repairs** is the player's box: armour, weapon and ammo slots (one type each; ammo 50 magazines); post-lab **Bandolier** later gives 3 weapon and 6 ammo slots. **Player health** 250, saved, shown only below full. Firearm Magazine `magazineSize` 10; Pistol `fireRate` 4/s. **Shoot Trees** (row 2 onward, above Clear trees): needs a pistol and ammo; 2 trees and 2 Wood per shot (1 if one tree is left), Wood over the cap is lost, counts as harvested, no Axe wear, cooldown 1 ÷ fireRate; an orange bar shows the rounds left. Claude's default: the site being chopped can't be shot. | User | The player gets a body (kit and health) before damage arrives; bulk buttons cut clicking without hidden modes. |
 | D48 | 2026-12-28 | **Stage 11.6: swarms, health and destruction** (user's design + pop-ups). **A wave is a swarm** that stays until killed: it attacks one targetable entity at a time (random pick) at 7 × 1.71/s per biter (Factorio), until it reaches 0 HP. **Targetable:** furnaces, drills, inserters, assemblers, labs, boilers, steam engines, offshore pumps; never Pole, Pipe or Belt Lanes. **Above 0 HP** an entity works at full speed and loses nothing; its health is tracked; a Repair Pack fixes it (11.7). Removing by hand takes **healthy ones first**. **At 0 HP it is destroyed:** like a hand removal (D18) but the fuel/input over the new limit is **lost**, as is its work in progress; an inserter loses its held item (and its fuel if it was the last of its type there). Output banks are never touched. **Ghost badge:** a blue/purple badge on the site lists what was destroyed for **10 real-world minutes** (forever once bots exist); placing those items back counts it down; it vanishes when all are back; hover lists them. **When a site is wiped:** the swarm stays 60 s, then moves on: polluters first (weighted), else any site/patch with something targetable; if the whole base is empty, it leaves. **Each wave is its own swarm** (separate targets and icons). The targeted site flashes red; a swarm icon sits on it. **Swarm panel** under the top bar (does not block play), with a red **Attack** top-bar button, lit at night, to show/hide it while any swarm lives: each swarm's enemies (number, type) and total health (sum of its biters). **Fight Back:** shoot a swarm like Shoot Trees (same weapon, ammo and cooldown); one biter at a time; biters regenerate (Factorio 0.6/s). **The player is never hurt** by base attacks (only raids, 11.9). **Waves still start at Gears** (re-checked; the user keeps it). | User | Attacks become a standing nuisance that pushes the player to defend and automate, without ever taking banked output. |
 | D49 | 2026-12-28 | **Stage 11.7: repairs** (user's answers in pop-ups). **Repair Packs never heal the player.** Fish will (farmed by hand on water patches), shown once the player first loses health (later). **Manual for now:** a Repair button on each damage note; bots will automate repairs after their research and a logistic network (later, comments only). **50 health per click** to the **most damaged** unit of that type there, from a **600-health pack** (Factorio 300 durability × 2). A part-used pack is kept, like the ammo's rounds, and whatever the unit didn't need stays on it. D25: `repairHealth: 600`, `repairPerClick: 50` on the Repair Pack. | User | Repairs undo swarm damage at a material cost (circuits and gears), and stay a hands-on job until bots take it over. |
-| D50 | 2026-12-28 | **Stage 11.8 folded into 11.9** (user's answers in pop-ups). The player's gun against attack waves needs nothing more: **Fight Back** (11.6d) covers base defence, and the watched autobattle becomes the **raid fight in 11.9**. **Light Armor's effect is deferred to 11.9** (it does nothing until raids can hurt the player, D48). Factorio's stats for the 11.9 proposal: physical 3 flat / 20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 % (a small biter's 7 → 3.2). No code. | User | No feature is built before it has something to act on; each mechanic arrives with the stage that uses it. |
-| D51 | 2026-12-28 | **Stage 11.9: nests and raids** (user's answers in three rounds of pop-ups; closes Q11.1–Q11.5). **Map (Q11.4):** no map yet; nests sit **on the new sites** of rows 3+ (the tile shows the nests and a Raid button); winning makes it a normal tree-blocked site. **Items (Q11.2):** the equipped Pistol, Firearm Magazines and Light Armor only; more weapons later by proposal. **Drops (Q11.5):** none; nests never return. **Strength (Q11.3):** **one more nest per site each row** (row 3: 1, row 4: 2...), Factorio nest stats, evolution speeding spawning. **The fight:** a **watched autobattle** in a **panel** (the base keeps running and can still be attacked). The gun fires on its own at its fire rate: **biters first, weakest to strongest, then nests**. Each nest starts with **7 biters** and spawns more on **Factorio's timer** (6 s at evolution 0 to 2.5 s at 1), up to 7 alive: a race the player wins by out-shooting it with enough ammo. Biters bite the player (7 × 1.71/s each, less Light Armor). **No retreat.** **At 0 health the player dies:** loses the **kit slots** (equipped weapon, armour and all loaded magazines; the main inventory is safe), returns home to **quarter speed for 30 s** (D30), and **respawns at full health**. **Health regenerates** as in Factorio (9/s a short time after the last hit). Destroying a nest adds 0.002 evolution (D40). Wiki-checked: nest 350 health, 1.2/s regeneration, physical 2/15 %; player 250 health, 9/s. **Not confirmed on the wiki:** the 7-biter cap (the user's number) and the regeneration delay (to be proposed). | User | The far rows become a real fight that the factory's output (ammo) and pollution level (evolution) decide, with a cost for losing that hurts but never wipes the base. |
+| D50 | 2026-12-28 | **Stage 11.8 folded into 11.9** (user's answers in pop-ups). The player's gun against attack waves needs nothing more: **Fight Back** (11.6d) covers base defence, and the watched autobattle becomes the **raid fight in 11.9**. **Light Armour's effect is deferred to 11.9** (it does nothing until raids can hurt the player, D48). Factorio's stats for the 11.9 proposal: physical 3 flat / 20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 % (a small biter's 7 → 3.2). No code. | User | No feature is built before it has something to act on; each mechanic arrives with the stage that uses it. |
+| D51 | 2026-12-28 | **Stage 11.9: nests and raids** (user's answers in three rounds of pop-ups; closes Q11.1–Q11.5). **Map (Q11.4):** no map yet; nests sit **on the new sites** of rows 3+ (the tile shows the nests and a Raid button); winning makes it a normal tree-blocked site. **Items (Q11.2):** the equipped Pistol, Firearm Magazines and Light Armour only; more weapons later by proposal. **Drops (Q11.5):** none; nests never return. **Strength (Q11.3):** **one more nest per site each row** (row 3: 1, row 4: 2...), Factorio nest stats, evolution speeding spawning. **The fight:** a **watched autobattle** in a **panel** (the base keeps running and can still be attacked). The gun fires on its own at its fire rate: **biters first, weakest to strongest, then nests**. Each nest starts with **7 biters** and spawns more on **Factorio's timer** (6 s at evolution 0 to 2.5 s at 1), up to 7 alive: a race the player wins by out-shooting it with enough ammo. Biters bite the player (7 × 1.71/s each, less Light Armour). **No retreat.** **At 0 health the player dies:** loses the **kit slots** (equipped weapon, armour and all loaded magazines; the main inventory is safe), returns home to **quarter speed for 30 s** (D30), and **respawns at full health**. **Health regenerates** as in Factorio (9/s a short time after the last hit). Destroying a nest adds 0.002 evolution (D40). Wiki-checked: nest 350 health, 1.2/s regeneration, physical 2/15 %; player 250 health, 9/s. **Not confirmed on the wiki:** the 7-biter cap (the user's number) and the regeneration delay (to be proposed). | User | The far rows become a real fight that the factory's output (ammo) and pollution level (evolution) decide, with a cost for losing that hurts but never wipes the base. |
 | D52 | 2026-12-30 | **Attack overhaul, combat lesson, ghost badges per type** (user's request and answers in pop-ups). **Why 9 biters came early:** absorption worked as coded, but wave size was sites cleared squared (site 3 is needed for Hardcore Metal Work, so 9 every game), and clearing sites thins the forest to about 30/min while a few burner drills make 45-50/min. **Trigger:** pollution must reach the nests. The pool has to pass `ATTACK_REACH_POLLUTION` (300, D25 proposal 1 accepted), and only the pollution above it buys biters; a wave spends only its 4 per biter. **Wave size:** from evolution only: `waveSize(evolution)` = min(50, 1 + floor(evolution × `WAVE_BITERS_PER_EVOLUTION` (100))), replacing `maxWaveSize` (D25 proposal 2 accepted). **Start:** attacks begin once the player owns a weapon (the first Pistol), not after Gears. A saved flag `pollution.armed` means losing the Pistol on death doesn't stop them. **Combat lesson:** the Beginner's Guide comes back for the first attack (card heading "Under attack"), showing even if the guide was hidden: equip the Pistol, craft and load magazines, open the swarm panel, Fight back. It ends for good when that swarm is gone (`guide.combatDone`, also set by its own Hide). **Ghost badges:** one badge per type lost, each with its own count and hover box. The forest's thinning by harvested Wood was not changed (not chosen). |
 | D53 | 2026-12-31 | **Bulk +10, Gun Turrets, Stone Walls, swarm approach, Small Spitters** (user's request and answers in two rounds of pop-ups; plan approved). **Bulk +10:** pre-lab research `bulkManualAdd2` (20 Long Inserters), visible once Automation is researched, listed after Red Science; Settings offers 5 or 10. **Defences:** a section on every active site and patch once Turrets or Stone Walls is researched. Gun Turrets (capped like machines) and Stone Walls (capped like intermediates) come from idle pools, and destroyed ones leave ghosts. **Walls:** one count per place, with layers worked out from it, filled from the inside out (100, 110, 120…). A partial outer layer delays by remainder ÷ size × 0.5 s. A complete layer needs enemy range over 12 (+1 per further layer). The outermost complete layer is attacked; one wall lost there is a gap, and the swarm remembers the layers it has broken. **Turret ammo:** one magazine slot per place, shared; inserters load it first among their targets, to 20%. **Attacks in four phases:** approaching (a fixed time, about 10 s, with a "Swarm approaching" badge and no alert) → closing (turrets fire at the weakest first; partial-wall delay) → walls → inside (the alert fires; turrets are attacked first, then the rest). Waves still pick polluting places. **Spitters:** Factorio's evolution mix (none below about 0.25). |
+| D54 | 2027-01-02 | **UK spelling everywhere** (user's rule). Documentation, UI text, comments, variable and constant names, item and research names use UK spelling ("Light Armour", `player.armour`, `heavyArmour`). **All future input is converted** before it goes in, including Factorio names copied from the wiki (armour, colour, defence, behaviour, centre, metre, grey). Names fixed by the language or a library (CSS `color`, `text-align: center`) stay. Sprite file names are the user's (D10) and are not renamed by Claude. Renaming an existing item is still a D25 proposal, with a save migration (v6: Light Armor → Light Armour). | User | One spelling keeps the game consistent for players and keeps search working for developers. |
 | D13 | 2026-12-13 | Q2.1 answered: definitions move to `src/data/`, values unchanged. Autosave every 30 s and on tab close, with a "Wipe save" debug button. | User | Data-driven design; protects progress. |
 
 ---
@@ -250,10 +251,56 @@ Still open, each asked at its stage:
   - does the slow matter with no movement in the game?
   - does the area of effect hit several targets?
   - Also: the wiki lists the Small Spitter's on-contact slow (speed ×60% for 2 s), which the user's Small Spitter comment doesn't have yet.
+- **OQ6 (the raid rework; the user's answers, 2027-01-02)** From the raid review:
+  - raid nests spawn from the **same spawn table** as attacks (Spitter Nests on some sites);
+  - plan a **retreat button** (at a cost still to set) and a **targeting choice** before raiding (biters first, or nests first). Not chosen: a forecast, bringing turrets;
+  - **worms** appear **by row and evolution**: the row sets the sizes, as in Factorio's map generation, and each size also needs its evolution (0.3 / 0.5 / 0.9), as in Factorio's expansion;
+  - **worms must die to win**. They fire from the first tick; killing one adds no evolution.
+  - Still to ask: how many worms per site; where worms come in the target order; the retreat cost; which sites get Spitter Nests. Verify the medium, big and behemoth worm 1.1 stats (only a summary so far) and the worm damage per hit before the D25 proposals.
 
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-02: Mixed swarm test; UK spelling (D54); research bonuses; Fast Inserter; missing military items; raid review
+**Intent.** The user committed the docs and asked for six things:
+1. the mixed swarm test (ROADMAP 11.10's gap);
+2. UK spelling everywhere ("armour" → "armour" in docs, names and constants), and all future input converted to UK spelling (D54);
+3. wire in their Physical Projectile Damage 1 and Weapon Shooting Speed 1 research, with the improved stats shown in Weapons, Tools & Repairs below the tool condition row, only for improved things, hidden when none;
+4. their commented Fast Inserter research (the Filter Inserter mechanic is still undecided);
+5. the items their research names that don't exist yet;
+6. a review of raids and whether the autobattle is fun, with worms guarding nests (Factorio's rules).
+
+Pop-up answers:
+- the box shows each improved item, base → now;
+- shooting speed speeds every Pistol shot, Shoot Trees included;
+- wire the Fast Inserter now;
+- propose all four missing items (Heavy Armour, Submachine Gun, Shotgun, Shotgun Shells); ask how shotgun spread works first.
+
+Found at the start:
+- the user's 120 s cooldown commit broke one test, which still assumed 60 s (now reads `ATTACK_COOLDOWN_SECONDS`);
+- the user's uncommitted `research.js` unlocks four items that don't exist, which would crash on research (like F15). Reported, not fixed (D9).
+
+> **Why this is good practice:** a naming rule only holds if it is written down where every future change will see it (memory, CLAUDE.md, the decision log). One spelling everywhere also keeps search working: a grep for "armour" should find every line that deals with armour.
+
+**D25 proposals (all accepted, one per pop-up):**
+- armour: the `items.js` key "Light Armour", its `slot: 'armour'`, the `ingredientsSlice` key, the `metalwork1` unlock, `SLOTS.armour`;
+- bonuses: `ammoCategory: 'bullet'` on the Firearm Magazine, Pistol and Gun Turret. `physicalProjectileDamage1` effects `ammoDamage { bullet, shotgunShell: 0.1 }` + `turretDamage { 'Gun Turret': 0.1 }`. `weaponShootingSpeed1` effects `shootingSpeed { bullet, shotgunShell: 0.1 }`. Their `researchSlice` entries;
+- `fasterInserter` uncommented (unlocks the Fast Inserter only) and its entry;
+- items: Heavy Armour, Submachine Gun, Shotgun (fire rate 1, the 1.1-era value), Shotgun Shells (12 pellets × 5, the 1.1-era damage), each with its slice entry; the `heavyArmour` research entry.
+
+Pop-up rules: a shell's pellets spread over the enemies, weakest first, wrapping round; a gun fires only its own ammo category; at most 1 of each new gun and armour.
+
+**Outcome.**
+- Mixed swarm test (`approach.test.js`): 10 Small Biters and 2 Small Spitters against one complete layer. The spitters close in by tick 9 and hit the furnace over the wall; the biters reach the wall at tick 30, are held there, and the spitters keep firing. ROADMAP 11.10's gap is closed.
+- UK spelling (D54): all code, tests and docs. Save version **6**: migration 6 renames "Light Armor" throughout a save and moves `player.armor` to `player.armour`. The sprite files `light_armor.png` and `armor-making.png` keep their names (D10); the import is now `lightArmour`. The rule is in CLAUDE.md, the decision log and memory.
+- `combat/bonuses.js` (new): the bonuses are worked out from finished research (nothing saved). `shotDamage`, `turretShotDamage` (ammo × turret, Factorio's squared rule), `fireRate`, `shotCooldownTicks(state)`, `improvedStats`. Used by Fight Back, raids, Shoot Trees and turrets.
+- The shot cooldown can now be a fraction and carries its leftover (`startShotCooldown`), so 4.4 shots a second is exact. With no bonus the Pistol is still 5 ticks.
+- `ResearchBonuses` box in Weapons, Tools & Repairs, below the tool cards: one line per improved stat of an unlocked item, e.g. "Gun Turret damage (Firearm Magazine) 5 → 6.05 (+21%)". Hidden until something is improved.
+- Guns: `firesAmmo`, `ammoFor`, `ammoNames` (`playerThunks`). Loading the wrong ammo is refused; equipping a gun that can't fire the loaded ammo is allowed with a warning, so a part-fired magazine never traps the player; `weaponBlocker` says why the gun won't fire. Gun Turrets and their inserters take bullets only. `pelletTargets` (`combat/damage.js`) spreads shells in Fight Back and raids.
+- Military research now unlocks real items (the data test passes). The attack-cooldown test reads `ATTACK_COOLDOWN_SECONDS` (the user made it 120 s).
+- Tests: new `bonuses.test.js` (6), `guns.test.js` (7), the migration-6 test and the mixed swarm test. Full suite **540/540**; lint clean.
+- Raid review and worm research: reported to the user with questions (OQ6). Worm stats from Factorio 1.1's `turrets.lua`: small worm 200 health, 0.6/s, range 25. The medium, big and behemoth values are unverified, so they are not proposed yet.
 
 ### 2027-01-02: D53 in ARCHITECTURE and ROADMAP
 **Intent.** The user committed D53 step 5 and asked for the two docs to catch up. Docs only; no code or data.
@@ -374,7 +421,7 @@ Still open, each asked at its stage:
 **Intent.** Step 2 of D53: Gun Turrets and Stone Walls exist, are unlocked by their researches, and can be placed in a Defences section. No combat effect yet.
 
 **Outcome.** Seven D25 proposals were applied, one at a time:
-1. Gun Turret in `items.js`. **Changed by the user:** group `m9`, placed after Light Armor. Factorio recipe, 400 health, range 18, fireRate 10, `isDefence`.
+1. Gun Turret in `items.js`. **Changed by the user:** group `m9`, placed after Light Armour. Factorio recipe, 400 health, range 18, fireRate 10, `isDefence`.
 2. Stone Wall. **Changed by the user:** group `m8`, with the user's resistances (acid 0/80, explosion 10/30, fire 0/100, impact 45/60, laser 0/70, physical 3/20). 5 Brick, 350 health.
 3–4. `turrets` and `walls` research effects unlock them (accepted).
 5–6. `ingredientsSlice` entries with idle pools (accepted).
@@ -468,7 +515,7 @@ D25 accepted, one pop-up each, in `data/player.js`:
 - `PLAYER_REGEN_DELAY_SECONDS = 10` (the user's number; the wiki only says "a few seconds");
 - `DEATH_SLOWDOWN = 4` and `DEATH_SLOWDOWN_SECONDS = 30` (D30).
 
-**Outcome.** Built; **453/453** tests pass, lint is clean, and a seeded screenshot was checked (after dying on Site #7: "Recovering 26 s" in the top bar, the Pistol and Light Armor at 0 / 1).
+**Outcome.** Built; **453/453** tests pass, lint is clean, and a seeded screenshot was checked (after dying on Site #7: "Recovering 26 s" in the top bar, the Pistol and Light Armour at 0 / 1).
 - **`player`** gains `lastHitTick` and `recoveringTicks` (old saves get the defaults), plus `markHit` and `setRecovering`.
 - **New `player/recovery.js`:** `advancePlayer` (tick step 1: the recovery countdown, and regeneration after the delay), `handSpeed`, `isRecovering` and `recoverySecondsLeft`.
 - `advanceMining`, `advanceClearing` and `tickCraft` take a step (default 1); the tick, `advanceTreeClearing` and `advanceCrafting` pass `handSpeed`.
@@ -487,11 +534,11 @@ D25 accepted, one pop-up each, in `data/player.js`:
 ### 2026-12-28: Stage 11.9b: the raid (D51)
 **Intent.** The user committed 11.9a and the rename, and asked for 11.9b: a **Raid** button on a nest site starts a watched autobattle in a panel under the top bar, with the base still running.
 - The equipped gun fires on its own at its fire rate (shared cooldown and ammo), hitting the weakest biter, then the nests. Firearm Magazine 5 physical; nests resist 2 flat / 15 %.
-- Biters bite the player (7 × 1.71/s each, less Light Armor by Factorio's formula). Nests regenerate 1.2/s and biters 0.6/s.
+- Biters bite the player (7 × 1.71/s each, less Light Armour by Factorio's formula). Nests regenerate 1.2/s and biters 0.6/s.
 - Each nest starts with 7 biters and spawns more on its own timer (6 s → 2.5 s with evolution) while fewer than 7 per living nest are alive.
 - Winning clears the nest (`site.nestCleared`, +0.002 evolution per nest).
 
-D25: Light Armor's resistances. The rest of dying (kit lost, quarter speed, regeneration) is 11.9c. First, pop-ups for the details D51 leaves open. Expected files: `items.js` (by proposal), a new saved `raid` slice and `raid.js` (tick step 5d), the `NestSite` tile, a new `RaidPanel.jsx`, `App.js`, CSS, tests.
+D25: Light Armour's resistances. The rest of dying (kit lost, quarter speed, regeneration) is 11.9c. First, pop-ups for the details D51 leaves open. Expected files: `items.js` (by proposal), a new saved `raid` slice and `raid.js` (tick step 5d), the `NestSite` tile, a new `RaidPanel.jsx`, `App.js`, CSS, tests.
 
 > **Why this is good practice:** the raid is its own simulation, run each tick like the swarms, and the panel only displays it. The fight can then be tested tick by tick (who shoots whom, when a nest spawns) without a screen, and a reload mid-raid simply carries on.
 
@@ -501,7 +548,7 @@ D25: Light Armor's resistances. The rest of dying (kit lost, quarter speed, rege
 - with no biters alive the gun shoots **the weakest nest**;
 - **one raid at a time**, and the **gun is busy** meanwhile (Shoot Trees and Fight Back say "Your gun is busy with the raid.").
 
-D25 accepted: Light Armor `resistances` (physical 3/20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 %) in `items.js`.
+D25 accepted: Light Armour `resistances` (physical 3/20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 %) in `items.js`.
 
 **Outcome.** Built; **448/448** tests pass, lint is clean, and a seeded screenshot was checked (the raid panel on Site #7: your health, the user's Biter Nest sprite, biters).
 - **New saved `raid` slice** `{ active }`. **`raid.js`:** `startRaid` (`raidBlocker`), tick step **5d** `advanceRaid` (heal, spawn, shoot, bite, outcome), and `afterResistance` (Factorio's formula, a small remainder once flat ≥ hit).
@@ -510,7 +557,7 @@ D25 accepted: Light Armor `resistances` (physical 3/20 %, acid 0/20 %, explosion
 - `playerSlice.setHealth`; `weaponBlocker` knows the raid.
 - **UI:** a Raid button on `NestSite`; `RaidPanel.jsx` under the swarm panel (lit at night). A rounding fix after the screenshot: nest health showed 351 / 350 as evolution crept up.
 - **Balance check** (a tick-by-tick simulation, not a test):
-  - row 3 with Light Armor and 50 magazines: **won** in 56 s, lowest health 61, 22 magazines used;
+  - row 3 with Light Armour and 50 magazines: **won** in 56 s, lowest health 61, 22 magazines used;
   - with no armour: dead in 4 s;
   - row 4 (2 nests, 14 biters) with armour: dead in 4 s;
   - row 3 with 10 magazines: ran out and lost.
@@ -525,7 +572,7 @@ D25 accepted: Light Armor `resistances` (physical 3/20 %, acid 0/20 %, explosion
 - the player raids them as a watched autobattle with the equipped weapon and ammo, spent win or lose;
 - a lost raid sends the player home to quarter speed for 30 s;
 - destroying a nest adds 0.002 evolution;
-- Light Armor's resistances arrive here (D25).
+- Light Armour's resistances arrive here (D25).
 
 Still open, as gate questions (pop-ups, two rounds), before any numbers are proposed or code is written:
 - Q11.2 (which military items count);
@@ -540,7 +587,7 @@ The answers will probably split 11.9 into steps, like 11.6.
 
 **Answers** (logged as **D51**; Q11.1 to Q11.5 closed). Steps (the user commits each):
 - **11.9a nest sites:** nest data (D25), nests on row-3+ sites, the tile showing them;
-- **11.9b the raid:** the autobattle panel, the spawn timer, biters biting the player (Light Armor, D25), winning (the site opens, +0.002 evolution per nest);
+- **11.9b the raid:** the autobattle panel, the spawn timer, biters biting the player (Light Armour, D25), winning (the site opens, +0.002 evolution per nest);
 - **11.9c dying and healing:** kit lost, quarter speed for 30 s, respawn at full health, Factorio regeneration (the delay by D25).
 
 **11.9a Outcome (nest sites).** D25, one pop-up each:
@@ -560,7 +607,7 @@ Built; **436/436** tests pass, lint is clean, and a seeded screenshot was checke
 - `Site.jsx`: `BlockedSite` picks `NestSite` (nest sprite, count, health each, trees behind) or `TreeSite` (the old tile).
 - Sprite: the user added it (now `biter_nest.png`, `biterNest`, key `'Biter Nest'`).
 - Tests: `nests.test.js` (6).
-- Next: **11.9b the raid** (D25: Light Armor's resistances).
+- Next: **11.9b the raid** (D25: Light Armour's resistances).
 
 **Rename: spawner to nest** (the user's request, with permission to edit every file for this task only). Everything called "spawner" is now "nest":
 - the item `'Biter Spawner'` is now `'Biter Nest'`, and `SPAWNER_DEFS` is now `NEST_DEFS`;
@@ -574,7 +621,7 @@ Factorio's own field names (`spawning_cooldown`) are untouched.
 
 ### 2026-12-28: Stage 11.8: player equipment, folded into 11.9 (D50)
 **Intent.** The user committed 11.7 (`bfb642d`) and asked for 11.8. The ROADMAP leaves two items:
-- **Light Armor's effect.** Factorio: physical 3 flat / 20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 %, so a small biter's 7 becomes (7 − 3) × 0.8 = 3.2.
+- **Light Armour's effect.** Factorio: physical 3 flat / 20 %, acid 0/20 %, explosion 2/20 %, fire 0/10 %, so a small biter's 7 becomes (7 − 3) × 0.8 = 3.2.
 - **The player's gun fighting off attack waves,** as "an autobattle the player watches".
 
 Both overlap with earlier decisions, so they go to gate questions (pop-ups) before any code:
@@ -583,7 +630,7 @@ Both overlap with earlier decisions, so they go to gate questions (pop-ups) befo
 
 > **Why this is good practice:** a ROADMAP line written before later decisions can go stale. Checking it against what has been decided since (D48, 11.6d) stops two features doing the same job, or a feature with no effect being built.
 
-**Answers** (logged as **D50**): the autobattle moves to 11.9 (Fight Back covers base defence); Light Armor's effect is deferred to 11.9 as a whole.
+**Answers** (logged as **D50**): the autobattle moves to 11.9 (Fight Back covers base defence); Light Armour's effect is deferred to 11.9 as a whole.
 
 **Outcome.** No code; docs only. 11.8 is marked folded into 11.9 in the ROADMAP, and its two items join 11.9's list, with Factorio's armour stats noted for the future D25 proposal. Tests and lint are unchanged (430/430 at `bfb642d`).
 
@@ -795,7 +842,7 @@ Files: `sitesSlice.js`, `sitesThunks.js`, `playerSlice.js`, `simulateTick.js`, `
 > **Why this is good practice:** a cooldown that lives in the game state and counts down in the tick is part of the simulation, so pausing freezes it and a save keeps it. A timer in the browser (setTimeout) would run on while paused and drift from the game. It's the same rule as the chop's progress: the tick owns time.
 
 ### 2026-12-27: Stage 11.5+ step C: player kit, Weapons, Tools & Repairs (D47)
-**Intent.** The user committed step B and asked for step C. Six D25 proposals (one per pop-up): Pistol, Light Armor and Firearm Magazine fields in `items.js`; `idleCount` for Pistol and Light Armor in `ingredientsSlice`; a new `src/data/player.js`. Then code:
+**Intent.** The user committed step B and asked for step C. Six D25 proposals (one per pop-up): Pistol, Light Armour and Firearm Magazine fields in `items.js`; `idleCount` for Pistol and Light Armour in `ingredientsSlice`; a new `src/data/player.js`. Then code:
 - equipment is capped at its `max` (1) and has an idle pool, like a machine;
 - a new saved `player` slice holds health, the armour and weapon slots and the ammo slot;
 - `equip`/`unequip` and `loadAmmo`/`unloadAmmo` thunks;
@@ -805,19 +852,19 @@ Files: `items.js`, `ingredientsSlice.js`, `data/player.js` (by proposal), `selec
 
 **D25 proposals** (one pop-up each), **all accepted**:
 1. Pistol: `isEquipment: true, slot: 'weapon', max: 1, fireRate: 4`
-2. Light Armor: `isEquipment: true, slot: 'armor', max: 1`
+2. Light Armour: `isEquipment: true, slot: 'armour', max: 1`
 3. Firearm Magazine: `slot: 'ammo', magazineSize: 10`
 4. `ingredientsSlice`: Pistol `idleCount: 0`
-5. `ingredientsSlice`: Light Armor `idleCount: 0`
+5. `ingredientsSlice`: Light Armour `idleCount: 0`
 6. new `src/data/player.js`: `PLAYER_MAX_HEALTH` 250, `AMMO_SLOT_SIZE` 50, `SLOTS` (armour, weapon, ammo: 1 each; Bandolier note)
 
 **Outcome.**
-- `selectors.js`: `getStorageLimit` returns `max` for equipment, so the planner's existing check (`count + queued >= cap`) refuses a second Pistol or Light Armor ("Storage is full"), counting the craft queue and the equipped one. `inventory.js`: `hasIdlePool` includes equipment, so crafting and refunds move the idle count; the stock tile shows "1 idle" / "all in use" with no change.
-- New saved slice `app/features/player/playerSlice.js`: `{ health: 250, armor, weapon, ammo: { item, count, rounds }, shotCooldown }`. `count` includes the magazine being fired; `rounds` is what is left in it (a magazine loaded into an empty slot starts at 10). An emptied slot forgets its type. Added to `store.js` and `SAVED_SLICES`; old saves get the defaults through `mergeSaved` (no version bump).
+- `selectors.js`: `getStorageLimit` returns `max` for equipment, so the planner's existing check (`count + queued >= cap`) refuses a second Pistol or Light Armour ("Storage is full"), counting the craft queue and the equipped one. `inventory.js`: `hasIdlePool` includes equipment, so crafting and refunds move the idle count; the stock tile shows "1 idle" / "all in use" with no change.
+- New saved slice `app/features/player/playerSlice.js`: `{ health: 250, armour, weapon, ammo: { item, count, rounds }, shotCooldown }`. `count` includes the magazine being fired; `rounds` is what is left in it (a magazine loaded into an empty slot starts at 10). An emptied slot forgets its type. Added to `store.js` and `SAVED_SLICES`; old saves get the defaults through `mergeSaved` (no version bump).
 - New `playerThunks.js`: `equip`/`unequip` (idle pool ↔ slot; one item per slot, "Take off your X first."), `loadAmmo` (one type, ≤ 50, "Not enough …" / "… limit reached." like a fuel slot), `unloadAmmo` (whole magazines only: a part-fired one stays; refunds uncapped, D15). Refused = alert only, so the ammo row's ±5 works through `repeatAction`.
 - `RepairTools.jsx`: titled **Weapons, Tools & Repairs**; a kit tile (shown once Hardcore Metal Work is researched) above the tool cards: Armour and Weapon rows (`0/1 (n idle)`, no bulk buttons), the Ammo row (`[−5] [−] n / 50 [+] [+5]`) with a slim vertical orange bar (`role="meter"`) for the rounds left, and Health only below full.
 - **Tests:** new `app/features/player/player.test.js` (11): the data; craft cap counting the queue; an equipped one still counts; equip/unequip move the idle pool; no idle = alert only; loading (first magazine full); +5 to the 50 cap with the single alert after; unloading keeps a part-fired magazine; save/load and old-save defaults; the kit on screen (equip, load, meter at 10, no health at full, no bulk on equipment); health shows at 200. `App.test` title updated. **384/384 pass**; lint clean.
-- **Screenshot checked:** Armour `0 / 1 (1 idle)`, Weapon `1 / 1 (0 idle)`, Ammo `7 / 50` with ±5 and the orange bar at 6/10; stock tiles Pistol "all in use", Light Armor "1 idle", magazines 5.
+- **Screenshot checked:** Armour `0 / 1 (1 idle)`, Weapon `1 / 1 (0 idle)`, Ammo `7 / 50` with ±5 and the orange bar at 6/10; stock tiles Pistol "all in use", Light Armour "1 idle", magazines 5.
 
 > **Why this is good practice:** the kit reuses two patterns the game already trusts. Equipment has an idle pool like a machine (owned vs in use), and the ammo slot loads like a furnace's single fuel slot. Reusing a known shape means the rules (refunds, caps, one type per slot) are already proven, and the player already knows how the controls behave.
 
@@ -858,7 +905,7 @@ Files: new `Components/SettingsMenu.jsx`, `App.js`, `App.css`, the daylight test
 - `App.css`: `.settings-menu`, `.settings-button.open` (orange underline, like Softer nights on), `.settings-panel` (z-index 900, the screens layer).
 - **Tests:** new `SettingsMenu.test.js` (4: the switch moved; it still softens the night and is remembered; Esc / button / outside click close it; not lit at night). The daylight test still drives the switch directly. **363/363 pass**; lint clean.
 - **Screenshot checked:** the panel opens under Settings with "Softer nights: off".
-- **D29 check:** the user's five sprite mappings (`3cb1de3`) compile and resolve: Pistol, Repair Pack, Iron Stick, Firearm Magazine, Light Armor; files present.
+- **D29 check:** the user's five sprite mappings (`3cb1de3`) compile and resolve: Pistol, Repair Pack, Iron Stick, Firearm Magazine, Light Armour; files present.
 - Note for screenshots: the test page lives at `/factory_clicker/zz_*.html` (the dev server's base path); at `/zz_*.html` it falls back to the game.
 - ROADMAP: 11.5+ (A–D) inserted; 11.6–11.9 and Later updated (new gate questions, 11.8 shrinks, Bandolier and bulk upgrades listed).
 
@@ -875,7 +922,7 @@ Files: new `Components/SettingsMenu.jsx`, `App.js`, `App.css`, the daylight test
 1. Iron Stick `i5`: **accepted**
 2. Firearm Magazine `m2`: **accepted**
 3. Pistol: **changed to `m1`** ("pistol is m1 group")
-4. Light Armor: **changed to `m4`**
+4. Light Armour: **changed to `m4`**
 5. Repair Pack: **changed to `p1`**, "the only item to go in this group"
 6. `metalwork1` research (20 Iron Plate; Claude's placeholder description) and its `researchSlice` line: **accepted**
 7. A `siteCleared` line in the `research.js` header: **accepted**
@@ -884,7 +931,7 @@ Files: new `Components/SettingsMenu.jsx`, `App.js`, `App.css`, the daylight test
 - `researchThunks.js`: the `siteCleared` condition.
 - `Inventory.jsx`: Production tab gains `p1`; Military tab gains `m2` and `m4`. `m1` now also shows with HMW (not only Radar), so the Pistol isn't hidden. `m2`, `m4` and `p1` show with HMW.
 - **Tests:** new `metalwork.test.js` (5: the data, appears at site 3, 20 Iron Plate unlocks the five, craft tabs, 1 Iron Stick craft → 2); research golden table updated. **359/359 pass**; lint clean.
-- **Screenshot checked:** the Military tab shows Pistol, Firearm Magazine and Light Armor with costs. All five use the placeholder icon (D29 report given to the user; the user has matching files in `unsorted-images/`).
+- **Screenshot checked:** the Military tab shows Pistol, Firearm Magazine and Light Armour with costs. All five use the placeholder icon (D29 report given to the user; the user has matching files in `unsorted-images/`).
 
 > **Why this is good practice:** the user's corrections (m1, m4, p1) came through the proposal pop-ups, not after the fact. That is the D25 protocol working as meant: the data stays the user's, and Claude only wires it up.
 

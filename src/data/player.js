@@ -19,7 +19,7 @@ export const AMMO_SLOT_SIZE = 50;
 // Equipment slots, one item type each.
 // Later: a post-lab Bandolier research gives
 // 3 weapon slots and 6 ammo slots.
-export const SLOTS = { armor: 1, weapon: 1, ammo: 1 };
+export const SLOTS = { armour: 1, weapon: 1, ammo: 1 };
 
 // After dying in a raid (D30, D51): hand
 // mining, Find Wood, tree clearing and

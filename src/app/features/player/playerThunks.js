@@ -15,9 +15,17 @@ import { changeInventory, itemCount } from '../../inventory';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { AMMO_SLOT_SIZE } from '../../../data/player';
 
-// Items worn or held in a slot ('armor', 'weapon'), and magazines ('ammo'), from items.js.
+// Items worn or held in a slot ('armour', 'weapon'), and magazines ('ammo'), from items.js.
 export const itemsForSlot = (slot) => Object.keys(INGREDIENT_DEFS).filter(name => INGREDIENT_DEFS[name].slot === slot);
 export const magazineSize = (item) => INGREDIENT_DEFS[item]?.magazineSize || 0;
+
+// A gun (or turret) fires only ammo of its own category, as in Factorio (user's rule, 2027-01-02):
+// the Pistol, SMG and Gun Turret fire bullets, the Shotgun fires shotgun shells.
+export const firesAmmo = (gun, ammo) => Boolean(gun && ammo) && INGREDIENT_DEFS[gun]?.ammoCategory === INGREDIENT_DEFS[ammo]?.ammoCategory;
+export const ammoFor = (gun) => itemsForSlot('ammo').filter(ammo => firesAmmo(gun, ammo));
+// "Firearm Magazines", "Shotgun Shells": for alerts
+const plural = (name) => (name.endsWith('s') ? name : `${name}s`);
+export const ammoNames = (gun) => ammoFor(gun).map(plural).join(' or ');
 
 // Magazines that can come out: whole ones only. A part-fired magazine stays in the slot.
 export const unloadable = (ammo) =>
@@ -42,6 +50,11 @@ export const equip = (item) => (dispatch, getState) => {
     }
     dispatch(decrementIngredientIdleCount({ itemName: item, amount: 1 }));
     dispatch(setSlot({ slot: def.slot, item }));
+    // Allowed, so a part-fired magazine never traps the player, but it won't fire until they match
+    const loaded = state.player.ammo.item;
+    if (def.slot === 'weapon' && loaded && !firesAmmo(item, loaded)) {
+        dispatch(addAlert(`The ${item} fires ${ammoNames(item)}: the ${plural(loaded)} in your ammo slot won't fit it.`));
+    }
 };
 
 export const unequip = (item) => (dispatch, getState) => {
@@ -57,6 +70,10 @@ export const loadAmmo = (item) => (dispatch, getState) => {
     const { ammo } = state.player;
     if (ammo.item && ammo.item !== item) {   // one ammo type at a time, like a single fuel slot (D21)
         dispatch(addAlert(`The ammo slot holds ${ammo.item}. Use them up or take them out first.`));
+        return;
+    }
+    if (state.player.weapon && !firesAmmo(state.player.weapon, item)) {
+        dispatch(addAlert(`The ${state.player.weapon} fires ${ammoNames(state.player.weapon)}.`));
         return;
     }
     if (itemCount(state, item) < 1) {

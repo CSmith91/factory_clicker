@@ -43,7 +43,7 @@ export const getStorageLimit = (storage, itemName) => {
         return ingredient.max * (storage.Lanes ?? 1);
     }
     if (ingredient?.isEquipment) {
-        // Pistol and Light Armor (D47): at most `max` owned, idle or equipped
+        // Pistol and Light Armour (D47): at most `max` owned, idle or equipped
         return ingredient.max;
     }
     if (ingredient?.isDefence && ingredient?.range) {

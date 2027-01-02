@@ -44,7 +44,7 @@ const FightBackButton = ({ id }) => {
     const dispatch = useDispatch();
     const blocker = useSelector(state => weaponBlocker(state, 'fight back'));
     const cooldown = useSelector(state => state.player.shotCooldown);
-    const total = useSelector(state => shotCooldownTicks(state.player.weapon));
+    const total = useSelector(shotCooldownTicks);
     const cooling = cooldown > 0;
     const progress = cooling ? fillFraction(total - cooldown, total) : 0;
     const mark = useGuideMark();

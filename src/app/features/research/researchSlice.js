@@ -40,7 +40,11 @@ const initialState = {
   greenScience: { isVisible: false, unlocked: false },
   turrets: { isVisible: false, unlocked: false },
   electronics: { isVisible: false, unlocked: false },
-  steelTools: { isVisible: false, unlocked: false }
+  steelTools: { isVisible: false, unlocked: false },
+  physicalProjectileDamage1: { isVisible: false, unlocked: false },
+  weaponShootingSpeed1: { isVisible: false, unlocked: false },
+  fasterInserter: { isVisible: false, unlocked: false },
+  heavyArmour: { isVisible: false, unlocked: false }
 };
 
 const unlockablesSlice = createSlice({

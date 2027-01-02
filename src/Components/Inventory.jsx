@@ -33,7 +33,7 @@ const TABS = [
     { name: 'Logistics', groups: ['l2', 'l3', 'l4'] },    // l4: Pipe (stage 8.1)
     { name: 'Production', groups: ['p1', 'p2', 'p3', 'p4', 'p5'] },   // p1: Repair Pack (11.5); p2: Boiler, Steam Engine (stage 8.1); p5: Lab (Phase 9)
     { name: 'Intermediate Products', groups: ['i3', 'i5', 'i6'] },   // i6: science packs (Phase 9)
-    { name: 'Military', groups: ['m1', 'm2', 'm4', 'm8', 'm9'] },     // m1: Radar (stage 8.9), Pistol; m2: Firearm Magazine; m4: Light Armor (11.5); m8: Stone Wall, m9: Gun Turret (D53)
+    { name: 'Military', groups: ['m1', 'm2', 'm4', 'm8', 'm9'] },     // m1: Radar (stage 8.9), Pistol; m2: Firearm Magazine; m4: Light Armour (11.5); m8: Stone Wall, m9: Gun Turret (D53)
 ];
 // Stock lists items in this order (unchanged by the tab order): intermediates, then production, then logistics, then military.
 const ALL_GROUPS = ['i3', 'i5', 'i6', 'p1', 'p2', 'p3', 'p4', 'p5', 'l2', 'l3', 'l4', 'm1', 'm2', 'm4', 'm8', 'm9'];
@@ -49,7 +49,7 @@ const visibleGroups = (research) => ({
     // Power items appear with "Boilers, Pipes and Steam Engines" (D26)
     p2: research.boiler.unlocked,
     l4: research.boiler.unlocked,
-    // Military: Radar, with the Radar research (stage 8.9); Pistol, Firearm Magazine, Light Armor
+    // Military: Radar, with the Radar research (stage 8.9); Pistol, Firearm Magazine, Light Armour
     // and the Repair Pack (Production) with Hardcore Metal Work (stage 11.5, D46)
     m1: research.radar.unlocked || research.metalwork1.unlocked,
     m2: research.metalwork1.unlocked,

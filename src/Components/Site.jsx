@@ -56,7 +56,7 @@ const ShootButton = ({ site }) => {
     const offered = useSelector(shootingOffered);
     const blocker = useSelector(state => shotBlocker(state, site.id));
     const cooldown = useSelector(state => state.player.shotCooldown);
-    const total = useSelector(state => shotCooldownTicks(state.player.weapon));
+    const total = useSelector(shotCooldownTicks);
     if (!offered) return null;
     const cooling = cooldown > 0;
     const progress = cooling ? fillFraction(total - cooldown, total) : 0;

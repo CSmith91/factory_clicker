@@ -13,7 +13,7 @@ import { syncResearchUnlocks } from './features/research/syncUnlocks';
 import { ORE_DEFS } from '../data/items';
 
 export const SAVE_KEY = 'factory-clicker-save';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
 
 // Which slices are saved. Not saved: debug and notifications (UI-only).
@@ -110,6 +110,17 @@ export const migrations = {
             };
         });
         return { ...state, swarms: { ...state.swarms, list } };
+    },
+    // v6 (D54, 2027-01-02): UK spelling. The item 'Light Armor' is now 'Light Armour' wherever
+    // a save names it (the inventory entry, the worn slot, a craft job in the queue), and the
+    // player's slot field `armor` is now `armour`.
+    6: (state) => {
+        const renamed = JSON.parse(JSON.stringify(state).split('"Light Armor"').join('"Light Armour"'));
+        if (renamed.player && 'armor' in renamed.player) {
+            const { armor, ...player } = renamed.player;
+            renamed.player = { ...player, armour: armor };
+        }
+        return renamed;
     },
 };
 

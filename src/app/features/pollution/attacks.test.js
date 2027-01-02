@@ -9,7 +9,7 @@ import { unlockItem } from '../research/researchSlice';
 import { addPollution, markArmed } from './pollutionSlice';
 import { incrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { checkAttack, pickTarget, nextWaveSize, waveCost, poolForWave, attackTargets } from './attacks';
-import { waveSize, ATTACK_REACH_POLLUTION } from '../../../data/enemies';
+import { waveSize, ATTACK_REACH_POLLUTION, ATTACK_COOLDOWN_SECONDS } from '../../../data/enemies';
 import PollutionScreen from '../../../Components/PollutionScreen';
 
 const CYCLE = { work: 0 };
@@ -70,13 +70,13 @@ test('no waves until the player owns a weapon (the first Pistol), even with a bi
   expect(serialize(store.getState()).pollution.armed).toBe(true);   // saved: losing the Pistol won't stop them
 });
 
-test('waves are at least 60 s of game time apart', () => {
+test('waves are at least the cooldown (ATTACK_COOLDOWN_SECONDS) of game time apart', () => {
   const store = world({ cleared: 1, furnaces: 1, pool: 1000 });   // 1 site: waves of 1 biter
   const tick = (n) => { for (let i = 0; i < n; i++) { store.dispatch(gameTick()); store.dispatch(checkAttack()); } };
   store.dispatch(checkAttack());
   expect(p(store).attacks).toBe(1);
-  tick(20 * 60 - 1);
-  expect(p(store).attacks).toBe(1);                // 59.95 s later: still cooling down
+  tick(20 * ATTACK_COOLDOWN_SECONDS - 1);
+  expect(p(store).attacks).toBe(1);                // one tick short: still cooling down
   tick(1);
   expect(p(store).attacks).toBe(2);
 });

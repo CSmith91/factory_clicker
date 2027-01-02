@@ -61,6 +61,8 @@ export const applyEffect = (dispatch, effect) => {
         dispatch(multiplyStorage({ Lanes: effect.laneCap }));   // stage 8.9: every lane type's cap
     } else if (effect.bulkAdd) {
         // D47: nothing to store. The bulk amounts are read from the researched entries (selectBulkAmounts).
+    } else if (effect.ammoDamage || effect.turretDamage || effect.shootingSpeed) {
+        // Nothing to store either: combat/bonuses.js reads them from the researched entries.
     } else {
         console.warn('Unknown research effect:', effect);
     }

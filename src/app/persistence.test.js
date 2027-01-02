@@ -132,3 +132,16 @@ test('migration v4 moves the renamed automation research (and its lab progress) 
   expect(v4.sites.list[1].cycle).toBe(null);
   expect(migrations[4]({ game: {} })).toEqual({ game: {} });   // older saves without labs pass through
 });
+
+test('migration v6 (UK spelling, D54): Light Armor becomes Light Armour, and the slot field armour', () => {
+  const v5 = {
+    ingredients: { 'Light Armor': { count: 1, unlocked: true, idleCount: 0 }, Pistol: { count: 1 } },
+    player: { health: 250, armor: 'Light Armor', weapon: 'Pistol' },
+    craftQueue: { craftQueue: [{ id: 1, product: 'Light Armor', steps: [{ item: 'Light Armor', crafts: 1 }] }] },
+  };
+  const v6 = migrations[6](v5);
+  expect(v6.ingredients).toEqual({ 'Light Armour': { count: 1, unlocked: true, idleCount: 0 }, Pistol: { count: 1 } });
+  expect(v6.player).toEqual({ health: 250, armour: 'Light Armour', weapon: 'Pistol' });
+  expect(v6.craftQueue.craftQueue[0]).toMatchObject({ product: 'Light Armour', steps: [{ item: 'Light Armour' }] });
+  expect(migrations[6]({ game: {} })).toEqual({ game: {} });
+});

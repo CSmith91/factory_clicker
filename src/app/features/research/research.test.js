@@ -75,7 +75,7 @@ const OLD_EFFECTS = {                // OldApp.js onUnlock switch
   redScience: [{ unlock: 'Red Science' }],
   labs:       [{ unlock: 'Lab' }],
   storage3:   [{ addStorage: { Ores: 4500, Ingredients: 9000 } }],   // 500 -> 5,000, 1,000 -> 10,000
-  metalwork1: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armor' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],   // 11.5 (D46)
+  metalwork1: [{ unlock: 'Firearm Magazine' }, { unlock: 'Iron Stick' }, { unlock: 'Light Armour' }, { unlock: 'Pistol' }, { unlock: 'Repair Pack' }],   // 11.5 (D46)
   bulkManualAdd1: [{ bulkAdd: 5 }],   // 11.5+ (D47)
   bulkManualAdd2: [{ bulkAdd: 10 }],  // D53
 };

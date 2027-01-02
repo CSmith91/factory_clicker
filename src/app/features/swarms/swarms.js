@@ -35,13 +35,14 @@ import { placedUnits, maxHealthOf, unitKey } from '../health/health';
 import { attackTargets, pickTarget } from '../pollution/attacks';
 import { describeEnemies, ENEMY_ORDER } from '../pollution/waveMix';
 import { removeMachineFromSite, removeEngineFromSite, weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
+import { shotDamage, turretShotDamage, fireRate } from '../combat/bonuses';
 import { removeInserter } from '../inserters/insertersThunks';
 import { removeDrill } from '../drills/drillsThunks';
 import { removePump } from '../pumps/pumpsThunks';
 import { removeDefence } from '../defences/defencesThunks';
 import { placedDefence, defencesAt, spendTurretRounds } from '../defences/defencesSlice';
 import { wallLayers, partialDelaySeconds, rangeNeeded } from '../defences/walls';
-import { afterResistance } from '../combat/damage';
+import { afterResistance, pelletTargets } from '../combat/damage';
 import { addAlert } from '../notifications/notificationsSlice';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { ENEMY_DEFS, SWARM_LINGER_SECONDS, GHOST_BADGE_SECONDS } from '../../../data/enemies';
@@ -173,6 +174,16 @@ const hitEnemy = (enemies, i, damage, damageType) => {
     return hp > 0 ? enemies.map((x, j) => (j === i ? { ...x, hp } : x)) : enemies.filter((_, j) => j !== i);
 };
 
+// One shot from the player's gun: a round hits the weakest enemy; a shotgun shell's pellets
+// spread over the enemies, weakest first (pelletTargets). Returns the new list (the dead removed).
+const shootEnemies = (enemies, damage, damageType, pellets) => {
+    const hps = enemies.map(e => e.hp);
+    for (const i of pelletTargets(hps, pellets)) {
+        hps[i] -= afterResistance(damage, ENEMY_DEFS[enemies[i].type].resistances?.[damageType]);
+    }
+    return enemies.map((e, i) => (hps[i] === e.hp ? e : { ...e, hp: hps[i] })).filter(e => e.hp > 0);
+};
+
 // Fight Back (stage 11.6d, D48): like Shoot Trees (same weapon, ammo and cooldown). One round
 // hits the weakest enemy for the magazine's damage; killing the last one ends the swarm.
 export const fightBack = (id) => (dispatch, getState) => {
@@ -190,9 +201,9 @@ export const fightBack = (id) => (dispatch, getState) => {
     }
     if (state.player.shotCooldown > 0) return;
     const ammo = INGREDIENT_DEFS[state.player.ammo.item] || {};
-    const enemies = hitEnemy(swarm.enemies, weakestIndex(swarm.enemies), ammo.damage || 0, ammo.damageType);
+    const enemies = shootEnemies(swarm.enemies, shotDamage(state, state.player.ammo.item), ammo.damageType, ammo.pellets);
     dispatch(spendRound({ magazineSize: ammo.magazineSize || 1 }));
-    dispatch(startShotCooldown(shotCooldownTicks(state.player.weapon)));
+    dispatch(startShotCooldown(shotCooldownTicks(state)));
     if (enemies.length > 0) {
         dispatch(updateSwarm({ id, changes: { enemies } }));
         return;
@@ -230,10 +241,10 @@ export const nextLocation = (state, rollTarget, rollAny) => {
     return { loc, where: whereOf(loc) };
 };
 
-// Rounds a place's turrets fire this tick: turrets x fireRate a second, spread evenly over
-// the ticks (worked out from the tick count, so nothing extra needs saving).
-export const turretRoundsThisTick = (turrets, tick) => {
-    const perTick = turrets * INGREDIENT_DEFS[TURRET].fireRate / TICKS_PER_SECOND;
+// Rounds a place's turrets fire this tick: turrets x fireRate a second (with the shooting speed
+// bonus), spread evenly over the ticks (worked out from the tick count, so nothing extra needs saving).
+export const turretRoundsThisTick = (turrets, tick, rate = INGREDIENT_DEFS[TURRET].fireRate) => {
+    const perTick = turrets * rate / TICKS_PER_SECOND;
     return Math.floor(tick * perTick + 1e-9) - Math.floor((tick - 1) * perTick + 1e-9);
 };
 const roundsInSlot = (ammo) => (ammo.count > 0 ? (ammo.count - 1) * (INGREDIENT_DEFS[ammo.item]?.magazineSize || 0) + ammo.rounds : 0);
@@ -256,15 +267,16 @@ const fireTurrets = (loc) => (dispatch, getState) => {
     if (turrets < 1 || ammo.count < 1) return;
     const targets = swarmsAt(state, loc).filter(s => phaseOf(s) === ENGAGED && s.enemies.length > 0);
     if (targets.length === 0) return;
-    const rounds = Math.min(turretRoundsThisTick(turrets, state.game.tickCount), roundsInSlot(ammo));
+    const rounds = Math.min(turretRoundsThisTick(turrets, state.game.tickCount, fireRate(state, TURRET)), roundsInSlot(ammo));
     if (rounds < 1) return;
     const magazine = INGREDIENT_DEFS[ammo.item];
+    const damage = turretShotDamage(state, ammo.item, TURRET);
     const lists = new Map(targets.map(s => [s.id, s.enemies]));
     let fired = 0;
     for (; fired < rounds; fired++) {
         const best = weakestEnemy(targets, lists);
         if (!best) break;
-        lists.set(best.swarm.id, hitEnemy(lists.get(best.swarm.id), best.i, magazine.damage, magazine.damageType));
+        lists.set(best.swarm.id, hitEnemy(lists.get(best.swarm.id), best.i, damage, magazine.damageType));
     }
     dispatch(spendTurretRounds({ loc, rounds: fired, magazineSize: magazine.magazineSize }));
     for (const s of targets) {

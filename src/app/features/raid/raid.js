@@ -18,7 +18,6 @@
 // =====================================================================
 
 import { setRaid } from './raidSlice';
-import { afterResistance } from '../combat/damage';
 import { clearNest } from '../sites/sitesSlice';
 import { setHealth, spendRound, startShotCooldown, markHit, setRecovering, setSlot, EMPTY_AMMO } from '../player/playerSlice';
 import { decrementIngredientCount } from '../ingredients/ingredientsSlice';
@@ -26,6 +25,9 @@ import { isRecovering, recoverySecondsLeft } from '../player/recovery';
 import { raiseEvolution } from '../pollution/pollutionSlice';
 import { addAlert } from '../notifications/notificationsSlice';
 import { weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
+import { shotDamage } from '../combat/bonuses';
+import { afterResistance, pelletTargets } from '../combat/damage';
+import { firesAmmo } from '../player/playerThunks';
 import { nestAt, nestHealth, spawnSeconds, NEST } from '../nests/nests';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
 import { NEST_DEFS, ENEMY_DEFS, EVOLUTION_PER_NEST } from '../../../data/enemies';
@@ -47,7 +49,7 @@ export const raidBlocker = (state) => {
 // What dying costs (D51): the kit slots. Returns the alert's list of what was lost.
 const loseKit = (dispatch, player) => {
     const lost = [];
-    for (const slot of ['weapon', 'armor']) {
+    for (const slot of ['weapon', 'armour']) {
         const item = player[slot];
         if (!item) continue;
         dispatch(setSlot({ slot, item: null }));
@@ -80,8 +82,6 @@ export const startRaid = (siteId) => (dispatch, getState) => {
     }));
 };
 
-const weakest = (list, hpOf) => list.reduce((best, x, i) => (hpOf(x) < hpOf(list[best]) ? i : best), 0);
-
 export const advanceRaid = () => (dispatch, getState) => {
     const state = getState();
     const raid = state.raid.active;
@@ -104,27 +104,29 @@ export const advanceRaid = () => (dispatch, getState) => {
 
     // 3. The player's gun
     const { player } = state;
-    if (player.weapon && player.ammo.count > 0 && player.shotCooldown <= 0) {
+    if (player.weapon && player.ammo.count > 0 && player.shotCooldown <= 0 && firesAmmo(player.weapon, player.ammo.item)) {
         const ammo = INGREDIENT_DEFS[player.ammo.item] || {};
-        const damage = ammo.damage || 0;
+        const damage = shotDamage(state, player.ammo.item);
+        // A round hits the weakest; a shotgun shell's pellets spread, weakest first (pelletTargets)
         if (biters.length > 0) {
-            const i = weakest(biters, hp => hp);
-            biters[i] -= afterResistance(damage, BITER.resistances?.[ammo.damageType]);
-            if (biters[i] <= 0) biters.splice(i, 1);
+            const hit = afterResistance(damage, BITER.resistances?.[ammo.damageType]);
+            for (const i of pelletTargets(biters, ammo.pellets)) biters[i] -= hit;
+            for (let i = biters.length - 1; i >= 0; i--) if (biters[i] <= 0) biters.splice(i, 1);
         } else if (nests.length > 0) {
-            const i = weakest(nests, n => n.hp);
-            nests[i].hp -= afterResistance(damage, NEST_DEF.resistances[ammo.damageType]);
-            if (nests[i].hp <= 0) {
+            const hit = afterResistance(damage, NEST_DEF.resistances[ammo.damageType]);
+            for (const i of pelletTargets(nests.map(n => n.hp), ammo.pellets)) nests[i].hp -= hit;
+            for (let i = nests.length - 1; i >= 0; i--) {
+                if (nests[i].hp > 0) continue;
                 nests.splice(i, 1);
                 dispatch(raiseEvolution({ source: 'nests', amount: EVOLUTION_PER_NEST }));
             }
         }
         dispatch(spendRound({ magazineSize: ammo.magazineSize || 1 }));
-        dispatch(startShotCooldown(shotCooldownTicks(player.weapon)));
+        dispatch(startShotCooldown(shotCooldownTicks(state)));
     }
 
     // 4. The biters bite
-    const armour = INGREDIENT_DEFS[player.armor]?.resistances?.[BITER.damageType];
+    const armour = INGREDIENT_DEFS[player.armour]?.resistances?.[BITER.damageType];
     const bite = afterResistance(BITER.damage, armour) * BITER.attacksPerSecond / TICKS_PER_SECOND;
     const health = player.health - biters.length * bite;
     if (biters.length > 0) {

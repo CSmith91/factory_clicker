@@ -8,7 +8,7 @@ import {
     addDefence, removeDefence, loadTurretAmmo, unloadTurretAmmo, turretAmmoLimit,
 } from '../app/features/defences/defencesThunks';
 import { placedDefence, defencesAt } from '../app/features/defences/defencesSlice';
-import { itemsForSlot } from '../app/features/player/playerThunks';
+import { ammoFor } from '../app/features/player/playerThunks';
 import { wallSummary } from '../app/features/defences/walls';
 
 // =====================================================================
@@ -67,7 +67,7 @@ const AmmoRow = ({ loc, item }) => {
 };
 
 const TurretAmmo = ({ loc }) => {
-    const magazines = useSelector(state => itemsForSlot('ammo').filter(name => state.ingredients[name]?.unlocked), sameList);
+    const magazines = useSelector(state => ammoFor(TURRET).filter(name => state.ingredients[name]?.unlocked), sameList);
     const placed = useSelector(state => placedDefence(state, loc, TURRET));
     if (placed < 1) return null;
     return magazines.map(item => <AmmoRow key={item} loc={loc} item={item} />);
