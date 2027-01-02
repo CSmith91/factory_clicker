@@ -1,20 +1,29 @@
 // =====================================================================
-// THE RAID: a watched autobattle (stage 11.9b, D51). Tick step 5d.
+// THE RAID: a watched autobattle (stage 11.9b, D51; rebuilt D57 step 4). Tick step 5d.
 //
-// The Raid button on a nest site needs a Pistol and ammo (not while another raid runs).
-// Each tick:
-//   1. nests heal 1.2/s and biters 0.6/s (Factorio), up to full;
-//   2. each living nest counts down to its next biter (6 s → 2.5 s with evolution) and
-//      spawns one if fewer than 7 per living nest are alive (it waits at 0 when full);
-//   3. the equipped gun fires on its own when the shared cooldown allows: the weakest biter,
-//      or with none alive the weakest nest (nest resistances apply); each round is spent;
-//   4. every living biter bites the player (7 × 1.71/s, less armour: Factorio's formula);
-//   5. all nests and biters dead: victory (the site's trees can be cleared; +0.002 evolution
-//      per nest, as each dies). The player at 0 health: the raid is lost.
-// No retreat. While a raid runs the gun is busy (no Shoot Trees or Fight Back).
+// The Raid button on a nest site needs a gun and ammo (not while another raid runs, nor while
+// recovering). The fight is the site's guard (site.guard, rolled when its row was found):
+// its nests (Biter or Spitter), their units, and its worms. Each tick:
+//   1. everything heals at its own rate (Factorio's regeneration), up to full;
+//   2. each living nest counts down to its next unit (6 s → 2.5 s with evolution) and spawns
+//      one from its own spawn table (SPAWN_WEIGHTS) if fewer than 7 per living nest are alive;
+//      the raid starts with them full;
+//   3. the equipped gun fires when the shared cooldown allows, at the first group in the
+//      player's priority (raid.priority: 'units', 'worms', 'nests' by default) with anything
+//      alive, the weakest first; a shotgun shell's pellets spread within that group. Each
+//      target's resistances apply; each round is spent;
+//   4. every living unit and worm hurts the player (damage × attacks a second, less armour:
+//      Factorio's formula). Worms fire from the first tick;
+//   5. all three groups dead: victory (the site's trees can be cleared; +0.002 evolution per
+//      nest as each dies; worms add none). The player at 0 health: the raid is lost.
+// Retreat (D57): the raid ends, the kit, health and spent rounds stay as they are, the nests
+// and worms recover in full, and the hands are slowed for 30 s as after dying (no kit lost).
+// While a raid runs the gun is busy (no Shoot Trees, Fight Back or gun cycling).
 // Dying (11.9c, D51): the kit slots are lost (the equipped weapon and armour, owned count −1
 // each, and every loaded magazine; the main inventory is safe), the player respawns at full
 // health, and their hands work at a quarter speed for 30 s (recovery.js). No raid meanwhile.
+// Later (OQ5): acid puddles and the slow may come with player vehicles; area of effect is for
+// base attacks, not raids.
 // =====================================================================
 
 import { setRaid } from './raidSlice';
@@ -23,22 +32,30 @@ import { setHealth, spendRound, startShotCooldown, markHit, setRecovering, setSl
 import { decrementIngredientCount } from '../ingredients/ingredientsSlice';
 import { isRecovering, recoverySecondsLeft } from '../player/recovery';
 import { raiseEvolution } from '../pollution/pollutionSlice';
+import { rollNestUnit } from '../pollution/waveMix';
 import { addAlert } from '../notifications/notificationsSlice';
 import { weaponBlocker, shotCooldownTicks } from '../sites/sitesThunks';
 import { shotDamage } from '../combat/bonuses';
 import { afterResistance, pelletTargets } from '../combat/damage';
 import { firesAmmo } from '../player/playerThunks';
-import { nestAt, nestHealth, spawnSeconds, NEST, RAID_UNIT } from '../nests/nests';
+import { nestAt, nestHealth, spawnSeconds } from '../nests/nests';
 import { secondsToTicks, TICKS_PER_SECOND } from '../../engine/constants';
-import { NEST_DEFS, ENEMY_DEFS, EVOLUTION_PER_NEST } from '../../../data/enemies';
+import { NEST_DEFS, ENEMY_DEFS, WORM_DEFS, EVOLUTION_PER_NEST, RAID_PRIORITY } from '../../../data/enemies';
 import { INGREDIENT_DEFS } from '../../../data/items';
 import { PLAYER_MAX_HEALTH, DEATH_SLOWDOWN_SECONDS } from '../../../data/player';
 
-const NEST_DEF = NEST_DEFS[NEST];
-const BITER = ENEMY_DEFS[RAID_UNIT];   // step 4 (D57): units from each nest's spawn table
-
 // Factorio's resistance formula, shared with swarms and turrets (combat/damage.js)
 export { afterResistance };
+
+// Each group's definitions and full health
+export const GROUP_DEFS = { units: ENEMY_DEFS, worms: WORM_DEFS, nests: NEST_DEFS };
+export const maxHealthIn = (group, type, evolution) =>
+    (group === 'nests' ? nestHealth(evolution, type) : GROUP_DEFS[group][type].health);
+
+export const raidPriority = (state) => state.raid.priority || RAID_PRIORITY;
+
+// The group the gun shoots: the first in the order with anything alive, or null
+export const targetGroup = (raid, priority) => priority.find(group => (raid[group] || []).length > 0) || null;
 
 export const raidBlocker = (state) => {
     if (state.raid.active) return 'A raid is already under way.';
@@ -64,6 +81,12 @@ const loseKit = (dispatch, player) => {
     return lost;
 };
 
+// A unit a nest spawns, at full health
+const spawnUnit = (nestType, evolution) => {
+    const type = rollNestUnit(nestType, evolution);
+    return { type, hp: ENEMY_DEFS[type].health };
+};
+
 export const startRaid = (siteId) => (dispatch, getState) => {
     const state = getState();
     const guard = nestAt(state, siteId);
@@ -73,13 +96,18 @@ export const startRaid = (siteId) => (dispatch, getState) => {
         dispatch(addAlert(blocker));
         return;
     }
-    const cooldown = secondsToTicks(spawnSeconds(state.pollution.evolution));
+    const evolution = state.pollution.evolution;
     dispatch(setRaid({
         siteId,
         where: `Site #${siteId}`,
-        nestCount: guard.nests,
-        nests: Array.from({ length: guard.nests }, () => ({ hp: guard.health, cooldown })),
-        biters: Array(guard.nests * NEST_DEF.maxUnits).fill(BITER.health),
+        nestCount: guard.types.length,
+        wormCount: guard.worms.length,
+        nests: guard.types.map(type => ({
+            type, hp: nestHealth(evolution, type), cooldown: secondsToTicks(spawnSeconds(evolution, type)),
+        })),
+        // each nest starts full (user's number, D51), from its own table
+        units: guard.types.flatMap(type => Array.from({ length: NEST_DEFS[type].maxUnits }, () => spawnUnit(type, evolution))),
+        worms: guard.worms.map(type => ({ type, hp: WORM_DEFS[type].health })),
     }));
 };
 
@@ -88,18 +116,20 @@ export const advanceRaid = () => (dispatch, getState) => {
     const raid = state.raid.active;
     if (!raid) return;
     const evolution = state.pollution.evolution;
-    const maxNest = nestHealth(evolution);
 
     // 1. Healing
-    const nests = raid.nests.map(n => ({ ...n, hp: Math.min(maxNest, n.hp + NEST_DEF.regeneration / TICKS_PER_SECOND) }));
-    const biters = raid.biters.map(hp => Math.min(BITER.health, hp + BITER.regeneration / TICKS_PER_SECOND));
+    const heal = (group) => (list) => list.map(x => ({
+        ...x, hp: Math.min(maxHealthIn(group, x.type, evolution), x.hp + GROUP_DEFS[group][x.type].regeneration / TICKS_PER_SECOND),
+    }));
+    const next = { nests: heal('nests')(raid.nests), units: heal('units')(raid.units), worms: heal('worms')(raid.worms || []) };
 
-    // 2. Spawning
-    for (const nest of nests) {
+    // 2. Spawning: up to maxUnits per living nest, all nests' units together
+    const room = () => next.nests.reduce((sum, n) => sum + NEST_DEFS[n.type].maxUnits, 0);
+    for (const nest of next.nests) {
         if (nest.cooldown > 0) nest.cooldown -= 1;
-        if (nest.cooldown <= 0 && biters.length < NEST_DEF.maxUnits * nests.length) {
-            biters.push(BITER.health);
-            nest.cooldown = secondsToTicks(spawnSeconds(evolution));
+        if (nest.cooldown <= 0 && next.units.length < room()) {
+            next.units.push(spawnUnit(nest.type, evolution));
+            nest.cooldown = secondsToTicks(spawnSeconds(evolution, nest.type));
         }
     }
 
@@ -108,38 +138,38 @@ export const advanceRaid = () => (dispatch, getState) => {
     if (player.weapon && player.ammo.count > 0 && player.shotCooldown <= 0 && firesAmmo(player.weapon, player.ammo.item)) {
         const ammo = INGREDIENT_DEFS[player.ammo.item] || {};
         const damage = shotDamage(state, player.ammo.item);
-        // A round hits the weakest; a shotgun shell's pellets spread, weakest first (pelletTargets)
-        if (biters.length > 0) {
-            const hit = afterResistance(damage, BITER.resistances?.[ammo.damageType]);
-            for (const i of pelletTargets(biters, ammo.pellets)) biters[i] -= hit;
-            for (let i = biters.length - 1; i >= 0; i--) if (biters[i] <= 0) biters.splice(i, 1);
-        } else if (nests.length > 0) {
-            const hit = afterResistance(damage, NEST_DEF.resistances[ammo.damageType]);
-            for (const i of pelletTargets(nests.map(n => n.hp), ammo.pellets)) nests[i].hp -= hit;
-            for (let i = nests.length - 1; i >= 0; i--) {
-                if (nests[i].hp > 0) continue;
-                nests.splice(i, 1);
-                dispatch(raiseEvolution({ source: 'nests', amount: EVOLUTION_PER_NEST }));
+        const group = targetGroup(next, raidPriority(state));
+        if (group) {
+            // A round hits the weakest; a shotgun shell's pellets spread, weakest first (pelletTargets)
+            const list = next[group];
+            for (const i of pelletTargets(list.map(x => x.hp), ammo.pellets)) {
+                list[i].hp -= afterResistance(damage, GROUP_DEFS[group][list[i].type].resistances?.[ammo.damageType]);
             }
+            const alive = list.filter(x => x.hp > 0);
+            if (group === 'nests') {
+                for (let n = alive.length; n < list.length; n++) dispatch(raiseEvolution({ source: 'nests', amount: EVOLUTION_PER_NEST }));
+            }
+            next[group] = alive;
         }
         dispatch(spendRound({ magazineSize: ammo.magazineSize || 1 }));
         dispatch(startShotCooldown(shotCooldownTicks(state)));
     }
 
-    // 4. The biters bite
-    const armour = INGREDIENT_DEFS[player.armour]?.resistances?.[BITER.damageType];
-    const bite = afterResistance(BITER.damage, armour) * BITER.attacksPerSecond / TICKS_PER_SECOND;
-    const health = player.health - biters.length * bite;
-    if (biters.length > 0) {
+    // 4. Units and worms hurt the player, through armour
+    const resistances = INGREDIENT_DEFS[player.armour]?.resistances || {};
+    const hurtBy = (def) => afterResistance(def.damage, resistances[def.damageType]) * def.attacksPerSecond / TICKS_PER_SECOND;
+    const attackers = [...next.units.map(u => ENEMY_DEFS[u.type]), ...next.worms.map(w => WORM_DEFS[w.type])];
+    const health = player.health - attackers.reduce((sum, def) => sum + hurtBy(def), 0);
+    if (attackers.length > 0) {
         dispatch(setHealth(health));
         dispatch(markHit(state.game.tickCount));   // regeneration waits after the last hit (11.9c)
     }
 
     // 5. The outcome
-    if (nests.length === 0 && biters.length === 0) {
+    if (next.nests.length === 0 && next.units.length === 0 && next.worms.length === 0) {
         dispatch(setRaid(null));
         dispatch(clearNest(raid.siteId));
-        dispatch(addAlert(`You destroyed the nests at ${raid.where}. Its trees can be cleared now.`));
+        dispatch(addAlert(`You destroyed the nests${raid.wormCount ? ' and worms' : ''} at ${raid.where}. Its trees can be cleared now.`));
         return;
     }
     if (health <= 0) {
@@ -151,5 +181,14 @@ export const advanceRaid = () => (dispatch, getState) => {
         dispatch(addAlert(`You died raiding ${raid.where}. The nests are still there.${what} Your hands are slowed for ${DEATH_SLOWDOWN_SECONDS} s.`));
         return;
     }
-    dispatch(setRaid({ ...raid, nests, biters }));
+    dispatch(setRaid({ ...raid, ...next }));
+};
+
+// Retreat (D57): keep the kit and health; the raid's progress is lost; the 30 s slowdown.
+export const retreatRaid = () => (dispatch, getState) => {
+    const raid = getState().raid.active;
+    if (!raid) return;
+    dispatch(setRaid(null));
+    dispatch(setRecovering(secondsToTicks(DEATH_SLOWDOWN_SECONDS)));
+    dispatch(addAlert(`You pulled back from ${raid.where}. The nests and worms recover. Your hands are slowed for ${DEATH_SLOWDOWN_SECONDS} s.`));
 };

@@ -13,10 +13,10 @@
 | **Last updated** | 2027-01-02 (later) |
 | **Current phase** | **Phase 10 assemblers done** (10.1–10.4, D36–D37), plus pause (D38) and the beginner's guide (D39). **Phase 11** (pollution, enemies, attacks, repairs, military; D40): **11.1 pollution made** (D41), **11.2 forest absorption** (D42) **11.3 evolution** (D43) and **11.4 attack waves, harmless** (D44) done; forest ×4 after playtesting (D45); **11.5 Hardcore Metal Work** (D46) done. **11.5+** (D47: Settings, bulk add, player kit, Shoot Trees): **done** (A Settings, B bulk add, C player kit, D Shoot Trees). **11.6** (D48: swarms, health, destruction) in four steps: **done** (a health, b swarms, c ghost badges, d swarm panel and Fight Back); **11.7 repairs** (D49) done; **11.8 folded into 11.9** (D50); **11.9** (D51) in three steps: **done** (a nest sites, b the raid, c dying and healing): **Phase 11 complete**. **11.10** (D53: Bulk +10, turrets, walls, the approach, mixed waves of all eight units) done. |
 | **Branch** | `pollution` at `06bf7ea` (made by the user). `main` and `expansion` are at `e431d15`, before the guide (D39); `power` is behind. The live site still runs the 2025-06-21 legacy build until the user deploys. |
-| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **568/568 pass** (2027-01-02). Save version **7**. |
+| **Compiles?** | **Yes.** Clean lint (`--ext .js,.jsx`). `npm test`: **574/574 pass** (2027-01-02). Save version **8**. |
 | **Playable?** | `main`: yes (live). `power`: mining, banking, alerts, autosave, hand crafting, research, repairs, cheats, tree-clearing, Find Wood, furnace sites, drills, inserters and **Belt Lanes as attachments** (the bus is retired, 8.8), plus water, power, poles, **base expansion** (Radar, rows of sites, 8.9) and **day/night** (8.10). |
-| **Uncommitted work** | D57 step 3 of 4 (raid data and the guard roll, save v7). Temporary Reset button T1 is still in the game. |
-| **Next action** | The user commits step 3. Then step 4 (the raid engine, priority, retreat), as in ROADMAP 11.11. D1: Claude never touches `main` or deploys unless asked. |
+| **Uncommitted work** | D57 step 4 of 4 (the raid engine, target order, retreat; save v8). Stage 11.11 is complete once committed. Temporary Reset button T1 is still in the game. |
+| **Next action** | The user commits step 4, which completes ROADMAP 11.11. Next work is the user's choice (ROADMAP Later). D1: Claude never touches `main` or deploys unless asked. |
 
 ---
 
@@ -250,12 +250,12 @@ Still open, each asked at its stage:
   - In `ingredientsSlice.js`, "Plastic" costs `"Petroleum"`. Factorio calls it Petroleum Gas, and there is no Petroleum item in the data yet. **Still open.**
 - ~~**OQ4** Belt bus lanes 3–8: what unlocks them?~~ **Closed 2026-12-16 (D28):** the bus and lane clearing are retired in 8.8.
 - ~~**OQ3** Should the docs be committed?~~ **Resolved:** the user committed them to `power` (`c98028b`).
-- **OQ5 (ask when we look at raids again; the user's request, 2027-01-01)** Spitter acid puddles and area of effect. The user is happy to leave them out of attack waves, but wants them in raids. The stats are in comments on each spitter in `enemies.js` (area of effect; puddle lifetime and damage a second; Medium, Big and Behemoth also note the on-contact slow). Questions to ask then:
+- **OQ5: closed 2027-01-02 (D57):** no puddles or slow yet (they may suit player vehicles later; comments in `enemies.js` and `raid.js`); area of effect not in raids, later for base attacks. Original note: **(ask when we look at raids again; the user's request, 2027-01-01)** Spitter acid puddles and area of effect. The user is happy to leave them out of attack waves, but wants them in raids. The stats are in comments on each spitter in `enemies.js` (area of effect; puddle lifetime and damage a second; Medium, Big and Behemoth also note the on-contact slow). Questions to ask then:
   - does the puddle hurt the player in a raid, and how long does the player stand in it?
   - does the slow matter with no movement in the game?
   - does the area of effect hit several targets?
   - Also: the wiki lists the Small Spitter's on-contact slow (speed ×60% for 2 s), which the user's Small Spitter comment doesn't have yet.
-- **OQ6 (the raid rework; the user's answers, 2027-01-02)** From the raid review:
+- **OQ6: closed 2027-01-02 (D57, D58; built in ROADMAP 11.11 steps 3–4).** From the raid review:
   - raid nests spawn from the **same spawn table** as attacks (Spitter Nests on some sites);
   - plan a **retreat button** (at a cost still to set) and a **targeting choice** before raiding (biters first, or nests first). Not chosen: a forecast, bringing turrets;
   - **worms** appear **by row and evolution**: the row sets the sizes, as in Factorio's map generation, and each size also needs its evolution (0.3 / 0.5 / 0.9), as in Factorio's expansion;
@@ -265,6 +265,31 @@ Still open, each asked at its stage:
 ---
 
 ## 7. Session log *(newest first)*
+
+### 2027-01-02: D57 step 4, the raid engine, priority and retreat
+**Intent.** The user committed step 3. Step 4 rebuilds the raid from the site's guard:
+- typed units, nests and worms, each regenerating at its own rate;
+- each nest spawns from its own table (starting full, up to 7 per living nest);
+- the gun fires at the first living group in the player's priority (default biters → worms → nests), weakest first, with shells spreading within that group;
+- every unit and worm hurts the player from the first tick, through armour; all three groups must die to win;
+- a Retreat button (kit, health and spent rounds kept; the nests and worms recover; the 30 s slowdown);
+- save version 8 converts a raid under way to the new shape.
+
+Files: `raid/raid.js`, `raid/raidSlice.js`, `Components/RaidPanel.jsx`, `Components/Site.jsx` (nest tile priority), `persistence.js`, tests, docs.
+
+> **Why this is good practice:** the raid reads everything from data (each nest's spawn table, each unit's and worm's stats), so a new enemy is a data entry, not new raid code. The priority is a list the gun walks in order, which makes "what does it shoot next?" one small, testable function instead of nested ifs.
+
+**D25 proposals (both accepted):** `RAID_PRIORITY = ['units', 'worms', 'nests']` (`data/enemies.js`); `raidSlice` initialState `priority: [...RAID_PRIORITY]` (kept between raids).
+
+**Outcome.**
+- `raid.js` rebuilt: `startRaid` builds the fight from the guard (typed nests, 7 units per nest from its own table, the worms); `advanceRaid` heals each by its own rate, spawns with `rollNestUnit`, fires at `targetGroup(raid, priority)` weakest first (shells spread only within that group), and every unit and worm hurts the player; victory needs all three groups dead ("the nests and worms" in the alert when there were worms); worms add no evolution. New `retreatRaid`; exports `GROUP_DEFS`, `maxHealthIn`, `raidPriority`, `targetGroup`. `RAID_UNIT` removed.
+- `waveMix.js`: `nestSpawnOdds`, `rollNestUnit` (one table's odds; `spawnOdds` now built from the same helper).
+- `raidSlice`: `priority`, `raisePriority(group)`.
+- Save version **8**: a raid under way converts (biters → Small Biter units; nests typed and worms added from the guard).
+- UI: new `RaidPriority.jsx` ("Shoot first: 1. Biters 2. Worms [Up] 3. Nests [Up]") on the nest tile and in the raid panel; the panel lists the groups in the gun's order, with the unit mix ("2 small biters and 1 small spitter"), each worm's and nest's health, and a **Retreat** button. The recovering badge now mentions retreating.
+- Tests: `raid.test.js` rewritten (18: the guard start, the order and its control, shell spread within a group, worms hurting through armour, spawning by nest type, worm victory, retreat, migration 8, the panel). `recovery.test.js` and `shootGuns.test.js` use the new raid shape; `guard.test.js` no longer checks the save version. Full suite **574/574**; lint clean. Static screenshot of the raid panel and a nest tile: fine after one fix (the order numbers didn't show and the Up buttons were large).
+- Docs: ROADMAP 11.11 step 4 ✅ (the stale OQ5 Later line removed); ARCHITECTURE tick step 5d and the raid state; OQ5 and OQ6 closed.
+- Sprites: 'Small Worm', 'Medium Worm', 'Big Worm', 'Behemoth Worm' now show in the raid panel (placeholders until mapped).
 
 ### 2027-01-02: D57 step 3, raid data and the row roll
 **Intent.** The user committed step 2. Step 3: the Spitter Nest and the four worms as data; each guarded site rolled once when its row is found (nests Biter or Spitter 50/50, one worm per nest, the biggest size its row and the evolution allow); save version 7 rolls older saves' rows and converts an active raid to typed units. Files: `data/enemies.js` (by proposal), new `nests/guard.js`, `nests/nests.js`, `expansionThunks.findRow`, `persistence.js`, `waveMix.js`, the nest tile, tests.

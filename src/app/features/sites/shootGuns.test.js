@@ -87,7 +87,7 @@ test('guns that fire the same ammo keep it loaded', () => {
 
 test('no cycling while a raid is under way', () => {
   const store = base({ guns: ['Pistol', 'Shotgun'] });
-  store.dispatch(setRaid({ siteId: 7, where: 'Site #7', nests: [], biters: [] }));
+  store.dispatch(setRaid({ siteId: 7, where: 'Site #7', nests: [], units: [], worms: [] }));
   store.dispatch(cycleWeapon(1));
   expect(player(store).weapon).toBe('Pistol');
   expect(alerts(store)).toContain('Your gun is busy with the raid.');

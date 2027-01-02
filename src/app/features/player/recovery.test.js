@@ -36,7 +36,7 @@ const player = (store) => store.getState().player;
 
 test('dying loses the kit slots (not the main inventory), respawns at full health, and slows the hands for 30 s', () => {
   const store = world({ health: 1 });
-  store.dispatch(setRaid({ siteId: 7, where: 'Site #7', nestCount: 1, nests: [{ hp: 350, cooldown: 999 }], biters: Array(7).fill(15) }));
+  store.dispatch(setRaid({ siteId: 7, where: 'Site #7', nestCount: 1, wormCount: 0, nests: [{ type: 'Biter Nest', hp: 350, cooldown: 999 }], units: Array(7).fill({ type: 'Small Biter', hp: 15 }), worms: [] }));
   store.dispatch(advanceRaid());
   expect(store.getState().raid.active).toBeNull();
   expect(player(store)).toMatchObject({ health: 250, weapon: null, armour: null, ammo: { item: null, count: 0 }, recoveringTicks: 600 });

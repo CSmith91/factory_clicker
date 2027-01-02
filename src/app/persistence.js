@@ -12,9 +12,10 @@
 import { syncResearchUnlocks } from './features/research/syncUnlocks';
 import { ORE_DEFS } from '../data/items';
 import { withGuards } from './features/nests/guard';
+import { WORM_DEFS } from '../data/enemies';
 
 export const SAVE_KEY = 'factory-clicker-save';
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const AUTOSAVE_MS = 30000; // decision D13: every 30 s, plus when the tab closes
 
 // Which slices are saved. Not saved: debug and notifications (UI-only).
@@ -130,6 +131,29 @@ export const migrations = {
         if (!state.sites?.list) return state;
         const list = withGuards(state.sites.list, state.pollution?.evolution || 0);
         return { ...state, sites: { ...state.sites, list } };
+    },
+    // v8 (D57 step 4, 2027-01-02): the raid fights typed enemies. A raid under way in an older
+    // save becomes: its biters → units of Small Biters (all it could spawn then), its nests typed
+    // from the site's guard (in order), and the guard's worms, at full health, join the fight.
+    8: (state) => {
+        const raid = state.raid?.active;
+        if (!raid || !Array.isArray(raid.biters)) return state;
+        const guard = state.sites?.list?.find(s => s.id === raid.siteId)?.guard;
+        const { biters, ...rest } = raid;
+        const worms = (guard?.worms || []).map(type => ({ type, hp: WORM_DEFS[type].health }));
+        return {
+            ...state,
+            raid: {
+                ...state.raid,
+                active: {
+                    ...rest,
+                    nests: raid.nests.map((n, i) => ({ type: guard?.nests?.[i] || 'Biter Nest', ...n })),
+                    units: biters.map(hp => ({ type: 'Small Biter', hp })),
+                    worms,
+                    wormCount: worms.length,
+                },
+            },
+        };
     },
 };
 

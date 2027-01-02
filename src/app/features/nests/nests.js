@@ -19,10 +19,6 @@ import { defaultGuard, needsGuard, rollGuard } from './guard';
 
 export const NEST = 'Biter Nest';
 
-// Until step 4 (D57) reshapes the raid, it is still fought against Small Biters only;
-// then each nest spawns from its own table (NEST_DEFS[type].spawns).
-export const RAID_UNIT = 'Small Biter';
-
 const between = ([atZero, atOne], evolution) => atZero + (atOne - atZero) * Math.min(1, Math.max(0, evolution));
 export const nestHealth = (evolution, type = NEST) => between(NEST_DEFS[type].health, evolution);
 export const spawnSeconds = (evolution, type = NEST) => between(NEST_DEFS[type].spawnSeconds, evolution);

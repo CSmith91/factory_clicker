@@ -3,7 +3,7 @@ import { makeStore } from '../../store';
 import { changeInventory } from '../../inventory';
 import { unlockItem } from '../research/researchSlice';
 import { findRow } from '../expansion/expansionThunks';
-import { migrations, SAVE_VERSION } from '../../persistence';
+import { migrations } from '../../persistence';
 import { nestAt } from './nests';
 import { rollGuard, wormSize, spittersAppear, withGuards, describeNests, describeWorms } from './guard';
 import { WORM_DEFS, WORMS_PER_NEST, SPITTER_NEST_CHANCE, WORM_FIRST_SITE, wormChance } from '../../../data/enemies';
@@ -96,7 +96,6 @@ describe('when and how often the roll happens', () => {
   });
 
   test('save v7 rolls the guarded sites of older saves, once, with the saved evolution', () => {
-    expect(SAVE_VERSION).toBe(7);
     const site = (id, extra = {}) => ({ id, status: 'blocked', clearProgress: 0, ...extra });
     const v6 = {
       pollution: { evolution: 0.5 },

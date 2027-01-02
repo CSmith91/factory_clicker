@@ -34,6 +34,7 @@ import GhostBadge from './GhostBadge';
 import Defences from './Defences';
 import { nestAt, NEST_BLOCKS, NEST } from '../app/features/nests/nests';
 import { describeNests, describeWorms } from '../app/features/nests/guard';
+import RaidPriority from './RaidPriority';
 import { startRaid, raidBlocker } from '../app/features/raid/raid';
 
 // One site in the Sectors grid. What it shows depends on its status:
@@ -124,6 +125,7 @@ const NestSite = ({ site, guard }) => (
         <p className="muted" title={NEST_BLOCKS}>{Math.round(guard.health).toLocaleString()} health each</p>
         <p className="muted">{guard.worms.length > 0 ? `Guarded by ${describeWorms(guard.worms)}` : 'No worms'}</p>
         <p className="muted">Trees behind them: {treesForSite(site.id) - site.clearProgress}</p>
+        <RaidPriority />
         <div className="site-actions"><RaidButton site={site} /></div>
     </div>
 );

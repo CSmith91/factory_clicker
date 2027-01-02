@@ -305,6 +305,13 @@ export const WORM_CHANCE_BASE = 0.25;
 export const wormChance = (evolution) =>
   Math.min(1, WORM_CHANCE_BASE + evolution);
 
+// The raid's default target order (user's
+// rule, D57): the gun shoots the first group
+// with anything alive, weakest first. 'units'
+// are biters and spitters. The player can
+// reorder it at any time (raid.priority).
+export const RAID_PRIORITY = ['units', 'worms', 'nests'];
+
 // Shortest time between two attack waves
 // (user's rule, D40). Game seconds: paused
 // or hidden time doesn't count.

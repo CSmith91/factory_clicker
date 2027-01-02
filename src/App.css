@@ -1768,6 +1768,14 @@ button:not(:disabled):hover {
 .raid-label { width: 32px; text-align: center; font-weight: bold; font-size: 12px; }
 .raid-panel .swarm-info .condition-bar { height: 5px; }
 
+/* The raid's target order and Retreat (D57 step 4) */
+.raid-panel-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.raid-panel-head .swarm-panel-title { margin: 0; flex: 1; }
+.raid-priority { display: flex; align-items: center; gap: 6px; font-size: 12px; flex-wrap: wrap; justify-content: center; }
+.raid-priority ol { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.raid-priority li { display: flex; align-items: center; gap: 3px; }
+.raid-priority .raid-priority-up { margin: 0; padding: 0 5px; font-size: 10px; line-height: 14px; }
+
 /* Recovering after a death in a raid (stage 11.9c, D51) */
 .recovering-badge {
   align-self: center;

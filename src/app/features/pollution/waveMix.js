@@ -7,7 +7,7 @@
 //   - Each enemy costs its own pollutionToJoin from the pool (Factorio).
 // A wave is { 'Small Biter': 5, 'Small Spitter': 2 }: counts by type, in ENEMY_DEFS order.
 // =====================================================================
-import { ENEMY_DEFS, SPAWN_WEIGHTS } from '../../../data/enemies';
+import { ENEMY_DEFS, NEST_DEFS, SPAWN_WEIGHTS } from '../../../data/enemies';
 
 export const ENEMY_ORDER = Object.keys(ENEMY_DEFS);
 
@@ -24,27 +24,44 @@ export const weightAt = (points, evolution) => {
     return points[points.length - 1][1];
 };
 
-// { type: chance } adding up to 1
+// One spawn table's { type: chance }, adding up to 1 ({} if nothing spawns)
+const tableOdds = (table, evolution) => {
+    const weights = Object.entries(table).map(([type, points]) => [type, weightAt(points, evolution)]);
+    const total = weights.reduce((sum, [, w]) => sum + w, 0);
+    return total > 0 ? Object.fromEntries(weights.filter(([, w]) => w > 0).map(([type, w]) => [type, w / total])) : {};
+};
+
+// { type: chance } adding up to 1: half from each nest type's table (the wave mix)
 export const spawnOdds = (evolution) => {
     const nests = Object.values(SPAWN_WEIGHTS);
     const odds = {};
     for (const table of nests) {
-        const weights = Object.entries(table).map(([type, points]) => [type, weightAt(points, evolution)]);
-        const total = weights.reduce((sum, [, w]) => sum + w, 0);
-        if (total <= 0) continue;
-        for (const [type, w] of weights) if (w > 0) odds[type] = (odds[type] || 0) + w / total / nests.length;
+        for (const [type, chance] of Object.entries(tableOdds(table, evolution))) odds[type] = (odds[type] || 0) + chance / nests.length;
     }
     return odds;
 };
 
-// Roll `size` enemies. `random` returns [0, 1), so tests can choose the rolls.
+// What one nest of this type spawns at this evolution (D57 step 4): { type: chance } from its own table
+export const nestSpawnOdds = (nestType, evolution) => tableOdds(SPAWN_WEIGHTS[NEST_DEFS[nestType].spawns], evolution);
+
+// One draw from { type: chance }. `random` returns [0, 1), so tests can choose the rolls.
+const draw = (odds, random) => {
+    let left = random();
+    const found = odds.find(([, chance]) => (left -= chance) < 0) || odds[odds.length - 1];
+    return found[0];
+};
+
+// The next unit a nest of this type spawns
+export const rollNestUnit = (nestType, evolution, random = Math.random) =>
+    draw(Object.entries(nestSpawnOdds(nestType, evolution)), random);
+
+// Roll `size` enemies.
 export const rollWave = (size, evolution, random = Math.random) => {
     const odds = Object.entries(spawnOdds(evolution));
     const counts = {};
     for (let i = 0; i < size; i++) {
-        let left = random();
-        const found = odds.find(([, chance]) => (left -= chance) < 0) || odds[odds.length - 1];
-        counts[found[0]] = (counts[found[0]] || 0) + 1;
+        const type = draw(odds, random);
+        counts[type] = (counts[type] || 0) + 1;
     }
     return Object.fromEntries(ENEMY_ORDER.filter(type => counts[type]).map(type => [type, counts[type]]));
 };
